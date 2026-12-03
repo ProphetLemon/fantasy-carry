@@ -161,8 +161,8 @@ Playoffs are Bo5 in both. The LCS regular splits are Bo3 as well.
 
 ## 11. Open questions (summary)
 
-1. Data coverage: NA women's, other ERLs, 2027 calendar (§8).
-2. Domain and GitHub name availability for "Fantasy Carry" (§1).
+1. Data coverage: NA women's, other ERLs, rest of the 2027 calendar (LEC Winter 2027 is published; see docs/roadmap.md) (§8).
+2. Domain availability for "Fantasy Carry" (§1). GitHub: `ProphetLemon/fantasy-carry`.
 3. Cost values: cap, cost per tier, cost per item tier (§3).
 4. Rules surfaced while drafting the user flows (U1–U11: incomplete lineups, lineup carry-over, unequipping before lock, daily boundary, inventory cap, …): see [docs/product/user-flows.md](product/user-flows.md#undecided-rules-referenced).
 
