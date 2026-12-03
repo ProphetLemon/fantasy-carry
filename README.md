@@ -16,6 +16,19 @@ Pick a weekly lineup (one player per role plus a coach), open packs to upgrade y
 
 Match and player statistics come from [Leaguepedia](https://lol.fandom.com), a community-maintained wiki, licensed under [CC BY-SA](https://creativecommons.org/licenses/by-sa/3.0/). Thanks to its volunteer editors. If a competition is missing data, the best way to help is to contribute to Leaguepedia directly.
 
+## Development
+
+Requirements: Node.js 26 or newer (TypeScript runs natively, no build step) and Docker.
+
+```sh
+cp .env.example .env   # local database URL
+npm install
+npm run db:up          # start Postgres 17 in Docker (port 5433)
+npm run db:migrate     # apply SQL migrations in db/migrations/
+npm test               # node:test, against the local database
+npm run typecheck      # tsc --noEmit
+```
+
 ## License
 
 [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). If you run a modified version on a server, you must make its source code available to its users.
