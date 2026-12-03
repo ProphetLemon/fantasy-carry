@@ -1,0 +1,55 @@
+# AGENTS.md — Fantasy Carry
+
+Instructions for AI coding agents working in this repository. Humans: see README.md.
+
+## Project
+
+Fantasy Carry is an open, non-profit fan-made fantasy card game for League of Legends esports (LEC, LES and more). The game design lives in `docs/game-design.md`; read the relevant sections before changing game behavior. Active feature work is tracked in `odd/tasks/<feature>.md`; when a task references one, read it until `## Log` before editing.
+
+## Non-negotiable rules
+
+- Packs, cards and items can never be bought, sold or traded. Never add payments, real-money prizes, trading or anything that makes them possible.
+- The project has no affiliation with Riot Games. Never add Riot or team logos, and never use Riot trademarks, trade names or champion/monster names in project names, domains or accounts. Keep the Riot legal notice (README) intact.
+- Game data comes from Leaguepedia (CC BY-SA): keep attribution. At runtime, call the Leaguepedia Cargo API through `src/leaguepedia/client.ts` only. The Leaguepedia MCP is a development tool and is never used by the app.
+- Never use a player's display name as an identifier. The stable player id is the canonical Leaguepedia page (`players.leaguepedia_page`).
+- Item goals and scoring may only use data fields verified to exist (see `docs/game-design.md` §8).
+- Generated artifacts (code, comments, docs, UI copy, commit messages) are in English.
+
+## Stack and conventions
+
+- Node.js 26 runs TypeScript directly (native type stripping, no build step):
+  - erasable syntax only: no `enum`, no `namespace`, no constructor parameter properties;
+  - relative imports include the `.ts` extension;
+  - ES modules (`"type": "module"`).
+- PostgreSQL 17 via `docker compose`; driver `postgres` (postgres.js). Schema changes are new numbered SQL files in `db/migrations/` (never edit an applied migration).
+- Code layout: `src/<area>/` by domain (`leaguepedia`, `esports`, `ingest`, `db`); tests mirror it under `test/<area>/`.
+- Reuse existing functions for shared state (for example the repository upserts in `src/esports/repository.ts`) instead of writing new SQL for the same step. Repository upserts overwrite every column, including NULL: always pass complete rows.
+- No new dependencies without a clear reason stated in the change.
+
+## Commands
+
+```bash
+npm install
+npm run db:up         # start Postgres on localhost:5433
+npm run db:migrate    # apply pending migrations
+npm test              # node --test 'test/**/*.test.ts'
+npm run typecheck     # tsc --noEmit
+npm run ingest -- --competition les --season 2026
+```
+
+Local configuration lives in `.env` (copy `.env.example`). Agents may be unable to edit `.env*` files because of a permission rule; pass `DATABASE_URL` inline instead and ask the human to edit those files.
+
+## Testing
+
+- Test-first: for every behavior change, write the test, observe it fail (RED), implement (GREEN), then refactor with tests green.
+- Use `node:test` and `node:assert/strict`. Tests go through public functions.
+- Database tests use `createTestDb()` from `test/helpers/db.ts` (an isolated schema per test file; always call `cleanup()`).
+- Tests never hit the network: inject a fake `fetch` or a fake Leaguepedia client.
+- Keep scratch files outside the repository (`mktemp -d`).
+
+## Git
+
+- Delegated agents never run git commands; the orchestrating session owns git.
+- Conventional Commits (`feat(scope): …`, `fix: …`, `docs: …`, `chore: …`).
+- Never add `Co-Authored-By` trailers or any AI attribution to commits.
+- Push, pull requests and merges are decided by the human.
