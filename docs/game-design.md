@@ -161,6 +161,7 @@ Playoffs are Bo5 in both. The LCS regular splits are Bo3 as well.
 2. Domain and GitHub name availability for "Fantasy Carry" (§1).
 3. Cost values: cap, cost per tier, cost per item tier (§3).
 4. Coach item goals: which team stats per game are verified ("first baron" needs a first-objective field; check before using it) (§8).
+5. Rules surfaced while drafting the user flows (U1–U11: incomplete lineups, lineup carry-over, unequipping before lock, daily boundary, inventory cap, …): see [docs/product/user-flows.md](product/user-flows.md#undecided-rules-referenced).
 
 ## 12. Reference: LVP SuperFantasy
 
