@@ -44,7 +44,7 @@
   | Purple / Gold | 3 |
 
 - ✅ Tiers grant **item slots and cost only**, with no point multiplier. Base points are the same for every user: the player's real stats. This prevents veterans from compounding advantages and matches the reference game (§12).
-- ✅ **Coach / team cards work like player cards:** same tiers, same item slots per tier, same cost rules. Coach items use team goals (e.g., "+5 if the team takes the first baron").
+- ✅ **Coach / team cards work like player cards:** same tiers, same item slots per tier, same cost rules. Coach items use team goals built on per-game totals (e.g., "+5 if the team takes ≥ 3 dragons"); first-objective goals are not possible (§8).
 - ✅ **Lineup cost cap.** Every card has a cost that grows with its tier, equipped items add their own cost, and the lineup's total cost cannot exceed a cap. This is the main counterweight to collection size: nobody can field five max-tier cards fully loaded with items.
 - 🟡 MVP uses a **fixed cost per tier** (and per item tier). Values to be tuned during playtesting.
 - ❓ Later: dynamic cost for non-gray cards based on how often the community picks them each week.
@@ -107,6 +107,10 @@ Source: Leaguepedia Cargo API (`lol.fandom.com/api.php?action=cargoquery`), quer
 
 **Verified fields** (`ScoreboardGames`): `Team1`/`Team2`, `Winner`, `Gamelength`, and per team `Dragons`, `Barons`, `Towers`, `RiftHeralds`, `Inhibitors`, `VoidGrubs` (e.g. `Team1Dragons`). Enough for coach / team card scoring.
 
+Also verified in `ScoreboardGames` (2026-12-04): `Team1Gold`/`Team2Gold`, `Team1Picks`/`Team1Bans` (comma-separated champions). `Team1Atakhans` exists but is empty in LES 2026 data.
+
+**Not available** in `ScoreboardGames`: first-objective fields (first blood, first tower, first dragon, first herald, first baron, first inhibitor). Coach items must use per-game totals (e.g. "≥ 3 dragons", "≥ 1 baron", "≥ 9 towers"), series results ("wins 2-0") or team gold, never "first X".
+
 **Not available** in `ScoreboardPlayers`: triple kills / multikills. Items based on them are excluded unless another source is verified.
 
 **2026 coverage check** (checked 2026-12-03):
@@ -160,8 +164,7 @@ Playoffs are Bo5 in both. The LCS regular splits are Bo3 as well.
 1. Data coverage: NA women's, other ERLs, 2027 calendar (§8).
 2. Domain and GitHub name availability for "Fantasy Carry" (§1).
 3. Cost values: cap, cost per tier, cost per item tier (§3).
-4. Coach item goals: which team stats per game are verified ("first baron" needs a first-objective field; check before using it) (§8).
-5. Rules surfaced while drafting the user flows (U1–U11: incomplete lineups, lineup carry-over, unequipping before lock, daily boundary, inventory cap, …): see [docs/product/user-flows.md](product/user-flows.md#undecided-rules-referenced).
+4. Rules surfaced while drafting the user flows (U1–U11: incomplete lineups, lineup carry-over, unequipping before lock, daily boundary, inventory cap, …): see [docs/product/user-flows.md](product/user-flows.md#undecided-rules-referenced).
 
 ## 12. Reference: LVP SuperFantasy
 
