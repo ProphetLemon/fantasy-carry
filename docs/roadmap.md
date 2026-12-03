@@ -1,0 +1,123 @@
+# Fantasy Carry — Roadmap (2026-12 → 2027 season)
+
+**Status: Proposed.** Every milestone below is `Proposed` until the maintainer confirms the dates (see [Decisions needed](#decisions-needed-from-the-user)). Written 2026-12-04.
+
+**Summary:** six weeks separate today from the first LEC 2027 Winter match (2027-01-15). The plan uses Winter as a closed alpha with the minimum game core (M2), adds cards, packs and items before Winter Playoffs (M3), and opens publicly for Spring (M4). **M2 is aggressive**; a fallback is defined below.
+
+Game rules live in [game-design.md](game-design.md); this document only schedules them.
+
+## Timeline at a glance
+
+| Milestone | Target | Status |
+|---|---|---|
+| M0 Foundations | Dec 2026 | Proposed (partly done) |
+| M1 Game core offline | by ~2027-01-10 | Proposed |
+| M2 Closed alpha (LEC Winter) | 2027-01-15 → 2027-02-08 | Proposed, **aggressive** |
+| M3 Cards, packs and items | by 2027-02-27 | Proposed |
+| M4 Public beta (LEC + LES Spring) | dates TBD | Proposed |
+| Later | after M4 | Proposed |
+
+## Key dates
+
+Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguepedia tournament key.
+
+| Event | Date | OverviewPage | Notes |
+|---|---|---|---|
+| LEC 2027 Winter Season | 2027-01-15 16:00 UTC → 2027-02-08 18:15 UTC | `LEC/2027 Season/Winter Season` | Bo3, 41 series. Week 1: 8 series (Jan 15–18); weeks 2–4: 11 series each (Thu–Mon) |
+| LEC 2027 Winter Playoffs | starts 2027-02-27 | `LEC/2027 Season/Winter Playoffs` | |
+| LEC 2027 Spring, Spring Playoffs, Summer, Summer Playoffs | no dates yet | pages exist | Wait for Leaguepedia |
+| LES 2027 | no dates yet | only `LES/2027 Season/Promotion` (Sept 2026) | No 2027 regular-season pages |
+| 2026 reference: LEC | Versus 01-17 → 02-08; Spring 03-28 → 05-10; Summer 07-24 → 08-30 | `LEC/2026 Season/...` | Use only as a guess for 2027 |
+| 2026 reference: LES | Kick-off started 02-13; Spring 04-08 → 05-21; Summer 07-14 → 08-13; Final Four 09-01 | `LES/2026 Season/...` | Use only as a guess for 2027 |
+
+## M0 — Foundations (Dec 2026)
+
+**Status:** Proposed (in progress)
+**Goal:** a reliable data and documentation base before any game logic.
+
+| | |
+|---|---|
+| In scope | Data ingestion (LEC + LES from Leaguepedia into Postgres), CI, `AGENTS.md`, ADRs, non-functional requirements, user flows |
+| Out of scope | Any game rule, web app, scheduled ingestion |
+| Exit criteria | Ingestion acceptance checks pass on 2026 data (`LES/2026 Season/Spring Split`: 28 matches, 63 games; `LEC/2026 Season/Spring Season`: 45 matches, 111 games); CI green on first push; `docs/adr/` and `docs/product/` reviewed by the user |
+| Dependencies | None |
+| Main risks | CI workflow has never run on GitHub; Leaguepedia field gaps found late |
+
+## M1 — Game core offline (by ~2027-01-10)
+
+**Status:** Proposed
+**Goal:** the rules engine works and is calibrated on real data, with no UI.
+
+| | |
+|---|---|
+| In scope | Scoring engine (per-role weights; per-game average for players, weekly sum for the coach card); lineup validation (5 roles, cost cap, max 2 per real team, coach slot); simulation over 2026 data to calibrate costs, item goals and pack economy |
+| Out of scope | UI, login, persistence of user data, real packs |
+| Exit criteria | Tests pass for scoring and every lineup rule; the simulation runs end to end on 2026 LEC and LES data and produces documented per-role averages, a proposed cost cap and tier costs |
+| Dependencies | M0 ingestion data; game-design §3–§5, §7 |
+| Main risks | Calibration takes longer than planned; weights need tuning that only real weeks reveal |
+
+## M2 — Closed alpha during LEC 2027 Winter (2027-01-15 → 2027-02-08)
+
+**Status:** Proposed — **aggressive: about 5 weeks from today for M1 plus a usable web app.**
+**Goal:** invited friends play real weeks and we measure the real-world unknowns.
+
+| | |
+|---|---|
+| In scope | Invited users only; Discord login; join LEC; weekly lineups with all players at gray tier plus coach card; provisional then final points; ranking; ingestion run on a schedule |
+| Out of scope | Packs, items, tier-ups, LES, private leagues, public sign-up |
+| Exit criteria | At least one full Winter week played end to end by invited users; weekly lock enforced server-side; points shown as provisional and then final; measured Leaguepedia latency (time from game end to complete scoreboard) recorded in the repo |
+| Dependencies | M1 done; hosting decision; Discord OAuth app; scheduled ingestion (GitHub Actions cron) |
+| Main risks | M1 slips; Leaguepedia fills games late and breaks provisional points; free-tier hosting spin-down |
+
+**Fallback:** if M1 is not done by ~2027-01-10, M2 moves to LEC Winter Playoffs (starts 2027-02-27) and M3 moves to Spring. Decide on 2027-01-10; do not ship a half-validated lineup lock.
+
+## M3 — Cards, packs and items (by LEC Winter Playoffs, 2027-02-27)
+
+**Status:** Proposed
+**Goal:** the collection loop exists, so the game is the one described in the design document.
+
+| | |
+|---|---|
+| In scope | Tiers and item slots; lineup cost cap with tier costs; consumable items with verified-field goals; daily login card; weekly packs (one for all, one extra above the average); welcome pack |
+| Out of scope | Recycling and forging, dynamic costs, private leagues, public launch |
+| Exit criteria | Alpha users receive welcome packs, open weekly packs, equip items and see item bonuses in final points; items are refunded when a player plays 0 games; no way to buy, sell or trade anything |
+| Dependencies | M2 running; M1 calibration of costs and item goals |
+| Main risks | Pack economy inflates (items lose value within weeks); item goals need data fields that are not verified |
+
+## M4 — Public beta (LEC 2027 Spring + LES 2027)
+
+**Status:** Proposed
+**Goal:** open the game to the public for the Spring splits.
+
+| | |
+|---|---|
+| Target dates | TBD when Leaguepedia publishes them. 2026 references: LEC Spring started 2026-03-28; LES Kick-off 2026-02-13 and Spring 2026-04-08 |
+| In scope | Public sign-up; join LEC and LES; private leagues among friends; privacy policy and account deletion; Riot Developer Portal registration **before** public launch |
+| Out of scope | Recycling and forging, women's leagues, international events |
+| Exit criteria | Public users can join LEC and LES and play a full week in each; Riot Developer Portal registration submitted; legal notice and Leaguepedia attribution visible in the footer |
+| Dependencies | M3 stable; LES 2027 pages on Leaguepedia; hosting plan decided |
+| Main risks | LES 2027 dates unknown; load and cost on free tiers; solo maintainer support load |
+
+## Later (not scheduled)
+
+- Recycling and forging cards.
+- Team-card competitions for women's leagues (results only).
+- International events (First Stand, MSI, Worlds).
+- Discord bot (match alerts, rankings).
+- LCS (verified data coverage in 2026).
+
+## Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| **6-week runway to Winter** | M1 + M2 may not fit | Decide on 2027-01-10; fallback moves M2 to Winter Playoffs |
+| **LES 2027 dates unknown** | M4 cannot be dated | Watch Leaguepedia; use 2026 dates only as a guess |
+| **Leaguepedia latency** | Provisional points stay incomplete for too long | Measure in M2; keep provisional/final design; ask community to complete scoreboards on Leaguepedia |
+| **Solo maintainer capacity** | Scope slips | Keep M2 and M3 minimal; no work outside this plan |
+| **Render / Neon free-tier limits** | Spin-down after 15 min idle; Render free Postgres expires after 30 days | Neon for Postgres; Starter plan (~7 USD/month) for the season; cron for ingestion |
+
+## Decisions needed from the user
+
+- [ ] Confirm the M2 alpha scope and date (Winter, gray tier only, invited friends).
+- [ ] Confirm the M4 target (public beta on Spring splits) and that M3 may slip to Spring if needed.
+- [ ] Decide who hosts and pays the Render Starter plan (~7 USD/month) for the season.
