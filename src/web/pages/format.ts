@@ -8,7 +8,7 @@ export const PREFERENCE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
 /**
  * Points of a week are shown as final once its last match is more than this long ago.
- * Proposal — game-design §7 says final on a fixed day; not yet decided.
+ * Decided by the maintainer on 2026-12-04 (game-design §7): final 48 hours after the week's last match.
  */
 export const FINAL_AFTER_MS = 48 * 60 * 60 * 1000;
 
