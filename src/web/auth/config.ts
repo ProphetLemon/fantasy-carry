@@ -58,6 +58,10 @@ export function loadAuthConfig(env: Env): AuthConfig {
   }
   // The rule itself lives with the packs domain; like every other variable here, surrounding whitespace is dropped.
   const identityHashSecret = identityHashSecretFrom({ [IDENTITY_HASH_SECRET_ENV]: value(env, IDENTITY_HASH_SECRET_ENV) });
+  // Two independent keys (README): the identity hash must never rotate, while the session secret may.
+  if (identityHashSecret === secret) {
+    throw new Error('IDENTITY_HASH_SECRET must differ from SESSION_SECRET (use two independent random values).');
+  }
 
   const providers: AuthConfig['providers'] = {};
   for (const provider of PROVIDERS) {

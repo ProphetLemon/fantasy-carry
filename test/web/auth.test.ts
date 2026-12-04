@@ -157,6 +157,14 @@ describe('auth configuration', () => {
     assert.equal(loadAuthConfig(secrets).identityHashSecret, TEST_IDENTITY_HASH_SECRET);
   });
 
+  test('IDENTITY_HASH_SECRET must differ from SESSION_SECRET (README); the error never echoes either', () => {
+    assert.throws(
+      () => loadAuthConfig({ SESSION_SECRET: TEST_SESSION_SECRET, IDENTITY_HASH_SECRET: ` ${TEST_SESSION_SECRET} ` }),
+      (error: Error) =>
+        /IDENTITY_HASH_SECRET must differ from SESSION_SECRET/.test(error.message) && !error.message.includes(TEST_SESSION_SECRET),
+    );
+  });
+
   test('a provider without credentials is disabled; the app config is still valid', () => {
     const config = loadAuthConfig(secrets);
     assert.deepEqual(config.providers, {});
