@@ -99,13 +99,14 @@ describe('champion art on cards (S3)', () => {
     });
   }
 
-  test('slots without a known champion show the role glyph, and the coach slot shows the clipboard', async () => {
+  test('slots without a known champion show the role glyph, and the coach card shows its team emblem', async () => {
     const browser = await memberWithLineup(withArt);
     const res = await browser.get('/c/lec/lineup');
     const chosen = chosenCards(res.body);
     // Top (no games) and Jungle (unknown champion) fall back to the role glyph; Mid has art; ADC and Support are
     // empty slots; the coach card never has a champion.
-    assert.deepEqual(chosen.map((card) => glyphs(card)), [['r-top'], ['r-jgl'], [], [], [], ['r-co']]);
+    assert.deepEqual(chosen.map((card) => glyphs(card)), [['r-top'], ['r-jgl'], [], [], [], []]);
+    assert.match(chosen[5]!, /class="emblem emblem-card[^"]*" aria-hidden="true"/);
     assert.deepEqual(chosen.map((card) => images(card).length), [0, 0, 1, 0, 0, 0]);
   });
 
@@ -130,7 +131,7 @@ describe('champion art on cards (S3)', () => {
     }
     assert.deepEqual(glyphs((await browser.get(weekPath())).body), ['r-top', 'r-jgl', 'r-mid', 'r-adc', 'r-sup', 'r-co']);
     const chosen = chosenCards((await browser.get('/c/lec/lineup')).body);
-    assert.deepEqual(chosen.map((card) => glyphs(card)), [['r-top'], ['r-jgl'], ['r-mid'], [], [], ['r-co']]);
+    assert.deepEqual(chosen.map((card) => glyphs(card)), [['r-top'], ['r-jgl'], ['r-mid'], [], [], []]);
   });
 
   test('an invalid manifest means no art and no crash', async () => {

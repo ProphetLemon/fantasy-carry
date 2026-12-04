@@ -137,6 +137,7 @@ interface SlotView {
 interface OffRoster {
   players: Map<number, string>;
   teams: Map<number, string>;
+  emblems: Map<number, string>;
 }
 
 interface Submitted {
@@ -352,11 +353,12 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     );
     const coachId = numeric(selected.coach);
     const teamIds = coachId !== null && !rosterTeams.has(coachId) ? [coachId] : [];
-    if (playerIds.length === 0 && teamIds.length === 0) return { players: new Map(), teams: new Map() };
+    if (playerIds.length === 0 && teamIds.length === 0) return { players: new Map(), teams: new Map(), emblems: new Map() };
     const names = await loadNames(db, screen.week.tournamentId, playerIds, teamIds);
     return {
       players: new Map([...names.players].map(([id, player]) => [id, player.name])),
       teams: names.teams,
+      emblems: names.emblems,
     };
   }
 
@@ -391,8 +393,9 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       slot: Role | 'Coach',
       name: string,
       chosenValue: string,
-      rosterCards: { value: string; teamId: number; card: Pick<CardView, 'name' | 'team' | 'subtitle' | 'art'> }[],
+      rosterCards: { value: string; teamId: number; card: Pick<CardView, 'name' | 'team' | 'subtitle' | 'art' | 'emblem'> }[],
       offRosterName: string | undefined,
+      offRosterEmblem = '',
     ): SlotView => {
       const onSlot = lineup?.items[slot] ?? [];
       /** What the tier adds to a card's face: its frame, its cost (with the items on it) and its item slots. */
@@ -440,6 +443,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             team: '',
             subtitle: '',
             art: slot === 'Coach' ? null : (art.get(Number(chosenValue)) ?? null),
+            emblem: offRosterEmblem,
             note: t('lineup.notInRoster'),
             noteId: `${id}-note`,
             flagged: true,
@@ -480,20 +484,21 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         offRoster.players.get(Number(selected.slots[role])),
       ),
     );
-    const teams = [...new Map(roster.map((entry) => [entry.teamId, entry.teamName])).entries()].sort((a, b) =>
-      a[1].localeCompare(b[1]),
+    const teams = [...new Map(roster.map((entry) => [entry.teamId, entry])).values()].sort((a, b) =>
+      a.teamName.localeCompare(b.teamName),
     );
     slots.push(
       slotView(
         'Coach',
         'coach',
         selected.coach,
-        teams.map(([teamId, teamName]) => ({
+        teams.map(({ teamId, teamName, teamEmblem }) => ({
           value: String(teamId),
           teamId,
-          card: { name: teamName, team: '', subtitle: coachSubtitleText(t, subtitles.get(teamId)), art: null },
+          card: { name: teamName, team: '', subtitle: coachSubtitleText(t, subtitles.get(teamId)), art: null, emblem: teamEmblem },
         })),
         offRoster.teams.get(Number(selected.coach)),
+        offRoster.emblems.get(Number(selected.coach)),
       ),
     );
 

@@ -1385,6 +1385,26 @@ main > p,
   background: var(--accent);
 }
 
+/* The same plate as the art box of a coach card: the team's short name, neutral colors (tiers own the hue). The
+   font steps down with the length so 3 and 4 letters (NAVI, SHFT, MKOI) fit the 4 rem box. */
+.emblem-card {
+  --accent: var(--muted);
+  --emblem-tr: 8px;
+  --emblem-bl: 8px;
+  width: 4rem;
+  height: 4rem;
+  font-size: 1.5rem;
+}
+
+.emblem-card.emblem-n3 {
+  font-size: 1.25rem;
+}
+
+.emblem-card.emblem-n4 {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
 .figures {
   display: flex;
   flex-wrap: wrap;

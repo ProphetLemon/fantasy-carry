@@ -23,6 +23,18 @@ export const ROLE_ICONS: Record<Role | 'Coach', string> = {
   Coach: 'r-co',
 };
 
+/** Text of a team's own emblem: its short name, else the initials of its name (first letters, uppercase, at most 4). */
+export function teamEmblem(shortName: string | null, name: string): string {
+  const short = shortName?.trim();
+  if (short) return short;
+  return name
+    .split(/\s+/)
+    .filter((word) => word !== '')
+    .map((word) => [...word][0]?.toUpperCase() ?? '')
+    .join('')
+    .slice(0, 4);
+}
+
 export type TierNumber = 1 | 2 | 3 | 4 | 5;
 
 export function tierNumber(tier: Tier): TierNumber {
@@ -53,6 +65,8 @@ export interface CardView {
   subtitle: string;
   /** Signature champion; null shows the role glyph. */
   art: CardArt | null;
+  /** Coach card only: the team emblem text drawn in the art box; empty on a player card. */
+  emblem?: string;
   /** Why the card needs attention or cannot be chosen; empty when there is nothing to say. */
   note: string;
   /** Id of the note element, named by the radio's `aria-describedby`. */
@@ -94,10 +108,10 @@ export function cardViewOf(source: CardSource, ref: CardRef, tier: Tier): CardVi
     slots: cardSlots(source.t, tier, null),
   };
   if (ref.kind === 'coach') {
-    const name = source.catalog.teams.get(ref.teamId);
-    if (name === undefined) return null;
+    const team = source.catalog.teams.get(ref.teamId);
+    if (team === undefined) return null;
     const subtitle = coachSubtitleText(source.t, source.subtitles.get(ref.teamId));
-    return { ...shared, role: 'Coach', coach: true, name, team: '', subtitle, art: null };
+    return { ...shared, role: 'Coach', coach: true, name: team.name, team: '', subtitle, art: null, emblem: team.emblem };
   }
   const player = source.catalog.players.get(ref.playerId);
   if (!player) return null;

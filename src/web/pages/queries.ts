@@ -5,6 +5,7 @@
 import type { Provider } from '../../accounts/index.ts';
 import type { Db } from '../../esports/repository.ts';
 import type { Role } from '../../esports/types.ts';
+import { teamEmblem } from './card-views.ts';
 
 export interface CompetitionRow {
   slug: string;
@@ -98,24 +99,29 @@ export interface RosterEntry {
   playerName: string;
   teamId: number;
   teamName: string;
+  /** Text of the team's own emblem (its short name or initials). */
+  teamEmblem: string;
   role: Role | 'Coach';
 }
 
 /** The tournament's official roster, ordered for display (team, then player). Names are shown as published. */
 export async function loadRoster(db: Db, tournamentId: number): Promise<RosterEntry[]> {
-  return db<RosterEntry[]>`
+  const rows = await db<(Omit<RosterEntry, 'teamEmblem'> & { teamShort: string | null })[]>`
     select r.player_id as "playerId", p.display_name as "playerName",
-           r.team_id as "teamId", t.leaguepedia_name as "teamName", r.role
+           r.team_id as "teamId", t.leaguepedia_name as "teamName", t.short_name as "teamShort", r.role
     from tournament_roster r
     join players p on p.id = r.player_id
     join teams t on t.id = r.team_id
     where r.tournament_id = ${tournamentId}
     order by t.leaguepedia_name, p.display_name, r.role`;
+  return rows.map(({ teamShort, ...entry }) => ({ ...entry, teamEmblem: teamEmblem(teamShort, entry.teamName) }));
 }
 
 export interface Names {
   players: Map<number, { name: string; teamName: string | null }>;
   teams: Map<number, string>;
+  /** Emblem text of each team in `teams`. */
+  emblems: Map<number, string>;
 }
 
 /** Display names of players (with their team in the tournament roster) and teams. */
@@ -131,12 +137,16 @@ export async function loadNames(db: Db, tournamentId: number, playerIds: number[
     for (const row of rows) players.set(row.id, { name: row.name, teamName: row.teamName });
   }
   const teams = new Map<number, string>();
+  const emblems = new Map<number, string>();
   if (teamIds.length > 0) {
-    const rows = await db<{ id: number; name: string }[]>`
-      select id, leaguepedia_name as name from teams where id = any(${teamIds}::int[])`;
-    for (const row of rows) teams.set(row.id, row.name);
+    const rows = await db<{ id: number; name: string; shortName: string | null }[]>`
+      select id, leaguepedia_name as name, short_name as "shortName" from teams where id = any(${teamIds}::int[])`;
+    for (const row of rows) {
+      teams.set(row.id, row.name);
+      emblems.set(row.id, teamEmblem(row.shortName, row.name));
+    }
   }
-  return { players, teams };
+  return { players, teams, emblems };
 }
 
 export interface Identity {
@@ -157,7 +167,7 @@ export interface CardCatalog {
   /** Every player ever rostered in the competition, with the role and team of their newest roster entry. */
   players: Map<number, { name: string; role: Role; teamId: number; teamName: string }>;
   /** Every team with a roster in the competition (the coach cards). */
-  teams: Map<number, string>;
+  teams: Map<number, { name: string; emblem: string }>;
 }
 
 /** What the cards of a competition are called: the display data of player cards (by player id) and coach cards (by team id). */
@@ -172,8 +182,8 @@ export async function loadCardCatalog(db: Db, competitionSlug: string): Promise<
     join teams tm on tm.id = r.team_id
     where c.slug = ${competitionSlug} and r.role <> 'Coach'
     order by r.player_id, t.season desc, t.start_date desc nulls last, t.id desc, r.role`;
-  const teams = await db<{ id: number; name: string }[]>`
-    select distinct tm.id, tm.leaguepedia_name as name
+  const teams = await db<{ id: number; name: string; shortName: string | null }[]>`
+    select distinct tm.id, tm.leaguepedia_name as name, tm.short_name as "shortName"
     from tournament_roster r
     join tournaments t on t.id = r.tournament_id
     join competitions c on c.id = t.competition_id
@@ -181,6 +191,6 @@ export async function loadCardCatalog(db: Db, competitionSlug: string): Promise<
     where c.slug = ${competitionSlug}`;
   return {
     players: new Map(players.map(({ playerId, ...player }) => [playerId, player])),
-    teams: new Map(teams.map((team) => [team.id, team.name])),
+    teams: new Map(teams.map((team) => [team.id, { name: team.name, emblem: teamEmblem(team.shortName, team.name) }])),
   };
 }
