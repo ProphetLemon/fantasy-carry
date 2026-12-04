@@ -25,13 +25,14 @@ User decisions (verbatim, question tool, 2026-12-05): M4 scope "Confirmar M4 tal
 
 | ID | Specs | Route | Model | Status | Commit |
 |---|---|---|---|---|---|
-| M4-1 | S1 services (migration 009, `src/leagues`, caps, ownership, deletion) | delegated, parallel with M4-2 (disjoint surfaces; Risk: item 4 concurrency on caps/joins, item 2 invite codes) | opus #high | pending | |
-| M4-2 | S2 + S3 (policy page, footer/sign-in links, JSON export) | delegated, parallel with M4-1 (owns i18n and web views this round; Risk: item 2, export must be own data only) | sonnet #high | pending | |
+| M4-1 | S1 services (migration 009, `src/leagues`, caps, ownership, deletion) | delegated, parallel with M4-2 (disjoint surfaces; Risk: item 4 concurrency on caps/joins, item 2 invite codes) | opus #high | in progress | |
+| M4-2 | S2 + S3 (policy page, footer/sign-in links, JSON export) | delegated, parallel with M4-1 (owns i18n and web views this round; Risk: item 2, export must be own data only) | sonnet #high | in progress | |
 | M4-3 | S1 UI (create, invite link, join, league ranking, leave/kick/rename) | delegated after M4-1 and M4-2 | fable #medium | pending | |
 | M4-4 | S1–S3 | `gentle-ai-verify` (items 2 and 4) | opus #high | pending | |
-| M4-5 | S4 | inline (parent) | — | pending | |
+| M4-5 | S4 | inline (parent) | — | done (checklist in docs/roadmap.md M4) | see L2 |
 | M4-6 | S5 | blocked by Leaguepedia data | — | blocked | |
 
 ## Log
 
+- L2: M4-1 (opus #high) and M4-2 (sonnet #high) launched in parallel with disjoint surfaces (M4-1: migration 009, `src/leagues`, `test/leagues`; M4-2: `src/web`, CSS, `test/web`, README). Parent wrote the public-launch checklist (S4) in docs/roadmap.md M4. Engram mirror pending (Engram degraded in this session).
 - L1 (2026-12-05, user): "sigue" → parent asked the open roadmap decisions. Hosting: "Plan de pago más chico (Recommended)". M4: "Confirmar M4 tal cual (Recommended)". Privacy contact: "Correo del proyecto (Recommended)" (the user will send the address). League rules L1–L8: "Aceptar todo como está (Recommended)". Existing: account deletion (NFR-PRIV-3) and the invite gate (`ALPHA_INVITE_CODE`); missing: privacy policy page, data export, leagues.

@@ -86,7 +86,16 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 
 ## M4 — Public beta (LEC 2027 Spring + LES 2027)
 
-**Status:** Proposed
+**Status:** Confirmed by the maintainer on 2026-12-05 ("Confirmar M4 tal cual"); in progress on `feat/m4-public-beta` (odd/tasks/m4-public-beta.md).
+
+**Public-launch checklist** (public sign-up = removing `ALPHA_INVITE_CODE` in Render; do it only when every box is ticked):
+
+- [ ] Riot approved the product (Developer Portal App ID 917712; "Pending Review" since 2026-12-04).
+- [ ] Privacy policy live with the project contact address (`PRIVACY_CONTACT_EMAIL` set in Render) and the data export working (S2, S3).
+- [ ] Private leagues deployed and verified (S1).
+- [ ] LEC Spring and LES 2027 tournaments, dates and rosters on Leaguepedia, ingested; item catalog generated for both (workflow "Item catalog").
+- [ ] Web service on a paid compute plan (decided 2026-12-05).
+- [ ] Footer shows the Riot legal notice and the Leaguepedia attribution (already true; re-check after the last deploy).
 **Goal:** open the game to the public for the Spring splits.
 
 | | |
