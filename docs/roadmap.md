@@ -112,6 +112,7 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 |---|---|---|
 | **6-week runway to Winter** | M1 + M2 may not fit | Decide on 2027-01-10; fallback moves M2 to Winter Playoffs |
 | **LES 2027 dates unknown** | M4 cannot be dated | Watch Leaguepedia; use 2026 dates only as a guess |
+| **Incomplete 2027 rosters on Leaguepedia** | On 2026-12-04, `LEC/2027 Season/Winter Season` had 41 scheduled series but full rosters (5 players) for only 3 of 10 teams (G2, Karmine Corp, Movistar KOI); players missing from `TournamentPlayers` cannot be picked | Scheduled ingestion refreshes rosters every 3 h; at the 2027-01-10 go/no-go, check that all 10 teams have 5 players and a coach; if not, contribute the missing rosters on Leaguepedia or add a fallback to the teams' current rosters |
 | **Leaguepedia latency** | Provisional points stay incomplete for too long | Measure in M2; keep provisional/final design; ask community to complete scoreboards on Leaguepedia |
 | **Solo maintainer capacity** | Scope slips | Keep M2 and M3 minimal; no work outside this plan |
 | **Render / Neon free-tier limits** | Spin-down after 15 min idle; Render free Postgres expires after 30 days | Neon for Postgres; Starter plan (~7 USD/month) for the season; cron for ingestion |
