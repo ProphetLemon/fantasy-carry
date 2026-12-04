@@ -1,0 +1,83 @@
+# Item catalog (odd/tasks/m3-cards-packs.md S2): runs `npm run items:generate`
+# against the production database, so packs and daily cards have items to draw.
+#
+# Operator notes
+# - Manual only: Actions > Item catalog > Run workflow. Choose competition (lec,
+#   les or all; default all) and the season whose ingested data calibrates the
+#   goal thresholds (default 2026, the calibration season).
+# - Secret: the same repository secret DATABASE_URL as the Ingest workflow. It is
+#   never stored in this file and is never printed.
+# - Order: run it after the deploy that adds migrations 007/008; the workflow
+#   also applies pending migrations first (the migrator takes an advisory lock).
+# - Idempotent: a re-run on the same data changes nothing; a recalibration adds
+#   new definitions and deactivates the old ones, and items users already own
+#   keep their goal (README, `items:generate`).
+# - Concurrency: shares the `ingest` group, so it never overlaps an ingestion.
+
+name: Item catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      competition:
+        description: Competition whose item catalog is generated
+        type: choice
+        options:
+          - lec
+          - les
+          - all
+        default: all
+        required: true
+      season:
+        description: Season whose ingested data calibrates the thresholds (for example 2026)
+        type: string
+        default: '2026'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  items:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # DATABASE_URL is set only on the steps that need it, so `npm ci` (and any
+    # dependency install script) never sees it.
+    env:
+      COMPETITION: ${{ inputs.competition }}
+      SEASON: ${{ inputs.season }}
+    steps:
+      - name: Check DATABASE_URL secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error title=DATABASE_URL secret is missing::Add the DATABASE_URL repository secret (Settings > Secrets and variables > Actions) before generating the item catalog."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:migrate
+      - name: Item catalog LEC
+        if: env.COMPETITION == 'lec' || env.COMPETITION == 'all'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run items:generate -- --competition lec --season "$SEASON"
+      - name: Item catalog LES
+        if: env.COMPETITION == 'les' || env.COMPETITION == 'all'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run items:generate -- --competition les --season "$SEASON"

@@ -61,6 +61,8 @@ Card art (each player's signature champion, [ADR 0010](docs/adr/0010-card-art-si
 
 `items:generate` builds a competition's item definitions from an ingested season: it reads the stats in a read-only transaction, picks the goal thresholds per role, stat and tier with the scoring calibration ([docs/calibration/scoring-2026.md](docs/calibration/scoring-2026.md) §4: hit about 60 / 40 / 25 / 10% of weeks for green / blue / purple / gold), and replaces that competition + season's catalog. It is idempotent. A definition's threshold is part of its key, so a recalibration adds new definitions and deactivates the old ones; items users already own keep their goal.
 
+In production, run it from GitHub Actions: **Actions > Item catalog > Run workflow** (`.github/workflows/items.yml`, manual only; competition `all`, season `2026`). It uses the same `DATABASE_URL` repository secret as the ingestion workflow, applies pending migrations first and never overlaps an ingestion.
+
 ## License
 
 [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). If you run a modified version on a server, you must make its source code available to its users.
