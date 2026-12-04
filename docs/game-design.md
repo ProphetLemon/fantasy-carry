@@ -151,8 +151,8 @@ Playoffs are Bo5 in both. The LCS regular splits are Bo3 as well.
 - PostgreSQL on Neon (Render's free Postgres expires after 30 days).
 - Hosting on Render. The free web service spins down after 15 minutes idle; the Starter plan (~7 USD/month) is recommended for the season.
 - Ingestion as a separate job run by a GitHub Actions cron (an in-process scheduler would not survive spin-down).
-- Login with Discord OAuth (Render free blocks SMTP ports).
-- Basic GDPR compliance: privacy policy, account deletion, minimal stored Discord data.
+- ✅ Login with Discord and Google OAuth, no passwords ([ADR 0007](adr/0007-discord-oauth-authentication.md), accepted 2026-12-04). Own username/password accounts postponed; the identities model allows adding them later.
+- Basic GDPR compliance: privacy policy, account deletion, minimal stored provider data (no email).
 
 ## 10. Roadmap (tentative)
 

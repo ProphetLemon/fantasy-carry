@@ -12,7 +12,7 @@ Each file records one decision: its context, the choice made, what follows from 
 | [0004](0004-postgresql-postgres-js-migrations.md) | PostgreSQL 17 with postgres.js and plain SQL migrations | Accepted | Postgres 17 and postgres.js with numbered SQL migrations. Neon for production is proposed. |
 | [0005](0005-leaguepedia-cargo-data-source.md) | Game data from the Leaguepedia Cargo API | Accepted | One throttled client; data stored locally; MCP is dev-only; CC BY-SA attribution. |
 | [0006](0006-scheduled-ingestion-github-actions.md) | Scheduled ingestion through a GitHub Actions cron | Proposed | Ingestion CLI runs on an Actions cron, with `concurrency` to block overlapping runs. |
-| [0007](0007-discord-oauth-authentication.md) | Authentication with Discord OAuth | Proposed | Discord login only; minimal stored data; account deletion supported. |
+| [0007](0007-discord-oauth-authentication.md) | Authentication with Discord and Google OAuth | Accepted | Discord and Google login, minimal scopes, `user_identities` table ready for more providers; account deletion supported. |
 | [0008](0008-agpl-license.md) | License: AGPL-3.0-or-later | Accepted | Code under AGPL-3.0-or-later; hosted modifications must publish source. |
 | [0009](0009-testing-strategy.md) | Testing strategy: node:test, test-first, real Postgres, no network | Accepted | `node:test`; test-first; isolated Postgres schemas; no network in tests; CI on push and PR. |
 

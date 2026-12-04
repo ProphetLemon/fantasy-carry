@@ -63,10 +63,10 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 
 | | |
 |---|---|
-| In scope | Invited users only; Discord login; join LEC; weekly lineups with all players at gray tier plus coach card; provisional then final points; ranking; ingestion run on a schedule |
+| In scope | Invited users only; Discord and Google login (ADR 0007); join LEC; weekly lineups with all players at gray tier plus coach card; provisional then final points; ranking; ingestion run on a schedule |
 | Out of scope | Packs, items, tier-ups, LES, private leagues, public sign-up |
 | Exit criteria | At least one full Winter week played end to end by invited users; weekly lock enforced server-side; points shown as provisional and then final; measured Leaguepedia latency (time from game end to complete scoreboard) recorded in the repo |
-| Dependencies | M1 done; hosting decision; Discord OAuth app; scheduled ingestion (GitHub Actions cron) |
+| Dependencies | M1 done; hosting decision; Discord OAuth app and Google OAuth client (created by the maintainer); scheduled ingestion (GitHub Actions cron) |
 | Main risks | M1 slips; Leaguepedia fills games late and breaks provisional points; free-tier hosting spin-down |
 
 **Fallback:** if M1 is not done by ~2027-01-10, M2 moves to LEC Winter Playoffs (starts 2027-02-27) and M3 moves to Spring. Decide on 2027-01-10; do not ship a half-validated lineup lock.
