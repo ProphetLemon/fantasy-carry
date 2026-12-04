@@ -44,6 +44,7 @@
   | Purple / Gold | 3 |
 
 - ✅ Tiers grant **item slots and cost only**, with no point multiplier. Base points are the same for every user: the player's real stats. This prevents veterans from compounding advantages and matches the reference game (§12).
+- ✅ **Card art is the player's signature champion** (most played in the competition's current season, then the previous season, else a role glyph), from Data Dragon. No player photos ([ADR 0010](adr/0010-card-art-signature-champion.md), decided 2026-12-04).
 - ✅ **Coach / team cards work like player cards:** same tiers, same item slots per tier, same cost rules. Coach items use team goals built on per-game totals (e.g., "+5 if the team takes ≥ 3 dragons"); first-objective goals are not possible (§8).
 - ✅ **Lineup cost cap.** Every card has a cost that grows with its tier, equipped items add their own cost, and the lineup's total cost cannot exceed a cap. This is the main counterweight to collection size: nobody can field five max-tier cards fully loaded with items.
 - 🟡 MVP uses a **fixed cost per tier** (and per item tier). Calibrated proposal ([docs/calibration/economy.md](calibration/economy.md)): cards gray 2 / green 3 / blue 5 / purple 8 / gold 12, items 1 / 2 / 3 / 4, lineup cap 48. The cap is sensitive; tune it in playtesting.

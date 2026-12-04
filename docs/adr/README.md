@@ -15,6 +15,7 @@ Each file records one decision: its context, the choice made, what follows from 
 | [0007](0007-discord-oauth-authentication.md) | Authentication with Discord and Google OAuth | Accepted | Discord and Google login, minimal scopes, `user_identities` table ready for more providers; account deletion supported. |
 | [0008](0008-agpl-license.md) | License: AGPL-3.0-or-later | Accepted | Code under AGPL-3.0-or-later; hosted modifications must publish source. |
 | [0009](0009-testing-strategy.md) | Testing strategy: node:test, test-first, real Postgres, no network | Accepted | `node:test`; test-first; isolated Postgres schemas; no network in tests; CI on push and PR. |
+| [0010](0010-card-art-signature-champion.md) | Card art: the player's signature champion from Data Dragon | Accepted | Most-played champion of the season as card art; Data Dragon icons served from our origin; no player photos. |
 
 ## Adding an ADR
 
