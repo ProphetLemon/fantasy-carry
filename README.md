@@ -28,6 +28,7 @@ npm run db:migrate     # apply SQL migrations in db/migrations/
 npm test               # node:test, against the local database
 npm run typecheck      # tsc --noEmit
 npm run ingest -- --competition les --season 2026   # ingest a Leaguepedia season (lec | les)
+npm run assets:champions   # download champion card art from Data Dragon into public/champions/ (idempotent)
 npm run dev            # web app with auto-restart on http://localhost:3000 (PORT, HOST)
 npm start              # web app, no watcher (what production runs)
 ```
@@ -51,6 +52,8 @@ The web app reads these environment variables (locally from `.env`; never commit
 A provider without both credentials is disabled and shown as unavailable; the app starts without any provider.
 
 Sessions are server-side: the cookie holds a random id, the database only its hash; sign-out revokes it and account deletion removes every session of the user. Rate limits (per IP on `/auth/*`, per user on other POST requests and on account deletion) are proposals in `src/web/auth/limits.ts`; counters live in memory per instance.
+
+Card art (each player's signature champion, [ADR 0010](docs/adr/0010-card-art-signature-champion.md)) comes from Riot's Data Dragon. `npm run assets:champions` downloads the latest square icons and a `manifest.json` into `public/champions/` (git-ignored build artifacts; a re-run for the same version downloads nothing). Deployment: the Render build command must be `npm ci && npm run assets:champions`, which needs network access to `ddragon.leagueoflegends.com` during the build.
 
 `ingest` is idempotent: re-running it for the same competition and season overwrites stored values with Leaguepedia's current data and records each run in `ingestion_runs`. Requests are throttled, so a season takes several minutes (about 7 for LES).
 
