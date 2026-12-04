@@ -1,7 +1,9 @@
 /**
  * Scoring parameters of the game engine (odd/tasks/game-core.md, S3 and S4).
  *
- * Proposal — see docs/calibration/scoring-2026.md; not yet decided by the maintainer.
+ * Player weights, coach values and the LEC coach factor: DECIDED by the maintainer for the M2 alpha
+ * (2026-12-04), to be recalibrated with early 2027 data. LES coach factor and item bonuses: proposals.
+ * Source: docs/calibration/scoring-2026.md.
  *
  * Player weights reuse the calibration shape (`RoleWeights`, points per `STAT_UNITS` of each stat) so the
  * game scores exactly what the calibration measured: role lines are fractional, e.g. Top gets +0.5 per
@@ -37,7 +39,7 @@ const roleWeights = (overrides: Partial<RoleWeights>): RoleWeights => ({
   ...overrides,
 });
 
-/** Proposal — see docs/calibration/scoring-2026.md; not yet decided by the maintainer. */
+/** Calibrated defaults (docs/calibration/scoring-2026.md); see the header for what is decided. */
 export const DEFAULT_SCORING_PARAMS: ScoringParams = {
   roleWeights: {
     // +1 per 2,000 damage to champions.

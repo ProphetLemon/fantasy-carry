@@ -110,7 +110,9 @@ export const defaultConfig: Readonly<GameConfig> = (() => {
     // DECIDED — docs/game-design.md §4: at most 2 from the same real team, 3 from semifinals.
     maxPlayersPerTeam: { regular: 2, semifinalsOrLater: 3 },
 
-    // Proposal — see docs/calibration/scoring-2026.md; not yet decided by the maintainer.
+    // Player weights, coach values and the LEC coach factor: DECIDED for the M2 alpha (2026-12-04),
+    // to be recalibrated with early 2027 data. LES factor and item bonuses: proposals.
+    // See docs/calibration/scoring-2026.md.
     // Cloned so freezing the config never freezes the scoring module's own defaults.
     scoring: structuredClone(DEFAULT_SCORING_PARAMS),
   };
