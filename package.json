@@ -1,0 +1,26 @@
+{
+  "name": "fantasy-carry",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "node --env-file-if-exists=.env --test 'test/**/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "db:up": "docker compose up -d --wait db",
+    "db:migrate": "node --env-file-if-exists=.env src/db/migrate.ts",
+    "ingest": "node --env-file-if-exists=.env src/ingest/cli.ts",
+    "calibrate:economy": "node src/calibration/economy/report.ts",
+    "calibrate:scoring": "node --env-file-if-exists=.env src/calibration/scoring/report.ts"
+  },
+  "dependencies": {
+    "postgres": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

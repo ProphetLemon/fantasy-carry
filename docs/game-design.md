@@ -44,9 +44,9 @@
   | Purple / Gold | 3 |
 
 - ✅ Tiers grant **item slots and cost only**, with no point multiplier. Base points are the same for every user: the player's real stats. This prevents veterans from compounding advantages and matches the reference game (§12).
-- ✅ **Coach / team cards work like player cards:** same tiers, same item slots per tier, same cost rules. Coach items use team goals (e.g., "+5 if the team takes the first baron").
+- ✅ **Coach / team cards work like player cards:** same tiers, same item slots per tier, same cost rules. Coach items use team goals built on per-game totals (e.g., "+5 if the team takes ≥ 3 dragons"); first-objective goals are not possible (§8).
 - ✅ **Lineup cost cap.** Every card has a cost that grows with its tier, equipped items add their own cost, and the lineup's total cost cannot exceed a cap. This is the main counterweight to collection size: nobody can field five max-tier cards fully loaded with items.
-- 🟡 MVP uses a **fixed cost per tier** (and per item tier). Values to be tuned during playtesting.
+- 🟡 MVP uses a **fixed cost per tier** (and per item tier). Calibrated proposal ([docs/calibration/economy.md](calibration/economy.md)): cards gray 2 / green 3 / blue 5 / purple 8 / gold 12, items 1 / 2 / 3 / 4, lineup cap 48. The cap is sensitive; tune it in playtesting.
 - ❓ Later: dynamic cost for non-gray cards based on how often the community picks them each week.
 - 🟡 A card's role is the player's **official roster role at the start of the week**. If they play another position, their points still count.
 - 🟡 Tier-up requires duplicate cards (e.g., 3 copies of the same player raise one tier).
@@ -91,8 +91,9 @@
 
 ## 7. Scoring
 
-- 🟡 Per-role stat weights, calibrated with historical data so each role's average is comparable (supports weigh assists and vision more; ADCs weigh CS and damage more).
-- 🟡 Coach / team card scoring, starting from the reference values (§12): win +5, loss −5, tower +1, dragon or herald +2, inhibitor +2, baron +3.
+- 🟡 Per-role stat weights, calibrated with historical data so each role's average is comparable. Calibrated proposal ([docs/calibration/scoring-2026.md](calibration/scoring-2026.md)): kill +5, assist +2, death −3 for every role, plus Top +1 per 2,000 damage to champions, Jungle +1 per 20 vision score, Mid +1 per 100 CS, Support assists +3 instead of +2 (Bot unchanged). Role means stay within 3% of each other on 2026 data (29% with the reference values).
+- 🟡 Coach / team card scoring, starting from the reference values (§12): win +5, loss −5, tower +1, dragon or herald +2, inhibitor +2, baron +3. Calibrated proposal: multiply the weekly sum by 0.4 (LEC) / 0.6 (LES), because unscaled the coach slot is worth about 2.5× / 1.7× a player slot.
+- 🟡 Item bonuses by tier (calibrated proposal): green +3, blue +5, purple +9, gold +25, with goal thresholds per competition and role chosen so they are hit about 60% / 40% / 25% / 10% of weeks ([docs/calibration/scoring-2026.md](calibration/scoring-2026.md) §4).
 - ✅ **Players: average per game played** over the week. A Bo3 lasts 2 or 3 games and teams play 1 or 2 series per week, so a sum would reward schedule luck instead of good picks. A player who doesn't play scores 0.
 - ✅ **Coach / team card: sum** of the week's results. Playing and winning two series must be worth more than one.
 - ✅ Item goals are evaluated on the weekly average, consistent with points.
@@ -106,6 +107,10 @@ Source: Leaguepedia Cargo API (`lol.fandom.com/api.php?action=cargoquery`), quer
 **Verified fields** (`ScoreboardPlayers`): `Kills`, `Deaths`, `Assists`, `CS`, `Gold`, `VisionScore`, `DamageToChampions`, `Role`.
 
 **Verified fields** (`ScoreboardGames`): `Team1`/`Team2`, `Winner`, `Gamelength`, and per team `Dragons`, `Barons`, `Towers`, `RiftHeralds`, `Inhibitors`, `VoidGrubs` (e.g. `Team1Dragons`). Enough for coach / team card scoring.
+
+Also verified in `ScoreboardGames` (2026-12-04): `Team1Gold`/`Team2Gold`, `Team1Picks`/`Team1Bans` (comma-separated champions). `Team1Atakhans` exists but is empty in LES 2026 data.
+
+**Not available** in `ScoreboardGames`: first-objective fields (first blood, first tower, first dragon, first herald, first baron, first inhibitor). Coach items must use per-game totals (e.g. "≥ 3 dragons", "≥ 1 baron", "≥ 9 towers"), series results ("wins 2-0") or team gold, never "first X".
 
 **Not available** in `ScoreboardPlayers`: triple kills / multikills. Items based on them are excluded unless another source is verified.
 
@@ -157,10 +162,10 @@ Playoffs are Bo5 in both. The LCS regular splits are Bo3 as well.
 
 ## 11. Open questions (summary)
 
-1. Data coverage: NA women's, other ERLs, 2027 calendar (§8).
-2. Domain and GitHub name availability for "Fantasy Carry" (§1).
+1. Data coverage: NA women's, other ERLs, rest of the 2027 calendar (LEC Winter 2027 is published; see docs/roadmap.md) (§8).
+2. Domain availability for "Fantasy Carry" (§1). GitHub: `ProphetLemon/fantasy-carry`.
 3. Cost values: cap, cost per tier, cost per item tier (§3).
-4. Coach item goals: which team stats per game are verified ("first baron" needs a first-objective field; check before using it) (§8).
+4. Rules surfaced while drafting the user flows (U1–U11: incomplete lineups, lineup carry-over, unequipping before lock, daily boundary, inventory cap, …): see [docs/product/user-flows.md](product/user-flows.md#undecided-rules-referenced).
 
 ## 12. Reference: LVP SuperFantasy
 
