@@ -131,6 +131,9 @@ describe('web skeleton', () => {
     assert.ok(!directives['script-src']?.includes("'unsafe-eval'"));
     assert.deepEqual(directives['frame-ancestors'], ["'none'"]);
     assert.deepEqual(directives['object-src'], ["'none'"]);
+    // The invite form submits to /auth/:provider, which redirects to the provider; browsers apply
+    // form-action to that redirect, so exactly the providers' authorize origins must be allowed.
+    assert.deepEqual(directives['form-action'], ["'self'", 'https://discord.com', 'https://accounts.google.com']);
     assert.equal(res.headers['x-content-type-options'], 'nosniff');
     assert.equal(res.headers['referrer-policy'], 'same-origin');
     assert.ok(res.headers['strict-transport-security']);

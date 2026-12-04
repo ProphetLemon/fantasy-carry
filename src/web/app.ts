@@ -15,7 +15,12 @@ import {
 } from './i18n/index.ts';
 import type { Language, Translate } from './i18n/index.ts';
 import { createEta, VIEWS_DIR } from './view.ts';
-import { authPlugin, RATE_LIMITS, rateLimitKey, SAFE_METHODS } from './auth/index.ts';
+import { authPlugin, DEFAULT_ENDPOINTS, RATE_LIMITS, rateLimitKey, SAFE_METHODS } from './auth/index.ts';
+
+/** Origins of the providers' authorize endpoints (CSP form-action targets of the sign-in redirect). */
+const PROVIDER_FORM_ORIGINS = [
+  ...new Set(Object.values(DEFAULT_ENDPOINTS).map((endpoints) => new URL(endpoints.authorize).origin)),
+];
 import { pagesPlugin, type PagesOptions } from './pages/index.ts';
 import type { AuthOptions, RateLimits } from './auth/index.ts';
 import { PROVIDERS } from '../accounts/index.ts';
@@ -117,7 +122,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
         'connect-src': ["'self'"],
         'object-src': ["'none'"],
         'base-uri': ["'self'"],
-        'form-action': ["'self'"],
+        // The invite form submits to /auth/:provider, which redirects to the provider's authorize
+        // page; browsers apply form-action to that redirect too, so allow exactly those origins.
+        'form-action': ["'self'", ...PROVIDER_FORM_ORIGINS],
         'frame-ancestors': ["'none'"],
       },
     },
