@@ -28,9 +28,22 @@ export interface AuthConfig {
    * this code; existing accounts sign in without it. Unset or blank = open sign-up (development).
    */
   inviteCode?: string;
+  /**
+   * `PRIVACY_CONTACT_EMAIL` (S2): the address the privacy policy shows as its contact. Unset = the page says the
+   * address is pending. Not an authentication setting; it lives here because this is where the web app reads its
+   * environment once at startup.
+   */
+  privacyContactEmail?: string;
+  /**
+   * True when `PRIVACY_CONTACT_EMAIL` was set but is not an email address: it is ignored (the page shows the contact
+   * as pending) and the app logs a warning at startup, so a typo in a contact address never keeps the site down.
+   */
+  privacyContactEmailRejected?: true;
 }
 
 export const MIN_SESSION_SECRET_BYTES = 32;
+/** One address: a local part and a dotted domain, without spaces, quotes or angle brackets (it ends up in a `mailto:` link). */
+const EMAIL_ADDRESS = /^[^\s@<>"']+@[^\s@<>"'.]+(?:\.[^\s@<>"'.]+)+$/;
 const DEFAULT_PUBLIC_BASE_URL = 'http://localhost:3000';
 
 type Env = Record<string, string | undefined>;
@@ -42,7 +55,7 @@ function value(env: Env, name: string): string | undefined {
 
 /**
  * Reads `PUBLIC_BASE_URL`, `SESSION_SECRET`, `IDENTITY_HASH_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET` and
- * `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, and the optional `ALPHA_INVITE_CODE`. Throws on a missing or short session
+ * `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, and the optional `ALPHA_INVITE_CODE` and `PRIVACY_CONTACT_EMAIL`. Throws on a missing or short session
  * secret or identity hash secret (same rule for both: required, at least 32 bytes), on a
  * provider with only one of its two credentials, and on a missing or non-http(s) base URL while a
  * provider is enabled. Error messages name the variable, never its value.
@@ -88,6 +101,9 @@ export function loadAuthConfig(env: Env): AuthConfig {
   }
 
   const inviteCode = value(env, 'ALPHA_INVITE_CODE');
+  // Not fatal: a contact typo must not keep the site down; the app warns at startup (see buildApp).
+  const contact = value(env, 'PRIVACY_CONTACT_EMAIL');
+  const contactValid = contact !== undefined && EMAIL_ADDRESS.test(contact);
   return {
     publicBaseUrl: baseUrl.origin,
     secureCookies: baseUrl.protocol === 'https:',
@@ -95,5 +111,7 @@ export function loadAuthConfig(env: Env): AuthConfig {
     identityHashSecret,
     providers,
     ...(inviteCode ? { inviteCode } : {}),
+    ...(contactValid ? { privacyContactEmail: contact } : {}),
+    ...(contact !== undefined && !contactValid ? { privacyContactEmailRejected: true as const } : {}),
   };
 }

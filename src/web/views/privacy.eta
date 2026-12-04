@@ -1,0 +1,76 @@
+    <div class="prose">
+      <p class="muted small"><%= it.t('privacy.updated') %></p>
+      <p><%= it.t('privacy.intro') %></p>
+      <section aria-labelledby="privacy-who">
+        <h2 id="privacy-who"><%= it.t('privacy.whoHeading') %></h2>
+        <p><%= it.t('privacy.who.text') %></p>
+      </section>
+      <section aria-labelledby="privacy-data">
+        <h2 id="privacy-data"><%= it.t('privacy.dataHeading') %></h2>
+        <p><%= it.t('privacy.data.intro') %></p>
+        <ul class="bullets">
+          <li><%= it.t('privacy.data.identity') %></li>
+          <li><%= it.t('privacy.data.sessions') %></li>
+          <li><%= it.t('privacy.data.game') %></li>
+          <li><%= it.t('privacy.data.hash') %></li>
+          <li><%= it.t('privacy.data.logs') %></li>
+          <li><%= it.t('privacy.data.attempts') %></li>
+        </ul>
+      </section>
+      <section aria-labelledby="privacy-purpose">
+        <h2 id="privacy-purpose"><%= it.t('privacy.purposeHeading') %></h2>
+        <ul class="bullets">
+          <li><%= it.t('privacy.purpose.contract') %></li>
+          <li><%= it.t('privacy.purpose.interest') %></li>
+        </ul>
+      </section>
+      <section aria-labelledby="privacy-retention">
+        <h2 id="privacy-retention"><%= it.t('privacy.retentionHeading') %></h2>
+        <ul class="bullets">
+          <li><%= it.t('privacy.retention.account') %></li>
+          <li><%= it.t('privacy.retention.sessions').replace('{days}', String(it.sessionDays)) %></li>
+          <li><%= it.t('privacy.retention.logs') %></li>
+          <li><%= it.t('privacy.retention.hash') %></li>
+        </ul>
+      </section>
+      <section aria-labelledby="privacy-processors">
+        <h2 id="privacy-processors"><%= it.t('privacy.processorsHeading') %></h2>
+        <ul class="bullets">
+          <li><%= it.t('privacy.processors.render') %></li>
+          <li><%= it.t('privacy.processors.neon') %></li>
+          <li><%= it.t('privacy.processors.providers') %></li>
+          <li><%= it.t('privacy.processors.avatar') %></li>
+        </ul>
+      </section>
+      <section aria-labelledby="privacy-public">
+        <h2 id="privacy-public"><%= it.t('privacy.publicHeading') %></h2>
+        <p><%= it.t('privacy.public.text') %></p>
+      </section>
+      <section aria-labelledby="privacy-cookies">
+        <h2 id="privacy-cookies"><%= it.t('privacy.cookiesHeading') %></h2>
+        <ul class="bullets">
+          <li><%= it.t('privacy.cookies.necessary') %></li>
+          <li><%= it.t('privacy.cookies.preferences') %></li>
+        </ul>
+        <p><%= it.t('privacy.cookies.none') %></p>
+      </section>
+      <section aria-labelledby="privacy-rights">
+        <h2 id="privacy-rights"><%= it.t('privacy.rightsHeading') %></h2>
+        <p><%= it.t('privacy.rights.intro') %></p>
+        <ul class="bullets">
+          <li><%= it.t('privacy.rights.access') %></li>
+          <li><%= it.t('privacy.rights.rectification') %></li>
+          <li><%= it.t('privacy.rights.erasure') %></li>
+          <li><%= it.t('privacy.rights.objection') %></li>
+          <li><%= it.t('privacy.rights.complaint') %></li>
+        </ul>
+      </section>
+      <section aria-labelledby="privacy-contact">
+        <h2 id="privacy-contact"><%= it.t('privacy.contactHeading') %></h2>
+<% if (it.contactEmail) { %>
+        <p><%= it.t('privacy.contact.text') %> <a href="mailto:<%= it.contactEmail %>"><%= it.contactEmail %></a></p>
+<% } else { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('privacy.contactPending') }) %>
+<% } %>
+      </section>
+    </div>

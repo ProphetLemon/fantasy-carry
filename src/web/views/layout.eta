@@ -34,6 +34,7 @@
     <p class="legal" lang="en"><%= it.riotNotice %></p>
     <ul class="footer-links">
       <li><a href="/about"><%= it.t('footer.about') %></a></li>
+      <li><a href="/privacy"><%= it.t('footer.privacy') %></a></li>
 <% if (it.sourceUrl || it.sourceLink) { %>
       <li><a href="<%= it.sourceUrl || it.sourceLink %>" rel="noopener"><%= it.t('footer.source') %></a></li>
 <% } %>

@@ -317,6 +317,78 @@ export const en = {
   'lineup.error.ITEM_EXPIRED': 'That item expires before this week locks.',
   'lineup.error.ITEM_ROLE_MISMATCH': '{slot}: that item cannot be used on this slot.',
   'lineup.error.ITEM_NOT_EQUIPPED': 'That item is not on this lineup.',
+  'footer.privacy': 'Privacy',
+  'home.privacyLink': 'Read the privacy policy',
+  'account.exportHeading': 'Download my data',
+  'account.exportText':
+    'Get everything we store about you (profile, linked sign-ins, cards, items, packs, lineups and scores) as a JSON file.',
+  'account.exportButton': 'Download my data (JSON)',
+  'privacy.documentTitle': 'Privacy policy · Fantasy Carry',
+  'privacy.heading': 'Privacy policy',
+  'privacy.updated': 'Last updated: 5 December 2026.',
+  'privacy.intro':
+    'This page explains which personal data Fantasy Carry stores, why, for how long, who helps us run it and what you can do about it. We keep only what the game needs.',
+  'privacy.whoHeading': 'Who runs Fantasy Carry',
+  'privacy.who.text':
+    'Fantasy Carry is a free, non-profit fan project run by its maintainer. There is no company behind it, no advertising, and nothing in it can be bought, sold or traded. It has no affiliation with Riot Games.',
+  'privacy.dataHeading': 'What we store',
+  'privacy.data.intro': 'When you sign in and play, we store:',
+  'privacy.data.identity':
+    'Your sign-in identity: the provider (Discord or Google), your id at that provider, your display name and the address of your avatar. We read them from the provider each time you sign in. We never ask for your email address and we keep no access token from the provider.',
+  'privacy.data.sessions':
+    'Your sessions: one record for each browser where you are signed in (provider, creation and expiry time). Your cookie holds a random value and the database keeps only its hash.',
+  'privacy.data.game':
+    'Your game data: the competitions you joined and when, your weekly lineups and the points they score, your cards, items and packs (including what each opened pack gave you), and your daily card claims and streak.',
+  'privacy.data.hash':
+    'A welcome-pack marker: for each competition, a one-way keyed hash (HMAC-SHA-256) of your provider and your id there, stored when you receive your welcome pack. It is not linked to your account and it is not removed when you delete your account, so that a deleted and recreated account cannot get a second welcome pack. Without a secret key that only the server has, it cannot be turned back into your identity.',
+  'privacy.data.logs':
+    'Server logs: the time, IP address, method, path (without the query string) and status of each request, plus your internal user id when you are signed in. Logs never contain your name, tokens or sign-in codes. Rate limits also count requests by IP address, in memory only.',
+  'privacy.data.attempts':
+    'Sign-in attempts: random one-time values used to complete a sign-in. They identify nobody and expire after 10 minutes.',
+  'privacy.purposeHeading': 'Why we use it, and the legal basis',
+  'privacy.purpose.contract':
+    'To run your account and the game (signing you in, keeping your lineups, cards, items and packs, scoring and ranking): performance of the contract with you, GDPR article 6(1)(b).',
+  'privacy.purpose.interest':
+    'To keep the service secure and fair (security logs, rate limits, and the welcome-pack marker that stops one person from getting a second welcome pack): our legitimate interest, GDPR article 6(1)(f).',
+  'privacy.retentionHeading': 'How long we keep it',
+  'privacy.retention.account':
+    'Account and game data: until you delete your account. Deleting it removes your profile, sign-in identities, sessions, competition memberships, lineups, cards, items and packs, and takes you out of the rankings.',
+  'privacy.retention.sessions': 'Sessions: at most {days} days, or until you sign out or delete your account.',
+  'privacy.retention.logs': 'Server logs: at most 30 days.',
+  'privacy.retention.hash':
+    'Welcome-pack marker: kept after you delete your account, only to prevent a second welcome pack.',
+  'privacy.processorsHeading': 'Who helps us run it',
+  'privacy.processors.render': 'Render hosts the website and its server, in its Frankfurt region.',
+  'privacy.processors.neon': 'Neon hosts the PostgreSQL database where the data above is stored.',
+  'privacy.processors.providers':
+    'Discord and Google handle the sign-in. They receive your sign-in request and tell us your id, display name and avatar. Their own privacy policies apply to what they do.',
+  'privacy.processors.avatar':
+    'Your browser loads your avatar directly from the servers of Discord or Google when it is shown, for example on your Account page.',
+  'privacy.publicHeading': 'What other players can see',
+  'privacy.public.text':
+    'Your display name appears in the competition rankings, which every signed-in player can see. Your avatar, ids and the rest of your data are not shown to others.',
+  'privacy.cookiesHeading': 'Cookies',
+  'privacy.cookies.necessary':
+    'Strictly necessary cookies: your session, protection against forged requests (CSRF) and the sign-in attempt in progress.',
+  'privacy.cookies.preferences': 'Preference cookies, set by us only: your language and your time zone.',
+  'privacy.cookies.none':
+    'We use no analytics, advertising or tracking cookies or scripts, so there is no cookie banner. Adding any would need your consent and a change to this policy.',
+  'privacy.rightsHeading': 'Your rights',
+  'privacy.rights.intro': 'Under the GDPR you have the following rights.',
+  'privacy.rights.access':
+    'Access and portability: download all your data as a JSON file from your Account page, with no need to ask anyone.',
+  'privacy.rights.rectification':
+    'Rectification: your name and avatar come from your sign-in provider and update each time you sign in, so change them there. For anything else, write to us.',
+  'privacy.rights.erasure':
+    'Erasure: delete your account from your Account page, with no need to ask anyone. Only the welcome-pack marker described above stays.',
+  'privacy.rights.objection':
+    'Objection: you can object to the processing based on our legitimate interest by writing to us.',
+  'privacy.rights.complaint':
+    'Complaint: you can complain to the data protection supervisory authority of your country.',
+  'privacy.contactHeading': 'Contact',
+  'privacy.contact.text': 'For any request about your data, write to:',
+  'privacy.contactPending':
+    'The contact address for privacy requests is pending: it will be published here before public sign-up opens.',
 } as const;
 
 export type MessageKey = keyof typeof en;

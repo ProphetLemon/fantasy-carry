@@ -50,7 +50,7 @@ import type { Sql } from '../../db/client.ts';
 import { en } from '../i18n/en.ts';
 import { es } from '../i18n/es.ts';
 import type { AuthConfig } from './config.ts';
-import { clientIpKey, RATE_LIMITS, rateLimitKey } from './limits.ts';
+import { clientIpKey, RATE_LIMITS, rateLimitKey, routeLimit } from './limits.ts';
 import type { RateLimitRule, RateLimits } from './limits.ts';
 import { authorizeUrl, DEFAULT_ENDPOINTS, fetchIdentity, ProviderError } from './providers.ts';
 import type { ProviderEndpoints } from './providers.ts';
@@ -151,21 +151,8 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
   const enabled = PROVIDERS.filter((provider) => config.providers[provider]);
   const now = options.now ?? (() => new Date());
   const limits = options.rateLimits ?? RATE_LIMITS;
-  /**
-   * Route options applying `rule` through one `@fastify/rate-limit` handler, so every route given the
-   * same options shares one counter per key (route-level `config.rateLimit` would count each route
-   * separately). The handler runs in `onRequest`, after the session hook below and before the body
-   * is read. Without the rate-limit plugin (standalone use) no limit applies. The handler inherits
-   * the plugin's global settings, so `allowList` is reset: the global one skips safe methods.
-   */
-  const limited = (rule: RateLimitRule, keyGenerator: (request: FastifyRequest) => string) => {
-    if (!app.hasDecorator('rateLimit')) return {};
-    const handler = app.rateLimit({ ...rule, keyGenerator, allowList: () => false });
-    const onRequest = async function rateLimited(this: FastifyInstance, request: FastifyRequest, reply: FastifyReply) {
-      await handler.call(this, request, reply);
-    };
-    return { onRequest, config: { rateLimit: false as const } };
-  };
+  const limited = (rule: RateLimitRule, keyGenerator: (request: FastifyRequest) => string) =>
+    routeLimit(app, rule, keyGenerator);
   const authLimit = limited(limits.auth, (request) => clientIpKey(request.ip));
 
   /** Session binding of each request, for CSRF tokens: the hash of its session id. */

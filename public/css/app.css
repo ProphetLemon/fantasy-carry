@@ -266,6 +266,14 @@ main > p,
   margin-top: var(--space-2);
 }
 
+/* Plain-language lists (the privacy policy): bullets come back, which the global reset removes. */
+.bullets {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
 .site-footer {
   display: grid;
   gap: var(--space-2);

@@ -62,6 +62,7 @@ describe('rate limits (NFR-SEC-4)', () => {
       auth: { max: 20, timeWindow: 60_000 },
       mutation: { max: 30, timeWindow: 60_000 },
       accountDeletion: { max: 5, timeWindow: 3_600_000 },
+      dataExport: { max: 5, timeWindow: 3_600_000 },
     });
   });
 

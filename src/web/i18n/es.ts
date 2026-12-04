@@ -323,4 +323,76 @@ export const es: Record<MessageKey, string> = {
   'lineup.error.ITEM_EXPIRED': 'Ese objeto caduca antes del cierre de esta semana.',
   'lineup.error.ITEM_ROLE_MISMATCH': '{slot}: ese objeto no se puede usar en este hueco.',
   'lineup.error.ITEM_NOT_EQUIPPED': 'Ese objeto no está en esta alineación.',
+  'footer.privacy': 'Privacidad',
+  'home.privacyLink': 'Leer la política de privacidad',
+  'account.exportHeading': 'Descargar mis datos',
+  'account.exportText':
+    'Obtén todo lo que guardamos sobre ti (perfil, inicios de sesión vinculados, cartas, objetos, sobres, alineaciones y puntos) en un archivo JSON.',
+  'account.exportButton': 'Descargar mis datos (JSON)',
+  'privacy.documentTitle': 'Política de privacidad · Fantasy Carry',
+  'privacy.heading': 'Política de privacidad',
+  'privacy.updated': 'Última actualización: 5 de diciembre de 2026.',
+  'privacy.intro':
+    'Esta página explica qué datos personales guarda Fantasy Carry, para qué, durante cuánto tiempo, quién nos ayuda a mantenerlo y qué puedes hacer tú. Solo guardamos lo que el juego necesita.',
+  'privacy.whoHeading': 'Quién gestiona Fantasy Carry',
+  'privacy.who.text':
+    'Fantasy Carry es un proyecto gratuito, sin ánimo de lucro y hecho por aficionados, gestionado por su responsable. No hay ninguna empresa detrás, ni publicidad, y nada de lo que contiene se puede comprar, vender ni intercambiar. No tiene ninguna afiliación con Riot Games.',
+  'privacy.dataHeading': 'Qué guardamos',
+  'privacy.data.intro': 'Cuando inicias sesión y juegas, guardamos:',
+  'privacy.data.identity':
+    'Tu identidad de inicio de sesión: el proveedor (Discord o Google), tu identificador en ese proveedor, tu nombre visible y la dirección de tu avatar. Los leemos del proveedor cada vez que inicias sesión. Nunca pedimos tu correo electrónico y no guardamos ningún token de acceso del proveedor.',
+  'privacy.data.sessions':
+    'Tus sesiones: un registro por cada navegador en el que has iniciado sesión (proveedor, fecha de creación y de caducidad). Tu cookie contiene un valor aleatorio y la base de datos solo guarda su huella (hash).',
+  'privacy.data.game':
+    'Tus datos de juego: las competiciones a las que te has unido y cuándo, tus alineaciones semanales y los puntos que suman, tus cartas, objetos y sobres (incluido lo que te dio cada sobre abierto), y tus cartas diarias reclamadas y tu racha.',
+  'privacy.data.hash':
+    'Una marca del sobre de bienvenida: por cada competición, una huella (hash) unidireccional con clave (HMAC-SHA-256) de tu proveedor y tu identificador en él, que se guarda cuando recibes tu sobre de bienvenida. No está vinculada a tu cuenta y no se elimina cuando borras tu cuenta, para que una cuenta borrada y creada de nuevo no pueda conseguir un segundo sobre de bienvenida. Sin una clave secreta que solo tiene el servidor, no se puede convertir de nuevo en tu identidad.',
+  'privacy.data.logs':
+    'Registros del servidor: la hora, la dirección IP, el método, la ruta (sin la cadena de consulta) y el estado de cada petición, además de tu identificador interno de usuario cuando has iniciado sesión. Los registros nunca contienen tu nombre, tokens ni códigos de inicio de sesión. Los límites de uso también cuentan las peticiones por dirección IP, solo en memoria.',
+  'privacy.data.attempts':
+    'Intentos de inicio de sesión: valores aleatorios de un solo uso para completar el inicio de sesión. No identifican a nadie y caducan a los 10 minutos.',
+  'privacy.purposeHeading': 'Para qué los usamos y su base legal',
+  'privacy.purpose.contract':
+    'Para gestionar tu cuenta y el juego (iniciar tu sesión, guardar tus alineaciones, cartas, objetos y sobres, puntuar y clasificar): ejecución del contrato contigo, artículo 6(1)(b) del RGPD.',
+  'privacy.purpose.interest':
+    'Para mantener el servicio seguro y justo (registros de seguridad, límites de uso y la marca del sobre de bienvenida que evita que una misma persona consiga un segundo sobre de bienvenida): nuestro interés legítimo, artículo 6(1)(f) del RGPD.',
+  'privacy.retentionHeading': 'Cuánto tiempo los guardamos',
+  'privacy.retention.account':
+    'Datos de la cuenta y del juego: hasta que borres tu cuenta. Al borrarla se eliminan tu perfil, identidades de inicio de sesión, sesiones, inscripciones en competiciones, alineaciones, cartas, objetos y sobres, y desapareces de las clasificaciones.',
+  'privacy.retention.sessions': 'Sesiones: como máximo {days} días, o hasta que cierres sesión o borres tu cuenta.',
+  'privacy.retention.logs': 'Registros del servidor: como máximo 30 días.',
+  'privacy.retention.hash':
+    'Marca del sobre de bienvenida: se conserva tras borrar tu cuenta, solo para evitar un segundo sobre de bienvenida.',
+  'privacy.processorsHeading': 'Quién nos ayuda a mantenerlo',
+  'privacy.processors.render': 'Render aloja el sitio web y su servidor, en su región de Fráncfort.',
+  'privacy.processors.neon': 'Neon aloja la base de datos PostgreSQL donde se guardan los datos anteriores.',
+  'privacy.processors.providers':
+    'Discord y Google gestionan el inicio de sesión. Reciben tu solicitud de inicio de sesión y nos comunican tu identificador, nombre visible y avatar. Se aplican sus propias políticas de privacidad a lo que ellos hacen.',
+  'privacy.processors.avatar':
+    'Tu navegador carga tu avatar directamente desde los servidores de Discord o de Google cuando se muestra, por ejemplo en tu página de cuenta.',
+  'privacy.publicHeading': 'Qué ven los demás jugadores',
+  'privacy.public.text':
+    'Tu nombre visible aparece en las clasificaciones de las competiciones, que puede ver cualquier jugador con sesión iniciada. Tu avatar, tus identificadores y el resto de tus datos no se muestran a los demás.',
+  'privacy.cookiesHeading': 'Cookies',
+  'privacy.cookies.necessary':
+    'Cookies estrictamente necesarias: tu sesión, la protección contra peticiones falsificadas (CSRF) y el intento de inicio de sesión en curso.',
+  'privacy.cookies.preferences': 'Cookies de preferencias, solo nuestras: tu idioma y tu zona horaria.',
+  'privacy.cookies.none':
+    'No usamos cookies ni scripts de analítica, publicidad o seguimiento, así que no hay aviso de cookies. Añadir alguno requeriría tu consentimiento y un cambio en esta política.',
+  'privacy.rightsHeading': 'Tus derechos',
+  'privacy.rights.intro': 'Según el RGPD tienes los siguientes derechos.',
+  'privacy.rights.access':
+    'Acceso y portabilidad: descarga todos tus datos en un archivo JSON desde tu página de cuenta, sin tener que pedírselo a nadie.',
+  'privacy.rights.rectification':
+    'Rectificación: tu nombre y avatar vienen de tu proveedor de inicio de sesión y se actualizan cada vez que inicias sesión, así que cámbialos allí. Para cualquier otra cosa, escríbenos.',
+  'privacy.rights.erasure':
+    'Supresión: borra tu cuenta desde tu página de cuenta, sin tener que pedírselo a nadie. Solo permanece la marca del sobre de bienvenida descrita arriba.',
+  'privacy.rights.objection':
+    'Oposición: puedes oponerte al tratamiento basado en nuestro interés legítimo escribiéndonos.',
+  'privacy.rights.complaint':
+    'Reclamación: puedes presentar una reclamación ante la autoridad de control de protección de datos de tu país.',
+  'privacy.contactHeading': 'Contacto',
+  'privacy.contact.text': 'Para cualquier solicitud sobre tus datos, escribe a:',
+  'privacy.contactPending':
+    'La dirección de contacto para solicitudes de privacidad está pendiente: se publicará aquí antes de que se abra el registro público.',
 };

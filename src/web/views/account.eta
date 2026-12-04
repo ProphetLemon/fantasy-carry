@@ -17,6 +17,11 @@
         <button class="button button-block" type="submit"><%= it.t('auth.signOut') %></button>
       </form>
     </div>
+    <section class="panel" aria-labelledby="export-heading">
+      <h2 id="export-heading"><%= it.t('account.exportHeading') %></h2>
+      <p class="small"><%= it.t('account.exportText') %></p>
+      <a class="button" href="/account/export.json" download><%= it.t('account.exportButton') %></a>
+    </section>
     <section class="panel panel-danger" aria-labelledby="delete-heading">
       <h2 id="delete-heading"><%= it.t('account.deleteHeading') %></h2>
       <p class="small"><%= it.t('account.deleteWarning') %></p>

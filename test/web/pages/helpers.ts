@@ -34,16 +34,16 @@ export async function startApp(
   db: Sql,
   clock: Clock,
   pages: Partial<PagesOptions> = {},
-  extra: Partial<Pick<BuildAppOptions, 'logger'>> = {},
+  extra: Partial<Pick<BuildAppOptions, 'logger' | 'rateLimits'>> = {},
 ): Promise<FastifyInstance> {
   // Many test users sign in from one address: lift the per-IP auth limit (rate limits are tested with the auth code).
   const unlimited = { max: 1_000_000, timeWindow: 60_000 };
   // Pages are registered by buildApp itself (the production seam); tests only inject the clock and options.
   const app = buildApp({
     auth: { config: testAuthConfig(), db, fetch: fakeDiscord },
-    rateLimits: { auth: unlimited },
     pages: { now: () => clock.now, ...pages },
     ...extra,
+    rateLimits: { auth: unlimited, ...extra.rateLimits },
   });
   await app.ready();
   return app;

@@ -50,5 +50,6 @@
 <% } %>
       </ul>
 <% } %>
+      <p class="small"><a href="/privacy"><%= it.t('home.privacyLink') %></a></p>
     </section>
 <% } %>

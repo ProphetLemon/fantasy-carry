@@ -15,7 +15,8 @@ import {
 } from './i18n/index.ts';
 import type { Language, Translate } from './i18n/index.ts';
 import { createEta, VIEWS_DIR } from './view.ts';
-import { authPlugin, DEFAULT_ENDPOINTS, RATE_LIMITS, rateLimitKey, SAFE_METHODS } from './auth/index.ts';
+import { authPlugin, DEFAULT_ENDPOINTS, RATE_LIMITS, rateLimitKey, SAFE_METHODS, SESSION_MAX_AGE_SECONDS } from './auth/index.ts';
+import { accountExportRoutes } from './account/export.ts';
 
 /** Origins of the providers' authorize endpoints (CSP form-action targets of the sign-in redirect). */
 const PROVIDER_FORM_ORIGINS = [
@@ -91,6 +92,10 @@ declare module 'fastify' {
 
 export function buildApp(options: BuildAppOptions): FastifyInstance {
   const app = Fastify({ logger: loggerOptions(options.logger), trustProxy: options.trustProxy ?? false });
+  if (options.auth?.config.privacyContactEmailRejected) {
+    // The value is never logged (it may be a typo of a private address).
+    app.log.warn('PRIVACY_CONTACT_EMAIL is not an email address; the privacy page shows the contact as pending.');
+  }
   const sourceUrl = options.sourceUrl ?? '';
   const rateLimits: RateLimits = { ...RATE_LIMITS, ...options.rateLimits };
 
@@ -234,7 +239,23 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       ...options.pages,
       db: options.auth.db,
     });
+    // S3: the signed-in user's data as a JSON download (own limit: `dataExport`).
+    app.register(accountExportRoutes, {
+      db: options.auth.db,
+      now: options.pages?.now,
+      rateLimits: options.auth.rateLimits ?? rateLimits,
+    });
   }
+
+  // S2: the privacy policy is public and needs neither a session nor the database.
+  app.get('/privacy', async (request, reply) =>
+    reply.page('privacy.eta', {
+      title: request.t('privacy.documentTitle'),
+      heading: request.t('privacy.heading'),
+      contactEmail: options.auth.config.privacyContactEmail ?? '',
+      sessionDays: SESSION_MAX_AGE_SECONDS / 86_400,
+    }),
+  );
 
   app.get('/', async (request, reply) => {
     const user = await request.getUser();

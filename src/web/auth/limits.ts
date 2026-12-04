@@ -4,7 +4,7 @@
  * before any handler runs, so it has no side effects.
  */
 import { isIPv6 } from 'node:net';
-import type { FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 export interface RateLimitRule {
   /** Requests allowed per window and key. */
@@ -20,6 +20,8 @@ export interface RateLimits {
   mutation: RateLimitRule;
   /** `POST /account/delete`, per signed-in user or per IP. */
   accountDeletion: RateLimitRule;
+  /** `GET /account/export.json` (a read, but heavy: it gathers every table of the user), per signed-in user or per IP. */
+  dataExport: RateLimitRule;
 }
 
 const MINUTE = 60_000;
@@ -33,11 +35,13 @@ const HOUR = 60 * MINUTE;
  *   htmx partial updates without letting a script hammer the database.
  * - accountDeletion: 5 per hour per user. Deletion is a one-off action; mistyped confirmations
  *   still count.
+ * - dataExport: 5 per hour per user, like deletion: it is a rare action and the file is rebuilt on every request.
  */
 export const RATE_LIMITS: Readonly<RateLimits> = Object.freeze({
   auth: Object.freeze({ max: 20, timeWindow: MINUTE }),
   mutation: Object.freeze({ max: 30, timeWindow: MINUTE }),
   accountDeletion: Object.freeze({ max: 5, timeWindow: HOUR }),
+  dataExport: Object.freeze({ max: 5, timeWindow: HOUR }),
 });
 
 /** HTTP methods that never change state; the mutation limit skips them. */
@@ -65,4 +69,20 @@ export function clientIpKey(ip: string): string {
 /** Per signed-in user, falling back to the client address for anonymous requests. */
 export function rateLimitKey(request: FastifyRequest): string {
   return request.sessionUserId === null ? clientIpKey(request.ip) : `user:${request.sessionUserId}`;
+}
+
+/**
+ * Route options applying `rule` through one `@fastify/rate-limit` handler, so every route given the same options
+ * shares one counter per key (route-level `config.rateLimit` would count each route separately). The handler runs in
+ * `onRequest`, after the session hook (so `rateLimitKey` sees the user) and before the body is read. Without the
+ * rate-limit plugin (standalone use) no limit applies. The handler inherits the plugin's global settings, so
+ * `allowList` is reset: the global one skips safe methods (GET), and a limited GET route must not be skipped.
+ */
+export function routeLimit(app: FastifyInstance, rule: RateLimitRule, keyGenerator: (request: FastifyRequest) => string) {
+  if (!app.hasDecorator('rateLimit')) return {};
+  const handler = app.rateLimit({ ...rule, keyGenerator, allowList: () => false });
+  const onRequest = async function rateLimited(this: FastifyInstance, request: FastifyRequest, reply: FastifyReply) {
+    await handler.call(this, request, reply);
+  };
+  return { onRequest, config: { rateLimit: false as const } };
 }
