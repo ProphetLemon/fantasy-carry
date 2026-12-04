@@ -197,6 +197,32 @@ export function mapPlayerStat(row: CargoRow): Mapped<ParsedPlayerStat> {
   };
 }
 
+export interface ParsedStaffChange {
+  teamName: string;
+  link: string;
+  role: string;
+  direction: "join" | "leave";
+  /** Calendar date "YYYY-MM-DD". */
+  date: string;
+}
+
+/** A `RosterChanges` row (staff join/leave), or the reason it is skipped. */
+export function mapStaffChange(row: CargoRow): Mapped<ParsedStaffChange> {
+  const where = `${row.Team || "?"}/${row.Player || "?"}`;
+  const teamName = parseTeamName(row.Team);
+  const role = parseText(row.Role);
+  const direction = row.Direction?.trim().toLowerCase();
+  const date = /^(\d{4}-\d{2}-\d{2})/.exec(row.Date_Sort?.trim() ?? "")?.[1] ?? null;
+  if (!teamName) return { ok: false, reason: `staff change ${where}: missing team` };
+  if (!row.Player) return { ok: false, reason: `staff change ${where}: missing player` };
+  if (!role) return { ok: false, reason: `staff change ${where}: missing role` };
+  if (direction !== "join" && direction !== "leave") {
+    return { ok: false, reason: `staff change ${where}: unknown direction "${row.Direction}"` };
+  }
+  if (!date) return { ok: false, reason: `staff change ${where}: missing or invalid date "${row.Date_Sort}"` };
+  return { ok: true, value: { teamName, link: row.Player, role, direction, date } };
+}
+
 export interface ParsedRosterEntry {
   teamName: string;
   link: string;

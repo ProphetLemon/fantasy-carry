@@ -57,6 +57,20 @@ export interface RosterEntryInput {
   role: RosterRole;
 }
 
+/** The staff role ingested today (coach card); the role text is stored so others can follow. */
+export const HEAD_COACH_ROLE = "Head Coach";
+
+/** A staff member joining or leaving a team (Leaguepedia `RosterChanges`). */
+export interface StaffChangeInput {
+  teamId: number;
+  playerId: number;
+  /** Leaguepedia role text, e.g. "Head Coach". */
+  role: string;
+  direction: "join" | "leave";
+  /** Calendar date "YYYY-MM-DD" (Leaguepedia `Date_Sort`). */
+  changeDate: string;
+}
+
 export interface MatchInput {
   leaguepediaMatchId: string;
   tournamentId: number;

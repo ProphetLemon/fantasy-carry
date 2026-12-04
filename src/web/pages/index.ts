@@ -16,6 +16,8 @@ import type { User } from '../../accounts/index.ts';
 import type { Sql } from '../../db/client.ts';
 import { getCompetitionBySlug } from '../../esports/repository.ts';
 import type { Role } from '../../esports/types.ts';
+import { loadCoachSubtitles } from '../../game/staff/index.ts';
+import type { CoachSubtitle } from '../../game/staff/index.ts';
 import { findCurrentOrNextWeek, isLocked, loadCompetitionWeeks } from '../../game/weeks/index.ts';
 import type { CompetitionWeek } from '../../game/weeks/index.ts';
 import {
@@ -46,7 +48,7 @@ import {
 } from './format.ts';
 import { DEFAULT_CHAMPIONS_DIR, loadCardArt, loadChampionManifest } from './art.ts';
 import type { CardArt } from './art.ts';
-import { violationMessage } from './messages.ts';
+import { coachSubtitleText, violationMessage } from './messages.ts';
 import { latestSeason, listCompetitions, loadNames, loadRoster, tournamentSeason } from './queries.ts';
 import type { RosterEntry } from './queries.ts';
 
@@ -86,6 +88,8 @@ interface SlotView {
   art: CardArt | null;
   /** Role glyph shown without art; empty for the coach slot. */
   glyph: string;
+  /** Coach slot only: head coach or coaching staff of the selected team; empty when there is nothing to show. */
+  subtitle: string;
   options: { value: string; text: string; selected: boolean; disabled: boolean }[];
 }
 
@@ -230,7 +234,14 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     draft?: boolean;
   }
 
-  function lineupData(screen: LineupScreen, art: Map<number, CardArt>) {
+  /** The id of the team selected in the coach slot, if it is one of the roster's teams. */
+  function selectedCoachTeam(screen: LineupScreen): number | null {
+    const selected = screen.submitted ? screen.submitted.coach : String(screen.lineup?.coachTeamId ?? '');
+    const id = /^\d{1,9}$/.test(selected) ? Number(selected) : null;
+    return id !== null && screen.roster.some((entry) => entry.teamId === id) ? id : null;
+  }
+
+  function lineupData(screen: LineupScreen, art: Map<number, CardArt>, coachSubtitle: string) {
     const { request, week, roster, lineup, submitted, slug } = screen;
     const { t, lang } = request;
     const clock = now();
@@ -266,6 +277,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         art: art.get(Number(selected)) ?? null,
         // First letter of the visible label (e.g. "ADC"), not the internal role key ("Bot").
         glyph: t(`slot.${role}`).charAt(0),
+        subtitle: '',
         options,
       };
     });
@@ -283,6 +295,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       summary: coachOptions.find((o) => o.selected)?.text ?? t('lineup.empty'),
       art: null,
       glyph: '',
+      subtitle: coachSubtitle,
       options: coachOptions,
     });
 
@@ -324,7 +337,19 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       season: await tournamentSeason(db, screen.week.tournamentId),
       playerIds: screen.roster.filter((entry) => entry.role !== 'Coach').map((entry) => entry.playerId),
     });
-    const data = lineupData(screen, art);
+    // The head coach is judged at the week's lock (or now when it has none); only the selected team needs a line.
+    const coachTeamId = selectedCoachTeam(screen);
+    const subtitle =
+      coachTeamId === null
+        ? undefined
+        : (
+            await loadCoachSubtitles(db, {
+              tournamentId: screen.week.tournamentId,
+              teamIds: [coachTeamId],
+              at: screen.week.lockAt ?? now(),
+            })
+          ).get(coachTeamId);
+    const data = lineupData(screen, art, coachSubtitleText(request.t, subtitle));
     reply.code(status).header('cache-control', GET_ONLY_NO_STORE).header('vary', 'HX-Request');
     if (request.headers['hx-request'] === 'true') {
       return reply.type('text/html; charset=utf-8').send(eta.render('lineup-fragment', data));
@@ -452,7 +477,15 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       const { t, lang } = request;
       const clock = now();
       const lineup = await getLineupForWeek(db, user.id, competition.slug, week, clock);
-      let rows: { label: string; card: string; empty: boolean; points: string; art: CardArt | null; glyph: string }[] = [];
+      let rows: {
+        label: string;
+        card: string;
+        subtitle: string;
+        empty: boolean;
+        points: string;
+        art: CardArt | null;
+        glyph: string;
+      }[] = [];
       let total = '';
       let incomplete = false;
       if (lineup) {
@@ -468,6 +501,11 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           season,
           playerIds: score.slots.flatMap((s) => (s.slot !== 'Coach' && s.cardId !== null ? [s.cardId] : [])),
         });
+        const coachTeamId = score.slots.find((s) => s.slot === 'Coach')?.cardId ?? null;
+        const subtitles =
+          coachTeamId === null
+            ? new Map<number, CoachSubtitle>()
+            : await loadCoachSubtitles(db, { tournamentId, teamIds: [coachTeamId], at: week.lockAt ?? clock });
         rows = score.slots.map((s) => {
           const player = s.slot !== 'Coach' && s.cardId !== null ? names.players.get(s.cardId) : undefined;
           const card =
@@ -482,6 +520,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           return {
             label: t(`slot.${s.slot}`),
             card,
+            subtitle: s.slot === 'Coach' && s.cardId !== null ? coachSubtitleText(t, subtitles.get(s.cardId)) : '',
             empty: s.cardId === null,
             points: formatPoints(s.points, lang),
             art: isPlayer && s.cardId !== null ? (art.get(s.cardId) ?? null) : null,

@@ -12,6 +12,7 @@ import {
   finishIngestionRun,
   getCompetitionBySlug,
   replaceGamePlayerStats,
+  replaceStaffChanges,
   replaceTournamentRoster,
   startIngestionRun,
   upsertGame,
@@ -20,6 +21,7 @@ import {
   upsertTeams,
   upsertTournament,
 } from "../esports/repository.ts";
+import { HEAD_COACH_ROLE } from "../esports/types.ts";
 import type { IngestionCounts, PlayerGameStatsInput, PlayerInput, RosterEntryInput, TeamInput } from "../esports/types.ts";
 import { cargoString, type CargoRow, type LeaguepediaClient } from "../leaguepedia/client.ts";
 import {
@@ -27,11 +29,13 @@ import {
   mapMatch,
   mapPlayerStat,
   mapRosterEntries,
+  mapStaffChange,
   mapTournament,
   type ParsedGame,
   type ParsedMatch,
   type ParsedPlayerStat,
   type ParsedRosterEntry,
+  type ParsedStaffChange,
 } from "./mapping.ts";
 
 /** Names per `IN (...)` lookup; keeps the request URL comfortably short. */
@@ -253,6 +257,37 @@ async function fetchTournamentData(run: Run, overviewPage: string): Promise<Tour
   return { matches, games, stats, roster, upstreamGameIds };
 }
 
+/**
+ * Head-coach joins and leaves (RosterChanges) of `teamNames`. Rows of unknown teams, directions or dates are
+ * skipped with a warning; the team is matched case-insensitively because Cargo's collation may fold case.
+ */
+async function fetchStaffChanges(run: Run, overviewPage: string, teamNames: ReadonlySet<string>): Promise<ParsedStaffChange[]> {
+  const known = new Map([...teamNames].map((name) => [name.toLowerCase(), name]));
+  const staff: ParsedStaffChange[] = [];
+  for (const batch of chunk([...teamNames], LOOKUP_BATCH_SIZE)) {
+    const rows = await run.client.cargoQuery({
+      tables: "RosterChanges=RC",
+      fields: "RC.Player=Player,RC.Team=Team,RC.Role=Role,RC.Direction=Direction,RC.Date_Sort=Date_Sort",
+      where: `RC.Role=${cargoString(HEAD_COACH_ROLE)} AND RC.Team IN (${batch.map(cargoString).join(",")})`,
+      orderBy: "RC.Date_Sort,RC.Team,RC.Player",
+    });
+    for (const row of rows) {
+      const mapped = mapStaffChange(row);
+      if (!mapped.ok) {
+        run.warn(`${overviewPage}: ${mapped.reason}`);
+        continue;
+      }
+      const teamName = known.get(mapped.value.teamName.toLowerCase());
+      if (teamName === undefined) {
+        run.warn(`${overviewPage}: staff change ${mapped.value.teamName}/${mapped.value.link}: team not in the tournament`);
+        continue;
+      }
+      staff.push({ ...mapped.value, teamName });
+    }
+  }
+  return staff;
+}
+
 export async function ingestCompetitionSeason(options: IngestOptions): Promise<IngestResult> {
   const { db, client, competitionSlug, season } = options;
   const log = options.log ?? (() => undefined);
@@ -276,18 +311,23 @@ export async function ingestCompetitionSeason(options: IngestOptions): Promise<I
       log(`fetching ${tournament.overviewPage}`);
       const data = await fetchTournamentData(run, tournament.overviewPage);
 
-      const pages = await run.resolveLinks([...data.stats.map((s) => s.link), ...data.roster.map((r) => r.link)]);
       const teamNames = new Set<string>([
         ...data.matches.flatMap((m) => [m.team1Name, m.team2Name]).filter((n): n is string => n !== null),
         ...data.games.flatMap((g) => g.teams.map((t) => t.teamName)),
         ...data.stats.map((s) => s.teamName),
         ...data.roster.map((r) => r.teamName),
       ]);
+      const staff = await fetchStaffChanges(run, tournament.overviewPage, teamNames);
+      const pages = await run.resolveLinks([
+        ...data.stats.map((s) => s.link),
+        ...data.roster.map((r) => r.link),
+        ...staff.map((s) => s.link),
+      ]);
       const teamData = await run.teamsByName(teamNames);
 
       // Display-name fallback: the name used on the scoreboard/roster, preferring the canonical link's own.
       const fallbackNames = new Map<string, string>();
-      for (const { link, name } of [...data.stats, ...data.roster]) {
+      for (const { link, name } of [...data.stats, ...data.roster, ...staff.map((s) => ({ link: s.link, name: s.link }))]) {
         const page = pages.get(link)!;
         if (!fallbackNames.has(page) || link === page) fallbackNames.set(page, name);
       }
@@ -321,6 +361,19 @@ export async function ingestCompetitionSeason(options: IngestOptions): Promise<I
           role: r.role,
         }));
         await replaceTournamentRoster(tx, tournamentId, rosterEntries);
+        // Head-coach events of every team of the tournament, replaced as a whole like the roster.
+        await replaceStaffChanges(
+          tx,
+          [...teamNames].map(teamId),
+          HEAD_COACH_ROLE,
+          staff.map((s) => ({
+            teamId: teamId(s.teamName),
+            playerId: playerId(s.link),
+            role: HEAD_COACH_ROLE,
+            direction: s.direction,
+            changeDate: s.date,
+          })),
+        );
 
         const matchIds = await upsertMatches(
           tx,

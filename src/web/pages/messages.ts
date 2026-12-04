@@ -1,5 +1,6 @@
 /** Human messages for lineup rule violations (S5): service codes are mapped to catalog entries, never shown raw. */
 import { defaultConfig } from '../../game/config.ts';
+import type { CoachSubtitle } from '../../game/staff/index.ts';
 import type { SaveViolation } from '../../lineups/index.ts';
 import type { MessageKey, Translate } from '../i18n/index.ts';
 import { fill } from './format.ts';
@@ -18,6 +19,13 @@ const MESSAGE_KEYS: Record<Code, MessageKey> = {
   OVER_COST_CAP: 'lineup.error.OVER_COST_CAP',
   NOT_IN_ROSTER: 'lineup.error.NOT_IN_ROSTER',
 };
+
+/** The coach card's subtitle in the page language; empty when there is nothing to show (only the team name). */
+export function coachSubtitleText(t: Translate, subtitle: CoachSubtitle | undefined): string {
+  if (subtitle?.kind === 'head') return fill(t('coach.head'), { name: subtitle.name });
+  if (subtitle?.kind === 'staff') return fill(t('coach.staff'), { names: subtitle.names.join(' · ') });
+  return '';
+}
 
 /** The sentence for one violation in the page language; unknown codes fall back to a generic message. */
 export function violationMessage(t: Translate, violation: SaveViolation): string {

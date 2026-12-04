@@ -53,6 +53,8 @@ export const en = {
   'slot.Bot': 'ADC',
   'slot.Support': 'Support',
   'slot.Coach': 'Coach',
+  'coach.head': 'Coach: {name}',
+  'coach.staff': 'Coaching staff: {names}',
   'competitions.documentTitle': 'Competitions · Fantasy Carry',
   'competitions.heading': 'Competitions',
   'competitions.intro':

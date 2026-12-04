@@ -57,6 +57,8 @@ export const es: Record<MessageKey, string> = {
   'slot.Bot': 'ADC',
   'slot.Support': 'Support',
   'slot.Coach': 'Entrenador',
+  'coach.head': 'Entrenador: {name}',
+  'coach.staff': 'Cuerpo técnico: {names}',
   'competitions.documentTitle': 'Competiciones · Fantasy Carry',
   'competitions.heading': 'Competiciones',
   'competitions.intro':

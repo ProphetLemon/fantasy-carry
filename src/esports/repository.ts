@@ -18,6 +18,7 @@ import type {
   PlayerGameStatsInput,
   PlayerInput,
   RosterEntryInput,
+  StaffChangeInput,
   TeamInput,
   TournamentInput,
 } from "./types.ts";
@@ -131,6 +132,31 @@ export async function replaceTournamentRoster(
     await tx`delete from tournament_roster where tournament_id = ${tournamentId}`;
     if (rows.length > 0) {
       await tx`insert into tournament_roster ${tx(rows, "tournament_id", "team_id", "player_id", "role")}`;
+    }
+  });
+}
+
+/**
+ * Replaces the `role` staff changes of `teamIds` as a whole (upstream corrections and removals apply);
+ * other teams and other roles are untouched.
+ */
+export async function replaceStaffChanges(
+  db: Db,
+  teamIds: readonly number[],
+  role: string,
+  changes: readonly StaffChangeInput[],
+): Promise<void> {
+  const rows = lastByKey(changes, (c) => `${c.teamId}|${c.role}|${c.changeDate}|${c.direction}|${c.playerId}`).map((c) => ({
+    team_id: c.teamId,
+    player_id: c.playerId,
+    role: c.role,
+    direction: c.direction,
+    change_date: c.changeDate,
+  }));
+  await transaction(db, async (tx) => {
+    if (teamIds.length > 0) await tx`delete from staff_changes where role = ${role} and team_id in ${tx(teamIds)}`;
+    if (rows.length > 0) {
+      await tx`insert into staff_changes ${tx(rows, "team_id", "player_id", "role", "direction", "change_date")}`;
     }
   });
 }
