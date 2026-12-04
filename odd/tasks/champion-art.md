@@ -15,13 +15,14 @@ User request (verbatim): "me falta que se vean con fotos de los jugadores de las
 
 | ID | Specs | Route | Model | Status | Commit |
 |---|---|---|---|---|---|
-| A1 | S1 | delegated `gentle-ai-worker`, parallel with A2 | sonnet #medium | pending | |
-| A2 | S2 | delegated `gentle-ai-worker`, parallel with A1 | sonnet #high | pending | |
-| A3 | S3 | after A1 + A2 | sonnet #medium | pending | |
+| A1 | S1 | delegated `gentle-ai-worker`, parallel with A2 | sonnet #medium | done (8/8; one SQL query; 2027 falls back to 2026) | de49498 |
+| A2 | S2 | delegated `gentle-ai-worker`, parallel with A1 | sonnet #high | done (17/17; live 173 icons, ~4.65 MiB, idempotent) | 5c447fe |
+| A3 | S3 | delegated `gentle-ai-worker` after A1 + A2 | sonnet #medium | done (8/8; full 488/488) | 9656fe4 |
 
 ## Log
 
 - L1 (2026-12-04, user): "me falta que se vean con fotos de los jugadores de las cartas"
 - L2: Parent check: Leaguepedia `PlayerImages` headshots carry `{{Copyright fairuse}}` (not CC BY-SA), show team jerseys with logos; EU has no fair use; faces are personal data. Options presented: A signature champion from Data Dragon (recommended), B original illustrated avatars, C real photos with permission (future).
 - L3 (2026-12-04, user): "dale" → ADR 0010 accepted; AGENTS.md rule added; NFR-PERF-3 amended (card art excluded from the 200 KB budget, lazy-loaded, cached one year). Data Dragon verified: version 16.23.1, 173 champions, icons ~28 KB.
+- L5: A1 de49498 (`signatureChampions`, one query, previous-season fallback; LEC 2026 sanity: Canna Rumble 23, Yike Vi 18, kyeahoo Azir 15, Busio Seraphine 14, Caliste Ashe 13; 2027 falls back to 2026). A2 5c447fe (`npm run assets:champions`, 173 icons from Data Dragon 16.23.1, ~4.65 MiB, idempotent, manifest written atomically, `public/champions/` git-ignored). A3 9656fe4 (art on lineup slots and results with en/es alt text, `?v=<version>` URLs, immutable one-year cache for `/champions/*` only, role glyph fallback, CSP unchanged). Limitation: native `<select>` pickers cannot show images; only selected cards show art (the visual redesign will replace pickers with card lists). The immutable-cache test skips when the icons are absent (CI does not download assets). Full suite 488/488, typecheck clean.
 - L4: Deployment follow-up for the user: the Render build command must become `npm ci && npm run assets:champions`.
