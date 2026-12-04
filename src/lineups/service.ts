@@ -4,8 +4,10 @@
  * - Locks come from the competition calendar (src/game/weeks); saving from the lock on is rejected (NFR-FAIR-1).
  * - Validation is src/game/lineup's `validateLineup` with `defaultConfig`. Card roles and teams come from the
  *   tournament roster, never from the client. Missing cards do not block a save: a draft is allowed (U3).
- * - A week without a lineup gets a copy of the previous week's lineup while it is still editable; cards whose team
- *   does not play are flagged, never changed (U4).
+ * - Carry-over (U4): once the previous week is locked, a member without a lineup for a week plays it with a copy of
+ *   their latest earlier lineup of the same competition season (`materializeCarryOver`); cards whose team does not
+ *   play are flagged, never changed. Reads that need it (a user's week, the ranking) materialize it themselves, so
+ *   correctness never depends on a scheduler.
  * - Points come from src/game/scoring (`loadWeekStats` + `scoreCard`); empty slots score 0 (U3).
  */
 import type postgres from "postgres";
@@ -40,8 +42,8 @@ interface ResolvedWeek {
   competitionId: number;
   competitionSlug: string;
   week: CompetitionWeek;
-  /** The week before in the competition's season calendar, if any. */
-  previous: CompetitionWeek | null;
+  /** The weeks before it in the competition's season calendar, oldest first. */
+  earlier: CompetitionWeek[];
 }
 
 /** Finds the week in the competition's season calendar; throws LineupWeekNotFoundError when it is not there. */
@@ -59,7 +61,7 @@ async function resolveWeek(db: Db, competitionSlug: string, ref: WeekRef): Promi
     competitionId: competition.id,
     competitionSlug,
     week: weeks[index],
-    previous: index > 0 ? weeks[index - 1] : null,
+    earlier: weeks.slice(0, index),
   };
 }
 
@@ -192,10 +194,54 @@ async function toWeekLineup(db: Db, week: CompetitionWeek, lineup: StoredLineup,
 // --- Public API -------------------------------------------------------------------------
 
 /**
- * The user's lineup for a week, or null. When the week has no lineup, is not locked yet and the user had a lineup
- * in the previous week of the same competition season, that lineup is copied unchanged (U4) and returned; nothing
- * is written once the week is locked (NFR-FAIR-1). Non-members get null. Throws LineupWeekNotFoundError for a week
- * outside the competition's calendar.
+ * Copies each member's latest earlier lineup into `week` (U4), for members (or only `userId`) without a lineup there.
+ * Runs only once the previous week is locked, so the source can no longer change; before that it copies nothing.
+ * Insert-only (`on conflict do nothing`): existing lineups are never overwritten and concurrent calls are safe.
+ */
+async function copyCarryOver(db: Db, resolved: ResolvedWeek, now: Date, userId: number | null): Promise<number> {
+  const previous = resolved.earlier.at(-1);
+  if (!previous || !isLocked(previous, now)) return 0;
+  const { tournamentId, weekLabel } = resolved.week;
+  const copied = await db`
+    insert into lineups (user_id, competition_id, tournament_id, week_label,
+                         top_player_id, jungle_player_id, mid_player_id, bot_player_id, support_player_id,
+                         coach_team_id, card_tier, saved_at, copied_from_lineup_id)
+    select distinct on (l.user_id)
+           l.user_id, l.competition_id, ${tournamentId}, ${weekLabel},
+           l.top_player_id, l.jungle_player_id, l.mid_player_id, l.bot_player_id, l.support_player_id,
+           l.coach_team_id, l.card_tier, ${now}, l.id
+    from lineups l
+    join unnest(${resolved.earlier.map((w) => w.tournamentId)}::int[],
+                ${resolved.earlier.map((w) => w.weekLabel)}::text[]) with ordinality as w (tournament_id, week_label, ord)
+      on w.tournament_id = l.tournament_id and w.week_label = l.week_label
+    where l.competition_id = ${resolved.competitionId}
+      and (${userId}::int is null or l.user_id = ${userId}::int)
+      and not exists (
+        select 1 from lineups x
+        where x.user_id = l.user_id and x.competition_id = l.competition_id
+          and x.tournament_id = ${tournamentId} and x.week_label = ${weekLabel})
+    order by l.user_id, w.ord desc
+    on conflict (user_id, competition_id, tournament_id, week_label) do nothing
+    returning id`;
+  return copied.length;
+}
+
+/**
+ * Carry-over for a whole competition week (U4): every member without a lineup for `week` gets a copy of their latest
+ * earlier lineup of the same competition season (saved or itself carried over), with `copied_from_lineup_id` set and
+ * the cards unchanged. Does nothing until the previous week is locked; works after `week`'s own lock (the main case:
+ * members who never opened the week still play it). Idempotent; returns how many lineups were created.
+ * Throws LineupWeekNotFoundError for a week outside the competition's calendar.
+ */
+export async function materializeCarryOver(db: Db, competitionSlug: string, week: WeekRef, now: Date): Promise<number> {
+  return copyCarryOver(db, await resolveWeek(db, competitionSlug, week), now, null);
+}
+
+/**
+ * The user's lineup for a week, or null. Without a saved lineup, the carry-over (`materializeCarryOver` rules) is
+ * applied for this user first, so a carried-over lineup is returned once the previous week is locked, also after
+ * this week's lock. Non-members get null. Throws LineupWeekNotFoundError for a week outside the competition's
+ * calendar.
  */
 export async function getLineupForWeek(
   db: Db,
@@ -209,18 +255,7 @@ export async function getLineupForWeek(
 
   const existing = await findLineup(db, userId, resolved.competitionId, week);
   if (existing) return toWeekLineup(db, resolved.week, existing, now);
-  if (isLocked(resolved.week, now) || !resolved.previous) return null;
-
-  const source = await findLineup(db, userId, resolved.competitionId, resolved.previous);
-  if (!source) return null;
-  await db`
-    insert into lineups (user_id, competition_id, tournament_id, week_label,
-                         top_player_id, jungle_player_id, mid_player_id, bot_player_id, support_player_id,
-                         coach_team_id, card_tier, saved_at, copied_from_lineup_id)
-    values (${userId}, ${resolved.competitionId}, ${week.tournamentId}, ${week.weekLabel},
-            ${source.slots.Top}, ${source.slots.Jungle}, ${source.slots.Mid}, ${source.slots.Bot}, ${source.slots.Support},
-            ${source.coachTeamId}, ${source.cardTier}, ${now}, ${source.id})
-    on conflict (user_id, competition_id, tournament_id, week_label) do nothing`;
+  await copyCarryOver(db, resolved, now, userId);
   const copy = await findLineup(db, userId, resolved.competitionId, week);
   return copy ? toWeekLineup(db, resolved.week, copy, now) : null;
 }
@@ -352,18 +387,22 @@ export async function scoreLineupForWeek(db: Db, lineupId: number): Promise<Line
 
 /**
  * Members of a competition ranked by the sum of their weekly lineup totals over the season's weeks (up to and
- * including `upToWeek` when given). Members without lineups score 0. Equal totals share a rank (1, 2, 2, 4); ties
- * are listed by user id. Only the display name and avatar are exposed (NFR-PRIV-6).
+ * including `upToWeek` when given). The carry-over of each week is materialized first, in calendar order, so a member
+ * who never opened a week still scores it with their latest earlier lineup (U4); this is idempotent. Members without
+ * lineups score 0. Equal totals share a rank (1, 2, 2, 4); ties are listed by user id. Only the display name and
+ * avatar are exposed (NFR-PRIV-6). `now` decides which weeks are locked (defaults to the current time).
  */
 export async function competitionRanking(
   db: Db,
   competitionSlug: string,
   season: number,
   upToWeek?: WeekRef,
+  now: Date = new Date(),
 ): Promise<RankingEntry[]> {
   const competition = await getCompetitionBySlug(db, competitionSlug);
   if (!competition) throw new Error(`Unknown competition "${competitionSlug}"`);
-  let weeks = await loadCompetitionWeeks(db, competitionSlug, season);
+  const calendar = await loadCompetitionWeeks(db, competitionSlug, season);
+  let weeks = calendar;
   if (upToWeek) {
     const index = weeks.findIndex((w) => w.tournamentId === upToWeek.tournamentId && w.weekLabel === upToWeek.weekLabel);
     if (index === -1) throw new LineupWeekNotFoundError(competitionSlug, upToWeek);
@@ -378,6 +417,14 @@ export async function competitionRanking(
     order by u.id`;
   const totals = new Map(members.map((m) => [m.userId, 0]));
 
+  for (const [index, week] of weeks.entries()) {
+    await copyCarryOver(
+      db,
+      { competitionId: competition.id, competitionSlug, week, earlier: calendar.slice(0, index) },
+      now,
+      null,
+    );
+  }
   const lineups = await selectLineups(
     db,
     db`l.competition_id = ${competition.id}

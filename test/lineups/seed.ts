@@ -18,6 +18,7 @@ export type TeamName = (typeof TEAMS)[number];
 export const WEEK1_LOCK = new Date("2027-01-17T16:00:00Z");
 export const WEEK2_LOCK = new Date("2027-01-24T16:00:00Z");
 export const WEEK3_LOCK = new Date("2027-01-31T16:00:00Z");
+export const WEEK4_LOCK = new Date("2027-02-07T16:00:00Z");
 
 export interface Seed {
   tournamentId: number;
@@ -27,6 +28,7 @@ export interface Seed {
   week1: { tournamentId: number; weekLabel: string };
   week2: { tournamentId: number; weekLabel: string };
   week3: { tournamentId: number; weekLabel: string };
+  week4: { tournamentId: number; weekLabel: string };
 }
 
 /**
@@ -34,6 +36,7 @@ export interface Seed {
  * Week 1 (lock WEEK1_LOCK): Alpha–Bravo, Charlie–Delta. One game of Alpha–Bravo has stats.
  * Week 2 (lock WEEK2_LOCK): Alpha–Charlie, Bravo–Charlie (Delta does not play).
  * Week 3 (lock WEEK3_LOCK): Alpha–Delta, Bravo–Charlie.
+ * Week 4 (lock WEEK4_LOCK): Alpha–Bravo, Charlie–Delta.
  */
 export async function seedLec(db: Db): Promise<Seed> {
   const tournamentId = await upsertTournament(db, {
@@ -82,6 +85,8 @@ export async function seedLec(db: Db): Promise<Seed> {
     match("w2b", "Week 2", hours(WEEK2_LOCK, 2), "Bravo", "Charlie"),
     match("w3a", "Week 3", WEEK3_LOCK, "Alpha", "Delta"),
     match("w3b", "Week 3", hours(WEEK3_LOCK, 2), "Bravo", "Charlie"),
+    match("w4a", "Week 4", WEEK4_LOCK, "Alpha", "Bravo"),
+    match("w4b", "Week 4", hours(WEEK4_LOCK, 2), "Charlie", "Delta"),
   ]);
 
   const gameId = await upsertGame(db, {
@@ -123,5 +128,6 @@ export async function seedLec(db: Db): Promise<Seed> {
     week1: { tournamentId, weekLabel: "Week 1" },
     week2: { tournamentId, weekLabel: "Week 2" },
     week3: { tournamentId, weekLabel: "Week 3" },
+    week4: { tournamentId, weekLabel: "Week 4" },
   };
 }

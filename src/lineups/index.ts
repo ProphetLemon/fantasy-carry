@@ -1,2 +1,2 @@
 export * from "./types.ts";
-export { competitionRanking, getLineupForWeek, saveLineup, scoreLineupForWeek } from "./service.ts";
+export { competitionRanking, getLineupForWeek, materializeCarryOver, saveLineup, scoreLineupForWeek } from "./service.ts";

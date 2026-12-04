@@ -22,6 +22,7 @@ let subjects = 0;
 
 const before1 = new Date(WEEK1_LOCK.getTime() - 1);
 const before2 = new Date(WEEK2_LOCK.getTime() - 1);
+const between1and2 = new Date(WEEK1_LOCK.getTime() + 86_400_000);
 
 before(async () => {
   testDb = await createTestDb({ migrate: true });
@@ -227,8 +228,10 @@ test("the previous week's lineup is copied to the next week unchanged, with non-
   const userId = await member();
   const week1 = assertSaved(await saveLineup(testDb.sql, userId, "lec", seed.week1, fullWeek1(), before1));
 
-  const copy = await getLineupForWeek(testDb.sql, userId, "lec", seed.week2, before1);
+  // Once week 1 is locked, opening week 2 shows the copy.
+  const copy = await getLineupForWeek(testDb.sql, userId, "lec", seed.week2, between1and2);
   assert.ok(copy);
+  assert.equal(copy.savedAt.getTime(), between1and2.getTime());
   assert.notEqual(copy.id, week1.id);
   assert.equal(copy.copiedFromLineupId, week1.id);
   assert.equal(copy.weekLabel, "Week 2");
@@ -283,21 +286,28 @@ test("no carry-over when the week already has a saved lineup", async () => {
   assert.equal(await lineupCount(userId), 2);
 });
 
-test("no carry-over without a lineup in the immediately previous week", async () => {
+test("no carry-over without any earlier lineup, even after the lock", async () => {
   const userId = await member();
-  assert.equal(await getLineupForWeek(testDb.sql, userId, "lec", seed.week1, before1), null);
-  assert.equal(await getLineupForWeek(testDb.sql, userId, "lec", seed.week2, before1), null);
+  assert.equal(await getLineupForWeek(testDb.sql, userId, "lec", seed.week1, WEEK1_LOCK), null);
+  assert.equal(await getLineupForWeek(testDb.sql, userId, "lec", seed.week2, WEEK2_LOCK), null);
+  assert.equal(await lineupCount(userId), 0);
+});
 
+test("nothing is copied while the previous week can still change", async () => {
+  const userId = await member();
   assertSaved(await saveLineup(testDb.sql, userId, "lec", seed.week1, fullWeek1(), before1));
-  assert.equal(await getLineupForWeek(testDb.sql, userId, "lec", seed.week3, before1), null, "week 1 is not week 3's previous week");
+  assert.equal(await getLineupForWeek(testDb.sql, userId, "lec", seed.week2, before1), null);
   assert.equal(await lineupCount(userId), 1);
 });
 
-test("no carry-over once the week is locked: nothing is written after the lock (NFR-FAIR-1)", async () => {
+test("a member who never opened week 2 reads the copy after week 2's lock (U4)", async () => {
   const userId = await member();
-  assertSaved(await saveLineup(testDb.sql, userId, "lec", seed.week1, fullWeek1(), before1));
-  assert.equal(await getLineupForWeek(testDb.sql, userId, "lec", seed.week2, WEEK2_LOCK), null);
-  assert.equal(await lineupCount(userId), 1);
+  const week1 = assertSaved(await saveLineup(testDb.sql, userId, "lec", seed.week1, fullWeek1(), before1));
+  const copy = await getLineupForWeek(testDb.sql, userId, "lec", seed.week2, WEEK2_LOCK);
+  assert.equal(copy?.copiedFromLineupId, week1.id);
+  assert.deepEqual(copy?.slots, week1.slots);
+  assert.equal(copy?.locked, true);
+  assert.equal(await lineupCount(userId), 2);
 });
 
 // --- Scoring (U3: empty slots score 0) ------------------------------------------------
