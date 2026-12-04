@@ -1,19 +1,41 @@
-    <p class="pitch"><%= it.t('competitions.intro') %></p>
-    <ul class="competition-list">
+    <p class="muted"><%= it.t('competitions.intro') %></p>
+    <ul class="competitions">
 <% for (const competition of it.competitions) { %>
-      <li class="panel">
-        <h2><%= competition.name %></h2>
-<% if (competition.nextLock) { %>
-        <p><%= it.t('competitions.nextLock').replace('{time}', competition.nextLock.text) %></p>
+      <li class="panel competition competition-<%= competition.accent %>">
+        <div class="competition-head">
+          <span class="emblem" aria-hidden="true"><span><%= competition.acronym %></span></span>
+          <div>
+            <h2><%= competition.name %></h2>
+<% if (competition.split) { %>
+            <p class="competition-split"><%= competition.split.name %></p>
+<% if (competition.split.dates) { %>
+            <p class="muted small"><time datetime="<%= competition.split.startDate %>"><%= competition.split.dates.start %></time> – <time datetime="<%= competition.split.endDate %>"><%= competition.split.dates.end %></time></p>
+<% } %>
+<% } %>
+          </div>
+        </div>
+<% if (competition.member) { %>
+        <p class="tag"><%~ include('icon', { id: 'n-ok' }) %><%= it.t('competitions.joined') %></p>
 <% } else { %>
-        <p><%= it.t('competitions.noWeek') %></p>
+        <p class="tag muted"><%= it.t('competitions.notJoined') %></p>
+<% } %>
+        <dl class="figures">
+<% if (competition.split && competition.split.teams > 0) { %>
+          <div><dt><%= it.t('competitions.teams') %></dt><dd><%= competition.split.teams %></dd></div>
+<% } %>
+          <div><dt><%= it.t('competitions.participants') %></dt><dd><%= competition.participants %></dd></div>
+        </dl>
+<% if (competition.nextLock) { %>
+        <p><%= it.t('competitions.nextLock').replace('{time}', '') %><time datetime="<%= competition.nextLock.iso %>" data-local><%= competition.nextLock.text %></time></p>
+<% } else { %>
+        <p class="muted"><%= it.t('competitions.noWeek') %></p>
 <% } %>
 <% if (competition.member) { %>
-        <p><a class="button" href="/c/<%= competition.slug %>/lineup"><%= it.t('competitions.openButton').replace('{name}', competition.name) %></a></p>
+        <a class="button<% if (competition.nextLock) { %> button-primary<% } %>" href="/c/<%= competition.slug %>/lineup"><%= it.t('competitions.openButton').replace('{name}', competition.name) %></a>
 <% } else { %>
         <form method="post" action="/competitions/<%= competition.slug %>/join">
           <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
-          <button class="button button-primary" type="submit"><%= it.t('competitions.joinButton').replace('{name}', competition.name) %></button>
+          <button class="button button-block<% if (competition.nextLock) { %> button-primary<% } %>" type="submit"><%= it.t('competitions.joinButton').replace('{name}', competition.name) %></button>
         </form>
 <% } %>
       </li>

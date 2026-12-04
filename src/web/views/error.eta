@@ -1,2 +1,3 @@
+    <p class="empty-slot empty-slot-code" aria-hidden="true"><b>500</b><span><%= it.t('error.tag') %></span></p>
     <p role="alert"><%= it.t('error.text') %></p>
-    <p><a href="/"><%= it.t('auth.backHome') %></a></p>
+    <p><a class="button" href="/"><%= it.t('auth.backHome') %></a></p>

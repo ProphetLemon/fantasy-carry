@@ -1,7 +1,8 @@
-    <p class="pitch"><%= it.t('home.pitch') %></p>
 <% if (it.user) { %>
-    <section aria-labelledby="session-heading">
+    <p class="muted"><%= it.t('home.pitch') %></p>
+    <section class="panel" aria-labelledby="session-heading">
       <h2 id="session-heading"><%= it.t('home.signedInAs') %> <strong><%= it.user.displayName %></strong></h2>
+      <a class="button button-primary" href="/competitions"><%= it.t('nav.competitions') %></a>
       <ul class="actions">
         <li><a class="button" href="/account"><%= it.t('home.account') %></a></li>
         <li>
@@ -12,37 +13,42 @@
         </li>
       </ul>
     </section>
-<% } else if (it.inviteRequired) { %>
-    <section aria-labelledby="sign-in-heading">
+<% } else { %>
+    <div class="strip" aria-hidden="true">
+<% for (const role of ['Top', 'Jungle', 'Mid', 'Bot', 'Support', 'Coach']) { %>
+      <%~ include('card', { t: it.t, card: { tier: 1, role, coach: role === 'Coach', name: it.t('slot.' + role), team: '', subtitle: '', art: null, note: '', noteId: '', flagged: false } }) %>
+<% } %>
+    </div>
+    <p class="muted"><%= it.t('home.pitch') %></p>
+    <section class="panel sign-in" aria-labelledby="sign-in-heading">
       <h2 id="sign-in-heading"><%= it.t('home.signInHeading') %></h2>
-      <form class="sign-in" method="get">
-        <p>
+<% if (it.inviteRequired) { %>
+      <form class="stack" method="get">
+        <div class="field">
           <label for="invite"><%= it.t('home.inviteLabel') %></label>
-          <input id="invite" name="invite" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="invite-hint">
-        </p>
-        <p id="invite-hint"><%= it.t('home.inviteHint') %></p>
+          <input class="input" id="invite" name="invite" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="invite-hint">
+        </div>
+        <p class="hint" id="invite-hint"><%= it.t('home.inviteHint') %></p>
         <ul class="actions">
 <% for (const provider of it.providers ?? []) { %>
 <% if (provider.enabled) { %>
-          <li><button class="button button-<%= provider.id %>" type="submit" formaction="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %></button></li>
+          <li><button class="button button-primary" type="submit" formaction="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %></button></li>
 <% } else { %>
           <li><span class="button" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
 <% } %>
 <% } %>
         </ul>
       </form>
-    </section>
 <% } else { %>
-    <section aria-labelledby="sign-in-heading">
-      <h2 id="sign-in-heading"><%= it.t('home.signInHeading') %></h2>
       <ul class="actions">
 <% for (const provider of it.providers ?? []) { %>
 <% if (provider.enabled) { %>
-        <li><a class="button button-<%= provider.id %>" href="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %></a></li>
+        <li><a class="button button-primary" href="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %></a></li>
 <% } else { %>
         <li><span class="button" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
 <% } %>
 <% } %>
       </ul>
+<% } %>
     </section>
 <% } %>

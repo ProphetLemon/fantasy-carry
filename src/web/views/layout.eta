@@ -12,18 +12,18 @@
 <body>
   <a class="skip-link" href="#main"><%= it.t('layout.skipToContent') %></a>
   <header class="site-header">
-    <a class="brand" href="/?lang=<%= it.lang %>" aria-label="<%= it.t('layout.homeLink') %>"><%= it.t('site.name') %></a>
+    <a class="brand" href="/?lang=<%= it.lang %>" aria-label="<%= it.t('layout.homeLink') %>"><span class="brand-mark" aria-hidden="true">FC</span><%= it.t('site.name') %></a>
     <nav class="site-nav" aria-label="<%= it.t('nav.main') %>">
       <a href="/competitions"><%= it.t('nav.competitions') %></a>
     </nav>
   </header>
   <main id="main" tabindex="-1">
-    <h1><%= it.heading %></h1>
+    <h1><%= it.heading %><% if (it.subheading) { %> <small><%= it.subheading %></small><% } %></h1>
 <%~ it.body %>
   </main>
   <footer class="site-footer">
     <nav aria-label="<%= it.t('footer.language') %>">
-      <ul class="lang-switch">
+      <ul class="footer-links lang-switch">
 <% for (const option of it.languages) { %>
         <li><a href="<%= it.path %>?lang=<%= option.code %>" lang="<%= option.code %>" hreflang="<%= option.code %>"<% if (option.current) { %> aria-current="true"<% } %>><%= option.name %></a></li>
 <% } %>
@@ -39,5 +39,6 @@
 <% } %>
     </ul>
   </footer>
+<%~ include('icons') %>
 </body>
 </html>

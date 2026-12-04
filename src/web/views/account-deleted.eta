@@ -1,2 +1,2 @@
-    <p role="status"><%= it.t('account.deleted') %></p>
-    <p><a href="/"><%= it.t('auth.backHome') %></a></p>
+    <p class="notice" role="status"><%~ include('icon', { id: 'n-ok' }) %><span><%= it.t('account.deleted') %></span></p>
+    <p><a class="button" href="/"><%= it.t('auth.backHome') %></a></p>

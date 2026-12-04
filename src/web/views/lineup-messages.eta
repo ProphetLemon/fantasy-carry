@@ -1,16 +1,19 @@
 <% if (it.saved) { %>
-      <p class="notice notice-ok"><span class="notice-icon" aria-hidden="true">✓</span> <%= it.t('lineup.saved') %></p>
+<%~ include('notice', { icon: 'n-ok', text: it.t('lineup.saved') }) %>
 <% } %>
 <% if (it.draft) { %>
-      <p class="notice"><span class="notice-icon" aria-hidden="true">i</span> <%= it.t('lineup.draftNotice') %></p>
+<%~ include('notice', { icon: 'n-i', text: it.t('lineup.draftNotice') }) %>
 <% } %>
 <% if (it.errors.length > 0) { %>
       <div class="notice notice-error" role="alert" id="lineup-errors">
-        <p class="notice-title"><span class="notice-icon" aria-hidden="true">!</span> <%= it.t('lineup.errorsHeading') %></p>
-        <ul>
+        <%~ include('icon', { id: 'n-e' }) %>
+        <div>
+          <p class="notice-title"><%= it.t('lineup.errorsHeading') %></p>
+          <ul>
 <% for (const message of it.errors) { %>
-          <li><%= message %></li>
+            <li><%= message %></li>
 <% } %>
-        </ul>
+          </ul>
+        </div>
       </div>
 <% } %>

@@ -47,6 +47,35 @@ export function formatInstant(date: Date, language: Language, timeZone: string):
   }).format(date);
 }
 
+function calendarDate(value: string | null): Date | null {
+  if (value === null || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * The two ends of a calendar range ("15 Jan" and "21 Feb 2027"); the first carries its year only when the years
+ * differ. Null unless both are valid "YYYY-MM-DD" dates. These are days, not instants: no time zone applies.
+ */
+export function formatDateRange(
+  start: string | null,
+  end: string | null,
+  language: Language,
+): { start: string; end: string } | null {
+  const from = calendarDate(start);
+  const to = calendarDate(end);
+  if (from === null || to === null) return null;
+  const sameYear = from.getUTCFullYear() === to.getUTCFullYear();
+  const format = (date: Date, withYear: boolean) =>
+    new Intl.DateTimeFormat(LOCALES[language], {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'short',
+      ...(withYear ? { year: 'numeric' as const } : {}),
+    }).format(date);
+  return { start: format(from, !sameYear), end: format(to, true) };
+}
+
 /** "1d 18h", "3h 20m" or "12m"; the units are the same in every language. */
 export function formatRemaining(ms: number): string {
   const minutes = Math.max(0, Math.floor(ms / 60_000));

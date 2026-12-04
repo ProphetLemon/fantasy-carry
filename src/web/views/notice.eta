@@ -1,0 +1,1 @@
+<p class="notice<% if (it.kind) { %> notice-<%= it.kind %><% } %>"><%~ include('icon', { id: it.icon }) %><span><%= it.text %></span></p>

@@ -36,6 +36,7 @@ import { createEta } from '../view.ts';
 import {
   DEFAULT_SOURCE_URL,
   fill,
+  formatDateRange,
   formatInstant,
   formatPoints,
   formatRemaining,
@@ -49,7 +50,7 @@ import {
 import { DEFAULT_CHAMPIONS_DIR, loadCardArt, loadChampionManifest } from './art.ts';
 import type { CardArt } from './art.ts';
 import { coachSubtitleText, violationMessage } from './messages.ts';
-import { latestSeason, listCompetitions, loadNames, loadRoster, tournamentSeason } from './queries.ts';
+import { latestSeason, listCompetitions, loadCompetitionSummaries, loadNames, loadRoster, tournamentSeason } from './queries.ts';
 import type { RosterEntry } from './queries.ts';
 
 export { DEFAULT_SOURCE_URL, FINAL_AFTER_MS } from './format.ts';
@@ -65,6 +66,8 @@ export interface PagesOptions {
 }
 
 const GET_ONLY_NO_STORE = 'no-store';
+/** Below this much time to the lock the lineup page shows its urgent state. */
+const LAST_HOUR_MS = 60 * 60 * 1000;
 
 function languageOf(value: string | undefined): Language | undefined {
   const base = value?.trim().toLowerCase().split('-')[0];
@@ -76,21 +79,73 @@ function integer(value: unknown): number | null {
   return typeof value === 'string' && /^\d{1,9}$/.test(value.trim()) ? Number(value.trim()) : null;
 }
 
+/**
+ * Accent of a competition's emblem and card, keyed by slug (`.competition-<key>` in the stylesheet). The emblems
+ * are our own: the acronym in our type inside a cut-corner shape, in colors of our palette. Never an official logo.
+ */
+const COMPETITION_ACCENTS: Record<string, 'lec' | 'les'> = { lec: 'lec', les: 'les' };
+
+/** Sprite ids of the role glyphs (`views/icons.eta`). */
+const ROLE_ICONS: Record<Role | 'Coach', string> = {
+  Top: 'r-top',
+  Jungle: 'r-jgl',
+  Mid: 'r-mid',
+  Bot: 'r-adc',
+  Support: 'r-sup',
+  Coach: 'r-co',
+};
+
+/** What `views/card.eta` draws. Every card is gray in M2; the partial supports the five tiers. */
+interface CardView {
+  tier: 1 | 2 | 3 | 4 | 5;
+  role: Role | 'Coach';
+  coach: boolean;
+  /** Player name, or the team name on a coach card. */
+  name: string;
+  /** Team of a player card as neutral text; empty on a coach card. */
+  team: string;
+  /** Coach card only: head coach or coaching staff; empty when there is nothing to show. */
+  subtitle: string;
+  /** Signature champion; null shows the role glyph. */
+  art: CardArt | null;
+  /** Why the card needs attention or cannot be chosen; empty when there is nothing to say. */
+  note: string;
+  /** Id of the note element, named by the radio's `aria-describedby`. */
+  noteId: string;
+  /** True when the note is a flag on the chosen card (it blocks saving), false when it only explains a disabled card. */
+  flagged: boolean;
+}
+
+/** One radio of a slot's picker: a card, or the empty choice (`card` is null). */
+interface PickView {
+  id: string;
+  value: string;
+  checked: boolean;
+  disabled: boolean;
+  card: CardView | null;
+}
+
 interface SlotView {
+  /** Form field name: the role, or `coach`. */
   name: string;
   id: string;
   label: string;
-  selected: string;
+  icon: string;
   invalid: boolean;
-  /** Text of the selected card for the read-only view. */
-  summary: string;
-  /** Signature champion of the selected player; null shows the role glyph (and nothing for the coach). */
-  art: CardArt | null;
-  /** Role glyph shown without art; empty for the coach slot. */
-  glyph: string;
-  /** Coach slot only: head coach or coaching staff of the selected team; empty when there is nothing to show. */
-  subtitle: string;
-  options: { value: string; text: string; selected: boolean; disabled: boolean }[];
+  /** The broken rules of this slot after a refused save, in words. */
+  errors: string[];
+  errorId: string;
+  /** Ids describing the fieldset: the error summary and this slot's own reasons. */
+  describedBy: string;
+  picks: PickView[];
+  /** The chosen card (read-only view); null for an empty slot. */
+  chosen: CardView | null;
+}
+
+/** Cards chosen in a lineup that are no longer in the week's roster, by id. */
+interface OffRoster {
+  players: Map<number, string>;
+  teams: Map<number, string>;
 }
 
 interface Submitted {
@@ -184,14 +239,33 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   app.get('/competitions', { preHandler: requireUser }, async (request, reply) => {
     const user = (await request.getUser()) as User;
     const zone = timeZoneOf(request);
+    const clock = now();
+    const summaries = await loadCompetitionSummaries(db, clock);
     const rows = [];
     for (const competition of await listCompetitions(db)) {
       const season = await latestSeason(db, competition.slug);
       const weeks = season === null ? [] : await loadCompetitionWeeks(db, competition.slug, season);
-      const nextLock = weeks.find((week) => week.lockAt !== null && week.lockAt.getTime() > now().getTime())?.lockAt ?? null;
+      const nextLock = weeks.find((week) => week.lockAt !== null && week.lockAt.getTime() > clock.getTime())?.lockAt ?? null;
+      const summary = summaries.get(competition.slug);
+      const split = summary?.split ?? null;
+      const prefix = `${competition.name} `;
       rows.push({
         ...competition,
+        accent: COMPETITION_ACCENTS[competition.slug] ?? 'other',
+        // Emblem text: the competition's acronym, which is its slug ("lec" -> "LEC").
+        acronym: competition.slug.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 4),
         member: await isMember(db, user.id, competition.slug),
+        participants: summary?.participants ?? 0,
+        split: split
+          ? {
+              // As published, minus the competition name the card already shows ("LEC 2027 Winter" -> "2027 Winter").
+              name: split.name.startsWith(prefix) ? split.name.slice(prefix.length) : split.name,
+              startDate: split.startDate,
+              endDate: split.endDate,
+              dates: formatDateRange(split.startDate, split.endDate, request.lang),
+              teams: split.teams,
+            }
+          : null,
         nextLock: nextLock
           ? { iso: nextLock.toISOString(), text: formatInstant(nextLock, request.lang, zone) }
           : null,
@@ -234,70 +308,151 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     draft?: boolean;
   }
 
-  /** The id of the team selected in the coach slot, if it is one of the roster's teams. */
-  function selectedCoachTeam(screen: LineupScreen): number | null {
-    const selected = screen.submitted ? screen.submitted.coach : String(screen.lineup?.coachTeamId ?? '');
-    const id = /^\d{1,9}$/.test(selected) ? Number(selected) : null;
-    return id !== null && screen.roster.some((entry) => entry.teamId === id) ? id : null;
+  /** The values chosen on the screen: what was submitted, else what is stored. */
+  function selections(screen: LineupScreen): { slots: Record<Role, string>; coach: string } {
+    const { submitted, lineup } = screen;
+    return {
+      slots: Object.fromEntries(
+        ROLES.map((role) => [role, submitted ? submitted.slots[role] : String(lineup?.slots[role] ?? '')]),
+      ) as Record<Role, string>,
+      coach: submitted ? submitted.coach : String(lineup?.coachTeamId ?? ''),
+    };
   }
 
-  function lineupData(screen: LineupScreen, art: Map<number, CardArt>, coachSubtitle: string) {
-    const { request, week, roster, lineup, submitted, slug } = screen;
+  /**
+   * Chosen cards that are not in the week's roster at all (the NOT_IN_ROSTER flag), with their names. They are still
+   * drawn, flagged, so the card keeps its place until the user replaces it. A player listed under another role is
+   * not one of them: that is a role mismatch, reported on the slot.
+   */
+  async function offRosterCards(screen: LineupScreen): Promise<OffRoster> {
+    const selected = selections(screen);
+    const numeric = (value: string) => (/^\d{1,9}$/.test(value) ? Number(value) : null);
+    const rosterPlayers = new Set(screen.roster.filter((entry) => entry.role !== 'Coach').map((entry) => entry.playerId));
+    const rosterTeams = new Set(screen.roster.map((entry) => entry.teamId));
+    const playerIds = ROLES.map((role) => numeric(selected.slots[role])).filter(
+      (id): id is number => id !== null && !rosterPlayers.has(id),
+    );
+    const coachId = numeric(selected.coach);
+    const teamIds = coachId !== null && !rosterTeams.has(coachId) ? [coachId] : [];
+    if (playerIds.length === 0 && teamIds.length === 0) return { players: new Map(), teams: new Map() };
+    const names = await loadNames(db, screen.week.tournamentId, playerIds, teamIds);
+    return {
+      players: new Map([...names.players].map(([id, player]) => [id, player.name])),
+      teams: names.teams,
+    };
+  }
+
+  function lineupData(
+    screen: LineupScreen,
+    art: Map<number, CardArt>,
+    subtitles: Map<number, CoachSubtitle>,
+    offRoster: OffRoster,
+  ) {
+    const { request, week, roster, lineup, slug } = screen;
     const { t, lang } = request;
     const clock = now();
     const zone = timeZoneOf(request);
     const playing = new Set(week.teamIds);
     const locked = isLocked(week, clock);
-    const invalidSlots = new Set(screen.errors.flatMap((error) => (error.slot ? [error.slot] : [])));
+    const selected = selections(screen);
 
-    const option = (value: string, label: string, teamId: number, selected: string) => {
-      const notPlaying = !playing.has(teamId);
-      const isSelected = value === selected;
+    /** A slot's picker: the empty choice, the roster cards and, when chosen, a card that left the roster. */
+    const slotView = (
+      slot: Role | 'Coach',
+      name: string,
+      chosenValue: string,
+      rosterCards: { value: string; teamId: number; card: Pick<CardView, 'name' | 'team' | 'subtitle' | 'art'> }[],
+      offRosterName: string | undefined,
+    ): SlotView => {
+      const base = { tier: 1 as const, role: slot, coach: slot === 'Coach' };
+      const picks: PickView[] = rosterCards.map(({ value, teamId, card }) => {
+        const id = `pick-${name}-${value}`;
+        const notPlaying = !playing.has(teamId);
+        const checked = value === chosenValue;
+        return {
+          id,
+          value,
+          checked,
+          // A chosen card is never disabled: a disabled checked radio is not submitted, which would silently drop it.
+          disabled: notPlaying && !checked,
+          card: {
+            ...base,
+            ...card,
+            note: notPlaying ? t('lineup.notPlaying') : '',
+            noteId: notPlaying ? `${id}-note` : '',
+            flagged: notPlaying && checked,
+          },
+        };
+      });
+      if (offRosterName !== undefined && !picks.some((pick) => pick.checked)) {
+        const id = `pick-${name}-${chosenValue}`;
+        picks.unshift({
+          id,
+          value: chosenValue,
+          checked: true,
+          disabled: false,
+          card: {
+            ...base,
+            name: offRosterName,
+            team: '',
+            subtitle: '',
+            art: slot === 'Coach' ? null : (art.get(Number(chosenValue)) ?? null),
+            note: t('lineup.notInRoster'),
+            noteId: `${id}-note`,
+            flagged: true,
+          },
+        });
+      }
+      const chosen = picks.find((pick) => pick.checked)?.card ?? null;
+      // Exactly one radio of the group is checked: the empty choice when nothing (or nothing that can be drawn) is chosen.
+      picks.unshift({ id: `pick-${name}-none`, value: '', checked: chosen === null, disabled: false, card: null });
+      const errors = screen.errors.filter((error) => error.slot === slot).map((error) => violationMessage(t, error));
+      const errorId = `slot-${name}-error`;
       return {
-        value,
-        selected: isSelected,
-        // A selected card is never disabled: a disabled selected option is not submitted, which would silently drop it.
-        disabled: notPlaying && !isSelected,
-        text: notPlaying ? `${label} — ${t('lineup.notPlaying')}` : label,
+        name,
+        id: `slot-${name}`,
+        label: t(`slot.${slot}`),
+        icon: ROLE_ICONS[slot],
+        invalid: errors.length > 0,
+        errors,
+        errorId,
+        describedBy: errors.length > 0 ? `lineup-errors ${errorId}` : '',
+        picks,
+        chosen,
       };
     };
 
-    const slots: SlotView[] = ROLES.map((role) => {
-      const selected = submitted ? submitted.slots[role] : String(lineup?.slots[role] ?? '');
-      const options = roster
-        .filter((entry) => entry.role === role)
-        .map((entry) => option(String(entry.playerId), `${entry.playerName} (${entry.teamName})`, entry.teamId, selected));
-      return {
-        name: role,
-        id: `slot-${role}`,
-        label: t(`slot.${role}`),
-        selected,
-        invalid: invalidSlots.has(role),
-        summary: options.find((o) => o.selected)?.text ?? t('lineup.empty'),
-        art: art.get(Number(selected)) ?? null,
-        // First letter of the visible label (e.g. "ADC"), not the internal role key ("Bot").
-        glyph: t(`slot.${role}`).charAt(0),
-        subtitle: '',
-        options,
-      };
-    });
+    const slots: SlotView[] = ROLES.map((role) =>
+      slotView(
+        role,
+        role,
+        selected.slots[role],
+        roster
+          .filter((entry) => entry.role === role)
+          .map((entry) => ({
+            value: String(entry.playerId),
+            teamId: entry.teamId,
+            card: { name: entry.playerName, team: entry.teamName, subtitle: '', art: art.get(entry.playerId) ?? null },
+          })),
+        offRoster.players.get(Number(selected.slots[role])),
+      ),
+    );
     const teams = [...new Map(roster.map((entry) => [entry.teamId, entry.teamName])).entries()].sort((a, b) =>
       a[1].localeCompare(b[1]),
     );
-    const coachSelected = submitted ? submitted.coach : String(lineup?.coachTeamId ?? '');
-    const coachOptions = teams.map(([teamId, teamName]) => option(String(teamId), teamName, teamId, coachSelected));
-    slots.push({
-      name: 'coach',
-      id: 'slot-coach',
-      label: t('slot.Coach'),
-      selected: coachSelected,
-      invalid: invalidSlots.has('Coach'),
-      summary: coachOptions.find((o) => o.selected)?.text ?? t('lineup.empty'),
-      art: null,
-      glyph: '',
-      subtitle: coachSubtitle,
-      options: coachOptions,
-    });
+    slots.push(
+      slotView(
+        'Coach',
+        'coach',
+        selected.coach,
+        teams.map(([teamId, teamName]) => ({
+          value: String(teamId),
+          teamId,
+          card: { name: teamName, team: '', subtitle: coachSubtitleText(t, subtitles.get(teamId)), art: null },
+        })),
+        offRoster.teams.get(Number(selected.coach)),
+      ),
+    );
 
     const flags = (lineup?.flags ?? []).map((flag) =>
       fill(t(flag.reason === 'TEAM_NOT_PLAYING' ? 'lineup.flagTeamNotPlaying' : 'lineup.flagNotInRoster'), {
@@ -307,6 +462,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     const lockText = week.lockAt ? formatInstant(week.lockAt, lang, zone) : '';
     const messages = screen.errors.map((error) => violationMessage(t, error));
     if (screen.rejection) messages.unshift(screen.rejection);
+    const remainingMs = week.lockAt && !locked ? week.lockAt.getTime() - clock.getTime() : null;
 
     return {
       lang,
@@ -318,7 +474,9 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       locked,
       lockIso: week.lockAt?.toISOString() ?? '',
       lockText,
-      remaining: week.lockAt && !locked ? formatRemaining(week.lockAt.getTime() - clock.getTime()) : '',
+      remaining: remainingMs === null ? '' : formatRemaining(remainingMs),
+      // The last hour before the lock is the one urgent state of the app (coral lock panel).
+      lastHour: remainingMs !== null && remainingMs < LAST_HOUR_MS,
       copied: lineup?.copiedFromLineupId != null,
       flags,
       slots,
@@ -332,31 +490,31 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
 
   async function sendLineup(screen: LineupScreen, status: number) {
     const { request, reply } = screen;
+    const offRoster = await offRosterCards(screen);
+    // Every card of the picker shows its art and its coach line before anything is saved.
     const art = await loadCardArt(db, manifest, request.t, {
       competitionSlug: screen.slug,
       season: await tournamentSeason(db, screen.week.tournamentId),
-      playerIds: screen.roster.filter((entry) => entry.role !== 'Coach').map((entry) => entry.playerId),
+      playerIds: [
+        ...screen.roster.filter((entry) => entry.role !== 'Coach').map((entry) => entry.playerId),
+        ...offRoster.players.keys(),
+      ],
     });
-    // The head coach is judged at the week's lock (or now when it has none); only the selected team needs a line.
-    const coachTeamId = selectedCoachTeam(screen);
-    const subtitle =
-      coachTeamId === null
-        ? undefined
-        : (
-            await loadCoachSubtitles(db, {
-              tournamentId: screen.week.tournamentId,
-              teamIds: [coachTeamId],
-              at: screen.week.lockAt ?? now(),
-            })
-          ).get(coachTeamId);
-    const data = lineupData(screen, art, coachSubtitleText(request.t, subtitle));
+    // The head coach is judged at the week's lock (or now when it has none).
+    const subtitles = await loadCoachSubtitles(db, {
+      tournamentId: screen.week.tournamentId,
+      teamIds: screen.roster.map((entry) => entry.teamId),
+      at: screen.week.lockAt ?? now(),
+    });
+    const data = lineupData(screen, art, subtitles, offRoster);
     reply.code(status).header('cache-control', GET_ONLY_NO_STORE).header('vary', 'HX-Request');
     if (request.headers['hx-request'] === 'true') {
       return reply.type('text/html; charset=utf-8').send(eta.render('lineup-fragment', data));
     }
     return reply.page('lineup.eta', {
       title: fill(request.t('lineup.documentTitle'), { name: screen.competitionName }),
-      heading: fill(request.t('lineup.heading'), { name: screen.competitionName, week: screen.week.weekLabel }),
+      heading: fill(request.t('lineup.headingNoWeek'), { name: screen.competitionName }),
+      subheading: screen.week.weekLabel,
       nav: navModel(screen.slug, 'lineup', screen.week),
       ...data,
     });
@@ -372,6 +530,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         title: fill(request.t('lineup.documentTitle'), { name: competition.name }),
         heading: fill(request.t('lineup.headingNoWeek'), { name: competition.name }),
         nav: navModel(competition.slug, 'lineup', null),
+        slug: competition.slug,
+        rankingLabel: fill(request.t('ranking.heading'), { name: competition.name }),
       });
     }
     const lineup = await getLineupForWeek(db, user.id, competition.slug, week, now());
@@ -479,12 +639,15 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       const lineup = await getLineupForWeek(db, user.id, competition.slug, week, clock);
       let rows: {
         label: string;
-        card: string;
+        icon: string;
+        /** Player name, or the team name on the coach row; empty for an empty slot. */
+        name: string;
+        /** Team of a player as neutral text. */
+        team: string;
         subtitle: string;
         empty: boolean;
         points: string;
         art: CardArt | null;
-        glyph: string;
       }[] = [];
       let total = '';
       let incomplete = false;
@@ -507,24 +670,17 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             ? new Map<number, CoachSubtitle>()
             : await loadCoachSubtitles(db, { tournamentId, teamIds: [coachTeamId], at: week.lockAt ?? clock });
         rows = score.slots.map((s) => {
-          const player = s.slot !== 'Coach' && s.cardId !== null ? names.players.get(s.cardId) : undefined;
-          const card =
-            s.cardId === null
-              ? ''
-              : s.slot === 'Coach'
-                ? (names.teams.get(s.cardId) ?? '')
-                : player
-                  ? `${player.name}${player.teamName ? ` (${player.teamName})` : ''}`
-                  : '';
           const isPlayer = s.slot !== 'Coach';
+          const player = isPlayer && s.cardId !== null ? names.players.get(s.cardId) : undefined;
           return {
             label: t(`slot.${s.slot}`),
-            card,
-            subtitle: s.slot === 'Coach' && s.cardId !== null ? coachSubtitleText(t, subtitles.get(s.cardId)) : '',
+            icon: ROLE_ICONS[s.slot],
+            name: s.cardId === null ? '' : isPlayer ? (player?.name ?? '') : (names.teams.get(s.cardId) ?? ''),
+            team: player?.teamName ?? '',
+            subtitle: !isPlayer && s.cardId !== null ? coachSubtitleText(t, subtitles.get(s.cardId)) : '',
             empty: s.cardId === null,
             points: formatPoints(s.points, lang),
             art: isPlayer && s.cardId !== null ? (art.get(s.cardId) ?? null) : null,
-            glyph: isPlayer ? t(`slot.${s.slot}`).charAt(0) : '',
           };
         });
         total = formatPoints(score.total, lang);
@@ -532,7 +688,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       }
       return reply.header('cache-control', GET_ONLY_NO_STORE).page('results.eta', {
         title: fill(t('results.documentTitle'), { name: competition.name }),
-        heading: fill(t('results.heading'), { name: competition.name, week: week.weekLabel }),
+        heading: fill(t('results.heading'), { name: competition.name }),
+        subheading: week.weekLabel,
         nav: navModel(competition.slug, 'results', week),
         final: isFinal(week.lastMatchAt, clock),
         incomplete,
@@ -556,10 +713,13 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     const { user, competition } = context;
     const season = await latestSeason(db, competition.slug);
     const entries = season === null ? [] : await competitionRanking(db, competition.slug, season, undefined, now());
+    const mine = entries.find((entry) => entry.userId === user.id);
     return reply.header('cache-control', GET_ONLY_NO_STORE).page('ranking.eta', {
       title: fill(request.t('ranking.documentTitle'), { name: competition.name }),
       heading: fill(request.t('ranking.heading'), { name: competition.name }),
       nav: navModel(competition.slug, 'ranking', await currentWeek(competition.slug)),
+      // The viewer's own line, repeated above the table; absent for a viewer who is not a member.
+      mine: mine ? { rank: mine.rank, points: formatPoints(mine.total, request.lang) } : null,
       // Display names only (NFR-PRIV-6): no avatar, no ids.
       entries: entries.map((entry) => ({
         rank: entry.rank,

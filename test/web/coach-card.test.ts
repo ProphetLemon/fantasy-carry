@@ -9,7 +9,7 @@ import type { TestDb } from '../helpers/db.ts';
 import { addRosterCoaches, setHeadCoachEvents } from '../game/staff/staff-seed.ts';
 import { seedLec } from '../lineups/seed.ts';
 import type { Seed } from '../lineups/seed.ts';
-import { signIn, startApp, textOf } from './pages/helpers.ts';
+import { pickerOptions, signIn, startApp, textOf } from './pages/helpers.ts';
 import type { Browser, Clock } from './pages/helpers.ts';
 
 /** Week 1 is over, week 2 (lock 2027-01-24) is the current one and still open. */
@@ -68,32 +68,37 @@ const catalogs = [
   ['es', es, 'Entrenador: Mithy', 'Cuerpo técnico: Kamikaze · Lopon'],
 ] as const;
 
+/** The chosen card of the coach picker: the checked radio and the text of its card. */
+async function chosenCoach(browser: Browser, lang: string) {
+  const html = (await browser.get(`/c/lec/lineup?lang=${lang}`)).body;
+  return pickerOptions(html, 'coach')?.find((option) => option.selected) ?? assert.fail('no coach card is chosen');
+}
+
 describe('coach card subtitle on the lineup builder (S3, S4)', () => {
   for (const [lang, catalog, head, staff] of catalogs) {
     test(`${lang}: head coach in the roster -> "${head}", team stays the card`, async () => {
       const browser = await coachMember('Alpha');
-      const text = textOf((await browser.get(`/c/lec/lineup?lang=${lang}`)).body);
-      assert.ok(text.includes(head), text);
-      assert.ok(!text.includes(catalog['slot.Coach'] + ': Pad'), 'only the head coach is named');
-      const html = (await browser.get(`/c/lec/lineup?lang=${lang}`)).body;
-      assert.match(html, /<option value="\d+" selected>Alpha<\/option>/, 'the team name is still the card');
+      const card = await chosenCoach(browser, lang);
+      assert.ok(card.text.includes(head), card.text);
+      assert.ok(!card.text.includes(catalog['slot.Coach'] + ': Pad'), 'only the head coach is named');
+      assert.equal(card.value, String(seed.team.Alpha));
+      assert.match(card.html, /<span class="card-name">Alpha<\/span>/, 'the team name is still the card');
     });
 
     test(`${lang}: roster disagrees with the events -> "${staff}"`, async () => {
       const browser = await coachMember('Bravo');
-      const text = textOf((await browser.get(`/c/lec/lineup?lang=${lang}`)).body);
-      assert.ok(text.includes(staff), text);
-      assert.ok(!text.includes('Nukeduck'));
-      assert.ok(!text.includes(head));
+      const card = await chosenCoach(browser, lang);
+      assert.ok(card.text.includes(staff), card.text);
+      assert.ok(!card.text.includes('Nukeduck'));
+      assert.ok(!card.text.includes(head));
     });
 
     test(`${lang}: no coaches in the roster -> only the team name`, async () => {
       const browser = await coachMember('Charlie');
-      const html = (await browser.get(`/c/lec/lineup?lang=${lang}`)).body;
-      const text = textOf(html);
-      assert.match(html, /<option value="\d+" selected>Charlie<\/option>/);
-      assert.ok(!text.includes(catalog['coach.head'].replace('{name}', '')));
-      assert.ok(!text.includes(catalog['coach.staff'].replace('{names}', '')));
+      const card = await chosenCoach(browser, lang);
+      assert.match(card.html, /<span class="card-name">Charlie<\/span>/);
+      assert.ok(!card.text.includes(catalog['coach.head'].replace('{name}', '')));
+      assert.ok(!card.text.includes(catalog['coach.staff'].replace('{names}', '')));
     });
   }
 });

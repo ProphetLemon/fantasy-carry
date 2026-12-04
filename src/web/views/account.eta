@@ -1,30 +1,36 @@
-    <dl>
-      <dt><%= it.t('account.displayName') %></dt>
-      <dd>
+    <div class="panel">
+      <dl class="profile">
+        <dt><%= it.t('account.displayName') %></dt>
+        <dd>
 <% if (it.user.avatarUrl) { %>
-        <img src="<%= it.user.avatarUrl %>" alt="" width="64" height="64" referrerpolicy="no-referrer">
+          <img src="<%= it.user.avatarUrl %>" class="avatar" alt="" width="56" height="56" referrerpolicy="no-referrer">
 <% } %>
-        <%= it.user.displayName %>
-      </dd>
+          <%= it.user.displayName %>
+        </dd>
 <% if (it.providerName) { %>
-      <dt><%= it.t('account.provider') %></dt>
-      <dd><%= it.providerName %></dd>
+        <dt><%= it.t('account.provider') %></dt>
+        <dd><%= it.providerName %></dd>
 <% } %>
-    </dl>
-    <form method="post" action="/auth/sign-out">
-      <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
-      <button class="button" type="submit"><%= it.t('auth.signOut') %></button>
-    </form>
-    <section aria-labelledby="delete-heading">
+      </dl>
+      <form method="post" action="/auth/sign-out">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <button class="button button-block" type="submit"><%= it.t('auth.signOut') %></button>
+      </form>
+    </div>
+    <section class="panel panel-danger" aria-labelledby="delete-heading">
       <h2 id="delete-heading"><%= it.t('account.deleteHeading') %></h2>
-      <p><%= it.t('account.deleteWarning') %></p>
+      <p class="small"><%= it.t('account.deleteWarning') %></p>
 <% if (it.error) { %>
-      <p role="alert" id="delete-error"><%= it.error %></p>
+      <p class="notice notice-error" role="alert" id="delete-error"><%~ include('icon', { id: 'n-e' }) %><span><%= it.error %></span></p>
 <% } %>
       <form method="post" action="/account/delete">
         <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
-        <label for="confirmation"><%= it.t('account.confirmLabel') %></label>
-        <input id="confirmation" name="confirmation" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false"<% if (it.error) { %> aria-invalid="true" aria-describedby="delete-error"<% } %>>
-        <button class="button" type="submit"><%= it.t('account.deleteButton') %></button>
+        <div class="stack">
+          <div class="field">
+            <label for="confirmation"><%= it.t('account.confirmLabel') %></label>
+            <input class="input" id="confirmation" name="confirmation" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false"<% if (it.error) { %> aria-invalid="true" aria-describedby="delete-error"<% } %>>
+          </div>
+          <button class="button button-danger" type="submit"><%= it.t('account.deleteButton') %></button>
+        </div>
       </form>
     </section>

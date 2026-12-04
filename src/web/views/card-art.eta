@@ -1,1 +1,1 @@
-<% if (it.art) { %><img class="card-art" src="<%= it.art.src %>" alt="<%= it.art.alt %>" width="56" height="56" loading="lazy" decoding="async"><% } else if (it.glyph) { %><span class="card-art card-art-glyph" aria-hidden="true"><%= it.glyph %></span><% } %>
+<% if (it.art) { %><img class="card-art" src="<%= it.art.src %>" alt="<%= it.art.alt %>" width="<%= it.size %>" height="<%= it.size %>" loading="lazy" decoding="async"><% } else { %><span class="card-art card-art-glyph" aria-hidden="true"><%~ include('icon', { id: it.icon }) %></span><% } %>

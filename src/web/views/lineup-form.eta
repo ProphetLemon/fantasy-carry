@@ -1,50 +1,63 @@
-      <div class="panel lock-panel">
 <% if (it.locked) { %>
-        <p class="notice-title"><span class="notice-icon" aria-hidden="true">■</span> <%= it.t('lineup.locked') %></p>
-        <p><%= it.t('lineup.lockedAt').replace('{time}', '') %><time datetime="<%= it.lockIso %>" data-local><%= it.lockText %></time></p>
-<% } else if (it.lockIso) { %>
-        <p class="lock-time"><%= it.t('lineup.locksAt').replace('{time}', '') %><time datetime="<%= it.lockIso %>" data-local><%= it.lockText %></time></p>
-        <p><%= it.t('lineup.locksIn').replace('{remaining}', '') %><span data-countdown="<%= it.lockIso %>"><%= it.remaining %></span></p>
-<% } else { %>
-        <p><%= it.t('lineup.noLockTime') %></p>
-<% } %>
+      <div class="lock lock-shut">
+        <p><small><%= it.t('lineup.lockedSince') %></small> <b><time datetime="<%= it.lockIso %>" data-local><%= it.lockText %></time></b></p>
+        <p class="tag"><%~ include('icon', { id: 'lock' }) %><%= it.t('lineup.lockedTag') %></p>
       </div>
+      <p><%= it.t('lineup.locked') %></p>
+<% } else if (it.lockIso) { %>
+      <div class="lock<% if (it.lastHour) { %> lock-hot<% } %>" data-lock>
+        <p><small><%= it.t('lineup.lockLabel') %></small> <b><time datetime="<%= it.lockIso %>" data-local><%= it.lockText %></time></b></p>
+        <p><small><%= it.t('lineup.remainingLabel') %></small> <b class="lock-count" data-countdown="<%= it.lockIso %>" data-closed="<%= it.t('lineup.lockedTag') %>"><%= it.remaining %></b></p>
+      </div>
+<% if (it.lastHour) { %>
+      <p class="small"><%= it.t('lineup.lastHour') %></p>
+<% } %>
+<% } else { %>
+      <div class="lock">
+        <p><%= it.t('lineup.noLockTime') %></p>
+      </div>
+<% } %>
+<% if (!it.locked) { /* Both banners ask for a change, which a locked week no longer allows; the flag stays on the card. */ %>
 <% if (it.copied) { %>
-      <p class="notice"><span class="notice-icon" aria-hidden="true">i</span> <%= it.t('lineup.copied') %></p>
+<%~ include('notice', { icon: 'n-i', text: it.t('lineup.copied') }) %>
 <% } %>
 <% for (const flag of it.flags) { %>
-      <p class="notice notice-warn"><span class="notice-icon" aria-hidden="true">▲</span> <%= flag %></p>
+<%~ include('notice', { kind: 'warn', icon: 'n-w', text: flag }) %>
+<% } %>
 <% } %>
 <% if (it.locked) { %>
-      <h2><%= it.t('lineup.yourLineup') %></h2>
-      <dl class="summary">
+      <h2 id="your-lineup"><%= it.t('lineup.yourLineup') %></h2>
+      <ul class="board board-locked" aria-labelledby="your-lineup">
 <% for (const slot of it.slots) { %>
-        <div><dt><%= slot.label %></dt><dd class="card-line"><%~ include('card-art', { art: slot.art, glyph: slot.glyph }) %><span><%= slot.summary %><% if (slot.subtitle) { %><br><small class="muted"><%= slot.subtitle %></small><% } %></span></dd></div>
+        <li class="board-slot"><% if (slot.chosen) { %><%~ include('card', { t: it.t, card: slot.chosen }) %><% } else { %><%~ include('slot-empty', { icon: slot.icon, label: slot.label, text: it.t('lineup.empty') }) %><% } %></li>
 <% } %>
-      </dl>
+      </ul>
+      <a class="button button-primary" href="<%= it.resultsHref %>"><%= it.t('lineup.resultsLink') %></a>
 <% } else { %>
-      <form method="post" action="/c/<%= it.slug %>/lineup" hx-post="/c/<%= it.slug %>/lineup" hx-target="#lineup" hx-swap="innerHTML">
+      <form class="stack" method="post" action="/c/<%= it.slug %>/lineup" hx-post="/c/<%= it.slug %>/lineup" hx-target="#lineup" hx-swap="innerHTML">
         <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
         <input type="hidden" name="tournamentId" value="<%= it.tournamentId %>">
         <input type="hidden" name="weekLabel" value="<%= it.weekLabel %>">
+        <div class="board">
 <% for (const slot of it.slots) { %>
-        <div class="slot">
-          <label for="<%= slot.id %>"><%= slot.label %></label>
-          <div class="card-line">
-          <%~ include('card-art', { art: slot.art, glyph: slot.glyph }) %>
-          <select id="<%= slot.id %>" name="<%= slot.name %>"<% if (slot.invalid) { %> aria-invalid="true" aria-describedby="lineup-errors"<% } %>>
-            <option value=""><%= it.t('lineup.choose') %></option>
-<% for (const option of slot.options) { %>
-            <option value="<%= option.value %>"<% if (option.selected) { %> selected<% } %><% if (option.disabled) { %> disabled<% } %>><%= option.text %></option>
+          <fieldset class="slot<% if (slot.invalid) { %> slot-invalid<% } %>" id="<%= slot.id %>"<% if (slot.describedBy) { %> aria-describedby="<%= slot.describedBy %>"<% } %>>
+            <legend><%~ include('icon', { id: slot.icon }) %><%= slot.label %></legend>
+            <div class="slot-in">
+              <div class="picks" id="<%= slot.id %>-picks">
+<% for (const pick of slot.picks) { %>
+                <input class="pick-input" type="radio" name="<%= slot.name %>" id="<%= pick.id %>" value="<%= pick.value %>"<% if (pick.checked) { %> checked<% } %><% if (pick.disabled) { %> disabled<% } %><% if (pick.card && pick.card.noteId) { %> aria-describedby="<%= pick.card.noteId %>"<% } %>>
+                <label class="pick-face t<%= pick.card ? pick.card.tier : 0 %><% if (pick.card && pick.card.flagged) { %> pick-flagged<% } %>" for="<%= pick.id %>"><% if (pick.card) { %><%~ include('card', { t: it.t, card: pick.card }) %><% } else { %><%~ include('slot-empty', { icon: slot.icon, label: slot.label, text: it.t('lineup.empty') }) %><% } %></label>
 <% } %>
-          </select>
-          </div>
-<% if (slot.subtitle) { %>
-          <p class="muted"><small><%= slot.subtitle %></small></p>
+              </div>
+<% if (slot.invalid) { %>
+              <p class="tag tag-error" id="<%= slot.errorId %>"><%~ include('icon', { id: 'n-e' }) %><span><%= slot.errors.join(' ') %></span></p>
+<% } %>
+              <button class="button button-small slot-toggle" type="button" data-slot-toggle aria-expanded="true" aria-controls="<%= slot.id %>-picks" hidden><span class="when-closed"><%= it.t('lineup.change') %></span><span class="when-open"><%= it.t('lineup.done') %></span><span class="visually-hidden"> <%= slot.label %></span></button>
+            </div>
+          </fieldset>
 <% } %>
         </div>
-<% } %>
-        <button class="button button-primary" type="submit" id="save-lineup"><%= it.t('lineup.save') %></button>
+        <button class="button button-primary button-save" type="submit" id="save-lineup"><%= it.t('lineup.save') %></button>
       </form>
-<% } %>
       <p><a href="<%= it.resultsHref %>"><%= it.t('lineup.resultsLink') %></a></p>
+<% } %>

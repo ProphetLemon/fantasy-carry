@@ -12,7 +12,7 @@ import { createTestDb } from '../helpers/db.ts';
 import type { TestDb } from '../helpers/db.ts';
 import { seedLec } from '../lineups/seed.ts';
 import type { Seed } from '../lineups/seed.ts';
-import { signIn, startApp } from './pages/helpers.ts';
+import { pickerOptions, signIn, startApp } from './pages/helpers.ts';
 import type { Browser, Clock } from './pages/helpers.ts';
 
 const WEEK2_OPEN = new Date('2027-01-19T12:00:00Z');
@@ -45,7 +45,14 @@ async function memberWithLineup(app: FastifyInstance): Promise<Browser> {
 }
 
 const images = (html: string) => [...html.matchAll(/<img\b[^>]*class="card-art"[^>]*>/g)].map((m) => m[0]);
-const glyphs = (html: string) => [...html.matchAll(/<span class="card-art card-art-glyph"[^>]*>([^<]*)<\/span>/g)];
+/** Sprite ids of the role glyphs drawn where a card has no champion art. */
+const glyphs = (html: string) =>
+  [...html.matchAll(/<span class="card-art card-art-glyph" aria-hidden="true"><svg[^>]*><use href="#([\w-]+)">/g)].map((m) => m[1]);
+/** The chosen card of each slot of the lineup board, in slot order. */
+const chosenCards = (html: string) =>
+  ['Top', 'Jungle', 'Mid', 'Bot', 'Support', 'coach'].map(
+    (name) => pickerOptions(html, name)?.find((option) => option.selected)?.html ?? assert.fail(`no chosen ${name}`),
+  );
 const weekPath = () => `/c/lec/weeks/${seed.week2.tournamentId}/${encodeURIComponent(seed.week2.weekLabel)}`;
 
 before(async () => {
@@ -81,24 +88,25 @@ describe('champion art on cards (S3)', () => {
       assert.equal(res.statusCode, 200);
       const imgs = images(res.body);
       assert.equal(imgs.length, 1, 'only Mid has a known champion');
+      assert.deepEqual(images(chosenCards(res.body)[2]!), imgs, 'and it is on the chosen Mid card');
       const alt = catalog['art.alt'].replace('{champion}', 'Ahri');
       assert.match(imgs[0]!, new RegExp(`src="/champions/Ahri\\.png\\?v=${VERSION.replaceAll('.', '\\.')}"`));
       assert.ok(imgs[0]!.includes(`alt="${alt}"`), imgs[0]);
-      assert.match(imgs[0]!, /width="56"/);
-      assert.match(imgs[0]!, /height="56"/);
+      assert.match(imgs[0]!, /width="64"/);
+      assert.match(imgs[0]!, /height="64"/);
       assert.match(imgs[0]!, /loading="lazy"/);
       assert.match(imgs[0]!, /decoding="async"/);
     });
   }
 
-  test('slots without a known champion show the role glyph, and the coach slot shows no art', async () => {
+  test('slots without a known champion show the role glyph, and the coach slot shows the clipboard', async () => {
     const browser = await memberWithLineup(withArt);
     const res = await browser.get('/c/lec/lineup');
-    const marks = glyphs(res.body).map((m) => m[1]);
-    // Top (no games), Jungle (unknown champion), ADC and Support (empty) fall back to the glyph; Mid has art.
-    // The glyph is the first letter of the visible slot label ("ADC" -> "A"), never the internal role key ("Bot").
-    assert.deepEqual(marks, ['T', 'J', 'A', 'S']);
-    assert.equal(glyphs(res.body).length + images(res.body).length, 5, 'one mark per player slot, none for the coach');
+    const chosen = chosenCards(res.body);
+    // Top (no games) and Jungle (unknown champion) fall back to the role glyph; Mid has art; ADC and Support are
+    // empty slots; the coach card never has a champion.
+    assert.deepEqual(chosen.map((card) => glyphs(card)), [['r-top'], ['r-jgl'], [], [], [], ['r-co']]);
+    assert.deepEqual(chosen.map((card) => images(card).length), [0, 0, 1, 0, 0, 0]);
   });
 
   test('the results page shows the same art on the slot rows', async () => {
@@ -109,7 +117,8 @@ describe('champion art on cards (S3)', () => {
     assert.equal(imgs.length, 1);
     assert.ok(imgs[0]!.includes(`alt="${es['art.alt'].replace('{champion}', 'Ahri')}"`));
     assert.match(imgs[0]!, /src="\/champions\/Ahri\.png\?v=16\.99\.1"/);
-    assert.deepEqual(glyphs(res.body).map((m) => m[1]), ['T', 'J', 'A', 'S']);
+    // One mark per slot row: the role glyph without art, the clipboard for the coach.
+    assert.deepEqual(glyphs(res.body), ['r-top', 'r-jgl', 'r-adc', 'r-sup', 'r-co']);
   });
 
   test('a missing manifest means no art anywhere and no crash', async () => {
@@ -118,8 +127,10 @@ describe('champion art on cards (S3)', () => {
       const res = await browser.get(url);
       assert.equal(res.statusCode, 200);
       assert.equal(images(res.body).length, 0);
-      assert.equal(glyphs(res.body).length, 5);
     }
+    assert.deepEqual(glyphs((await browser.get(weekPath())).body), ['r-top', 'r-jgl', 'r-mid', 'r-adc', 'r-sup', 'r-co']);
+    const chosen = chosenCards((await browser.get('/c/lec/lineup')).body);
+    assert.deepEqual(chosen.map((card) => glyphs(card)), [['r-top'], ['r-jgl'], ['r-mid'], [], [], ['r-co']]);
   });
 
   test('an invalid manifest means no art and no crash', async () => {

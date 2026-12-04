@@ -1,0 +1,12 @@
+<%
+  /* The card component (S2). Spans only, so it can sit inside a <label>. Tiers 1-5: gray, green, blue, purple, gold. */
+  const card = it.card;
+  const roleIcon = { Top: 'r-top', Jungle: 'r-jgl', Mid: 'r-mid', Bot: 'r-adc', Support: 'r-sup', Coach: 'r-co' }[card.role];
+%><span class="card t<%= card.tier %><% if (card.coach) { %> card-coach<% } %><% if (card.flagged) { %> card-flagged<% } %>"><span class="card-in">
+<span class="card-tier"><span class="card-tier-name"><%~ include('icon', { id: 't' + card.tier }) %><%= it.t('tier.' + card.tier) %></span><span class="pips" aria-hidden="true"></span></span>
+<span class="card-role"><%~ include('icon', { id: roleIcon }) %><%= it.t('slot.' + card.role) %></span>
+<span class="card-body"><%~ include('card-art', { art: card.art, icon: roleIcon, size: 64 }) %><% if (card.team) { %><span class="card-team"><%= card.team %></span><% } %></span>
+<span class="card-name"><%= card.name %></span>
+<% if (card.subtitle) { %><span class="card-sub"><%= card.subtitle %></span>
+<% } %><% if (card.note) { %><span class="card-note"<% if (card.noteId) { %> id="<%= card.noteId %>"<% } %>><%~ include('icon', { id: 'n-w' }) %><span><%= card.note %></span></span>
+<% } %></span></span>
