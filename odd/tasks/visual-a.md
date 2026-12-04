@@ -12,13 +12,17 @@ User (verbatim): "ahora se ve bastante simple"; "hazme un artifact con todas las
 - **S3 — Lineup board with card-list pickers.** Replace native `<select>`s with accessible card lists (radio group semantics or listbox pattern, full keyboard support, visible focus) showing champion art and coach subtitles before saving; works without JS (form submit) and enhances with htmx; flags (NOT_IN_ROSTER, TEAM_NOT_PLAYING) as text + icon (not the ▲ that collides with the Green tier icon); countdown and lock states as drawn.
 - **S4 — Other screens.** Landing (with invite form), competitions, results (provisional/final), ranking, account, about, 404/500/429, auth error and invite-required pages restyled per the document; footer legal notice and attribution intact.
 - **S5 — Constraints.** CSP unchanged (external CSS/JS only, no inline styles or scripts); NFR-PERF-3 budget (excluding card art); en/es catalogs for every new string; existing tests stay green, with new tests for the picker behavior and accessibility semantics.
+- **S6 — Competition cards.** User (verbatim): "en competiciónes pondría tarjetas con el logo de la competición. ahora mismo es soso". Official league logos are forbidden (AGENTS.md, game-design §1, NFR-LEGAL-4: text names only); user's choice (question tool): "Emblema propio + info (Recommended)" — "Un emblema original con las siglas LEC/LES en nuestra tipografía y un color propio para cada liga, más el split actual con sus fechas, el número de equipos y de participantes, tu estado y el próximo cierre." The emblem must be original (no resemblance to the official logos or their brand colors).
 
 ## Tasks
 
 | ID | Specs | Route | Model | Status | Commit |
 |---|---|---|---|---|---|
-| V1 | S1–S5 | delegated `gentle-ai-worker` in the worktree | fable #high | in progress | |
+| V1 | S1–S5 | delegated `gentle-ai-worker` in the worktree | fable #high | done (535/535; 429 page pending) | 236fdb8 |
+| V2 | S6 | same worker session (knows the design system) | fable #high | in progress | |
 
 ## Log
 
 - L1 (2026-12-04, user): "me mola el A" → ADR 0011 accepted.
+- L2: V1 done (236fdb8): direction A on every alpha screen, radio-card pickers that work without JS, lineup 29.7 KB gzip, JS 18.6 KB gzip, 0 inline styles, 34 screenshots. Deviations accepted for now: inline expanding picker instead of a bottom sheet; no opponent/season average on cards (no query); generic role cards on the landing strip; 429 page not restyled (outside the surface). Behaviour changes: a chosen card that left the roster is shown checked and flagged; copied/flag banners hidden once locked.
+- L3 (2026-12-04, user, on the screenshots): "en competiciónes pondría tarjetas con el logo de la competición. ahora mismo es soso" → parent explained that official logos are forbidden; user chose "Emblema propio + info (Recommended)" → S6, task V2.
