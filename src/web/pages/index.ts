@@ -264,7 +264,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         invalid: invalidSlots.has(role),
         summary: options.find((o) => o.selected)?.text ?? t('lineup.empty'),
         art: art.get(Number(selected)) ?? null,
-        glyph: role.charAt(0),
+        // First letter of the visible label (e.g. "ADC"), not the internal role key ("Bot").
+        glyph: t(`slot.${role}`).charAt(0),
         options,
       };
     });
@@ -484,7 +485,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             empty: s.cardId === null,
             points: formatPoints(s.points, lang),
             art: isPlayer && s.cardId !== null ? (art.get(s.cardId) ?? null) : null,
-            glyph: isPlayer ? s.slot.charAt(0) : '',
+            glyph: isPlayer ? t(`slot.${s.slot}`).charAt(0) : '',
           };
         });
         total = formatPoints(score.total, lang);

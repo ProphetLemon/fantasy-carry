@@ -95,8 +95,9 @@ describe('champion art on cards (S3)', () => {
     const browser = await memberWithLineup(withArt);
     const res = await browser.get('/c/lec/lineup');
     const marks = glyphs(res.body).map((m) => m[1]);
-    // Top (no games), Jungle (unknown champion), Bot and Support (empty) fall back to the glyph; Mid has art.
-    assert.deepEqual(marks, ['T', 'J', 'B', 'S']);
+    // Top (no games), Jungle (unknown champion), ADC and Support (empty) fall back to the glyph; Mid has art.
+    // The glyph is the first letter of the visible slot label ("ADC" -> "A"), never the internal role key ("Bot").
+    assert.deepEqual(marks, ['T', 'J', 'A', 'S']);
     assert.equal(glyphs(res.body).length + images(res.body).length, 5, 'one mark per player slot, none for the coach');
   });
 
@@ -108,7 +109,7 @@ describe('champion art on cards (S3)', () => {
     assert.equal(imgs.length, 1);
     assert.ok(imgs[0]!.includes(`alt="${es['art.alt'].replace('{champion}', 'Ahri')}"`));
     assert.match(imgs[0]!, /src="\/champions\/Ahri\.png\?v=16\.99\.1"/);
-    assert.deepEqual(glyphs(res.body).map((m) => m[1]), ['T', 'J', 'B', 'S']);
+    assert.deepEqual(glyphs(res.body).map((m) => m[1]), ['T', 'J', 'A', 'S']);
   });
 
   test('a missing manifest means no art anywhere and no crash', async () => {
