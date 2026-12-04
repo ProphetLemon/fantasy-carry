@@ -32,6 +32,21 @@ npm run dev            # web app with auto-restart on http://localhost:3000 (POR
 npm start              # web app, no watcher (what production runs)
 ```
 
+### Configuration
+
+The web app reads these environment variables (locally from `.env`; never commit real values):
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes, for sign-in | PostgreSQL connection URL. |
+| `SESSION_SECRET` | yes | Random value of at least 32 bytes (`openssl rand -base64 48`); signs session and CSRF cookies. |
+| `PUBLIC_BASE_URL` | with a provider | Origin users see, for example `https://fantasy.example`; builds the OAuth redirect URIs and makes cookies `Secure` when it is https. |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | no | Enables "Sign in with Discord" (scope `identify`). Redirect URI: `<PUBLIC_BASE_URL>/auth/discord/callback`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enables "Sign in with Google" (scopes `openid profile`). Redirect URI: `<PUBLIC_BASE_URL>/auth/google/callback`. |
+| `PORT`, `HOST`, `SOURCE_URL` | no | Listen address and the source-code link in the footer. |
+
+A provider without both credentials is disabled and shown as unavailable; the app starts without any provider.
+
 `ingest` is idempotent: re-running it for the same competition and season overwrites stored values with Leaguepedia's current data and records each run in `ingestion_runs`. Requests are throttled, so a season takes several minutes (about 7 for LES).
 
 ## License

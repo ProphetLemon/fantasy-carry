@@ -1,0 +1,30 @@
+    <dl>
+      <dt><%= it.t('account.displayName') %></dt>
+      <dd>
+<% if (it.user.avatarUrl) { %>
+        <img src="<%= it.user.avatarUrl %>" alt="" width="64" height="64" referrerpolicy="no-referrer">
+<% } %>
+        <%= it.user.displayName %>
+      </dd>
+<% if (it.providerName) { %>
+      <dt><%= it.t('account.provider') %></dt>
+      <dd><%= it.providerName %></dd>
+<% } %>
+    </dl>
+    <form method="post" action="/auth/sign-out">
+      <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+      <button class="button" type="submit"><%= it.t('auth.signOut') %></button>
+    </form>
+    <section aria-labelledby="delete-heading">
+      <h2 id="delete-heading"><%= it.t('account.deleteHeading') %></h2>
+      <p><%= it.t('account.deleteWarning') %></p>
+<% if (it.error) { %>
+      <p role="alert" id="delete-error"><%= it.error %></p>
+<% } %>
+      <form method="post" action="/account/delete">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <label for="confirmation"><%= it.t('account.confirmLabel') %></label>
+        <input id="confirmation" name="confirmation" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false"<% if (it.error) { %> aria-invalid="true" aria-describedby="delete-error"<% } %>>
+        <button class="button" type="submit"><%= it.t('account.deleteButton') %></button>
+      </form>
+    </section>

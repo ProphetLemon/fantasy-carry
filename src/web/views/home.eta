@@ -1,8 +1,28 @@
     <p class="pitch"><%= it.t('home.pitch') %></p>
+<% if (it.user) { %>
+    <section aria-labelledby="session-heading">
+      <h2 id="session-heading"><%= it.t('home.signedInAs') %> <strong><%= it.user.displayName %></strong></h2>
+      <ul class="actions">
+        <li><a class="button" href="/account"><%= it.t('home.account') %></a></li>
+        <li>
+          <form method="post" action="/auth/sign-out">
+            <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+            <button class="button" type="submit"><%= it.t('auth.signOut') %></button>
+          </form>
+        </li>
+      </ul>
+    </section>
+<% } else { %>
     <section aria-labelledby="sign-in-heading">
       <h2 id="sign-in-heading"><%= it.t('home.signInHeading') %></h2>
       <ul class="actions">
-        <li><a class="button button-discord" href="/auth/discord"><%= it.t('home.signInDiscord') %></a></li>
-        <li><a class="button button-google" href="/auth/google"><%= it.t('home.signInGoogle') %></a></li>
+<% for (const provider of it.providers ?? []) { %>
+<% if (provider.enabled) { %>
+        <li><a class="button button-<%= provider.id %>" href="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %></a></li>
+<% } else { %>
+        <li><span class="button" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
+<% } %>
+<% } %>
       </ul>
     </section>
+<% } %>

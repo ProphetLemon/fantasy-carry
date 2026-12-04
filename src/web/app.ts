@@ -1,5 +1,5 @@
 import Fastify from 'fastify';
-import type { FastifyInstance, FastifyReply, FastifyServerOptions } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyServerOptions } from 'fastify';
 import fastifyFormbody from '@fastify/formbody';
 import fastifyHelmet from '@fastify/helmet';
 import fastifyStatic from '@fastify/static';
@@ -12,6 +12,9 @@ import {
 } from './i18n/index.ts';
 import type { Language, Translate } from './i18n/index.ts';
 import { createEta, VIEWS_DIR } from './view.ts';
+import { authPlugin } from './auth/index.ts';
+import type { AuthOptions } from './auth/index.ts';
+import { PROVIDERS } from '../accounts/index.ts';
 
 /** Riot's "Legal Jibber Jabber", verbatim (docs/game-design.md §1). Never translated. */
 export const RIOT_NOTICE =
@@ -31,6 +34,27 @@ export interface BuildAppOptions {
   logger?: FastifyServerOptions['logger'];
   /** Link to the source code shown in the footer (AGPL), if known. */
   sourceUrl?: string;
+  /** Sign-in, sessions and account pages (S4). Build `config` with `loadAuthConfig(process.env)`. */
+  auth: AuthOptions;
+}
+
+/**
+ * Request log serializer without the query string: OAuth callbacks carry the authorization code and
+ * `state` in the URL, and they must never reach the logs.
+ */
+function requestLogFields(request: FastifyRequest) {
+  return {
+    method: request.method,
+    url: request.url.split('?')[0],
+    host: request.host,
+    remoteAddress: request.ip,
+  };
+}
+
+function loggerOptions(logger: FastifyServerOptions['logger']): FastifyServerOptions['logger'] {
+  if (!logger) return false;
+  const base = logger === true ? {} : logger;
+  return { ...base, serializers: { ...base.serializers, req: requestLogFields } };
 }
 
 declare module 'fastify' {
@@ -47,8 +71,8 @@ declare module 'fastify' {
   }
 }
 
-export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
-  const app = Fastify({ logger: options.logger ?? false });
+export function buildApp(options: BuildAppOptions): FastifyInstance {
+  const app = Fastify({ logger: loggerOptions(options.logger) });
   const sourceUrl = options.sourceUrl ?? '';
 
   app.register(fastifyHelmet, {
@@ -58,7 +82,8 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
         'default-src': ["'self'"],
         'script-src': ["'self'"],
         'style-src': ["'self'"],
-        'img-src': ["'self'", 'data:'],
+        // Avatars come from the providers' CDNs (stored URLs are validated on sign-in).
+        'img-src': ["'self'", 'data:', 'https://cdn.discordapp.com', 'https://*.googleusercontent.com'],
         'font-src': ["'self'"],
         'connect-src': ["'self'"],
         'object-src': ["'none'"],
@@ -108,12 +133,22 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
 
   app.get('/health', async () => ({ status: 'ok' }));
 
-  app.get('/', async (request, reply) =>
-    reply.page('home.eta', {
+  app.register(authPlugin, options.auth);
+
+  app.get('/', async (request, reply) => {
+    const user = await request.getUser();
+    return reply.page('home.eta', {
       title: request.t('home.documentTitle'),
       heading: request.t('home.heading'),
-    }),
-  );
+      user,
+      csrfToken: user ? reply.csrfToken() : '',
+      providers: PROVIDERS.map((id) => ({
+        id,
+        enabled: app.enabledProviders.includes(id),
+        labelKey: id === 'discord' ? 'home.signInDiscord' : 'home.signInGoogle',
+      })),
+    });
+  });
 
   return app;
 }

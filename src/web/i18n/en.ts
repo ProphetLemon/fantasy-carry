@@ -15,6 +15,27 @@ export const en = {
   'home.signInHeading': 'Sign in',
   'home.signInDiscord': 'Sign in with Discord',
   'home.signInGoogle': 'Sign in with Google',
+  'home.unavailable': '(unavailable)',
+  'home.signedInAs': 'Signed in as',
+  'home.account': 'Account',
+  'auth.signOut': 'Sign out',
+  'auth.failedTitle': 'Sign-in failed',
+  'auth.failed': 'Sign-in failed, try again.',
+  'auth.cancelled': 'Sign-in was cancelled. Nothing was stored.',
+  'auth.backHome': 'Back to the home page',
+  'account.documentTitle': 'Your account · Fantasy Carry',
+  'account.heading': 'Your account',
+  'account.displayName': 'Name',
+  'account.provider': 'Signed in with',
+  'account.deleteHeading': 'Delete my account',
+  'account.deleteWarning':
+    'This permanently removes your profile (name and avatar), your sign-in identity, your competition memberships and your lineups, and removes you from rankings. It cannot be undone. Signing in again later creates a new, empty account.',
+  'account.deletePhrase': 'DELETE',
+  'account.confirmLabel': 'Type DELETE to confirm',
+  'account.deleteButton': 'Delete my account permanently',
+  'account.confirmError': 'The confirmation text does not match. Nothing was deleted.',
+  'account.deletedTitle': 'Account deleted',
+  'account.deleted': 'Your account has been deleted and you have been signed out.',
 } as const;
 
 export type MessageKey = keyof typeof en;

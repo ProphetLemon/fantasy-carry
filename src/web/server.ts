@@ -1,4 +1,7 @@
 import { buildApp } from './app.ts';
+import { loadAuthConfig } from './auth/index.ts';
+import type { AuthConfig } from './auth/index.ts';
+import { createSql } from '../db/client.ts';
 
 const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? '0.0.0.0';
@@ -8,14 +11,34 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) {
   process.exit(1);
 }
 
-const app = buildApp({ logger: true, sourceUrl: process.env.SOURCE_URL });
+let config: AuthConfig;
+try {
+  config = loadAuthConfig(process.env);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : 'Invalid authentication configuration');
+  process.exit(1);
+}
+
+const providersEnabled = Object.keys(config.providers).length > 0;
+if (providersEnabled && !process.env.DATABASE_URL) {
+  console.error('DATABASE_URL is required when a sign-in provider is configured.');
+  process.exit(1);
+}
+// postgres.js connects lazily: without DATABASE_URL the app still starts (no sign-in) for local work.
+const db = process.env.DATABASE_URL ? createSql() : undefined;
+
+const app = buildApp({ logger: true, sourceUrl: process.env.SOURCE_URL, auth: { config, db } });
+if (!providersEnabled) app.log.warn('No sign-in provider configured: set DISCORD_* and/or GOOGLE_* credentials to enable sign-in.');
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    app.close().then(
-      () => process.exit(0),
-      () => process.exit(1),
-    );
+    app
+      .close()
+      .then(() => db?.end({ timeout: 5 }))
+      .then(
+        () => process.exit(0),
+        () => process.exit(1),
+      );
   });
 }
 

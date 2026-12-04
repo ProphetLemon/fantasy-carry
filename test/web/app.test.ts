@@ -7,6 +7,7 @@ import { createEta } from '../../src/web/view.ts';
 import { en } from '../../src/web/i18n/en.ts';
 import { es } from '../../src/web/i18n/es.ts';
 import { negotiateLanguage } from '../../src/web/i18n/index.ts';
+import { testAuthConfig } from './helpers.ts';
 
 const RIOT_NOTICE =
   "Fantasy Carry isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.";
@@ -20,7 +21,7 @@ describe('web skeleton', () => {
   let app: FastifyInstance;
 
   before(async () => {
-    app = buildApp();
+    app = buildApp({ auth: { config: testAuthConfig() } });
     // Test-only route: hostile values go through the real layout.
     app.get('/__hostile', async (_request, reply) =>
       reply.page('home.eta', {
