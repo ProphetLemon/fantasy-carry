@@ -8,6 +8,7 @@
  */
 import type { Sql } from "../db/client.ts";
 import {
+  deleteStaleGames,
   finishIngestionRun,
   getCompetitionBySlug,
   replaceGamePlayerStats,
@@ -367,6 +368,12 @@ export async function ingestCompetitionSeason(options: IngestOptions): Promise<I
           await replaceGamePlayerStats(tx, gameId, rows);
           playerGameStats += new Set(rows.map((r) => r.playerId)).size;
         }
+        // Mirror upstream: a game renamed or removed within an ingested match must not linger.
+        await deleteStaleGames(
+          tx,
+          [...matchIds.values()],
+          data.games.map((g) => g.leaguepediaGameId),
+        );
         return {
           matches: matchIds.size,
           games: data.games.length,

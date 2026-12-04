@@ -30,7 +30,7 @@ npm run typecheck      # tsc --noEmit
 npm run ingest -- --competition les --season 2026   # ingest a Leaguepedia season (lec | les)
 ```
 
-`ingest` is idempotent: re-running it for the same competition and season overwrites stored values with Leaguepedia's current data and records each run in `ingestion_runs`. Requests are throttled, so a season takes a minute or two.
+`ingest` is idempotent: re-running it for the same competition and season overwrites stored values with Leaguepedia's current data and records each run in `ingestion_runs`. Requests are throttled, so a season takes several minutes (about 7 for LES).
 
 ## License
 

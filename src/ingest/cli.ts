@@ -21,13 +21,18 @@ const USAGE = "Usage: npm run ingest -- --competition <slug> --season <year>   (
 export function parseCliArgs(argv: string[]): CliArgs {
   const { values } = parseArgs({
     args: argv,
-    options: { competition: { type: "string" }, season: { type: "string" } },
+    options: { competition: { type: "string", multiple: true }, season: { type: "string", multiple: true } },
     strict: true,
   });
-  if (!values.competition) throw new Error("--competition is required");
-  if (values.season === undefined) throw new Error("--season is required");
-  if (!/^\d{4}$/.test(values.season)) throw new Error(`--season must be a year like 2026, got "${values.season}"`);
-  return { competitionSlug: values.competition.toLowerCase(), season: Number(values.season) };
+  for (const name of ["competition", "season"] as const) {
+    if ((values[name]?.length ?? 0) > 1) throw new Error(`--${name} may be given only once`);
+  }
+  const competition = values.competition?.[0];
+  const season = values.season?.[0];
+  if (!competition) throw new Error("--competition is required");
+  if (season === undefined) throw new Error("--season is required");
+  if (!/^\d{4}$/.test(season)) throw new Error(`--season must be a year like 2026, got "${season}"`);
+  return { competitionSlug: competition.toLowerCase(), season: Number(season) };
 }
 
 export function formatSummary(counts: Record<string, number>): string {

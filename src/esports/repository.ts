@@ -236,6 +236,28 @@ export async function upsertGame(db: Db, input: GameInput): Promise<number> {
   });
 }
 
+/**
+ * Removes the games of `matchIds` whose Leaguepedia GameId is not in `keepGameIds`
+ * (renamed or deleted upstream); their team and player stats cascade. Games of
+ * other matches are untouched. Returns the number of games removed.
+ */
+export async function deleteStaleGames(
+  db: Db,
+  matchIds: readonly number[],
+  keepGameIds: readonly string[],
+): Promise<number> {
+  if (matchIds.length === 0) return 0;
+  const removed =
+    keepGameIds.length === 0
+      ? await db`delete from games where match_id in ${db(matchIds)} returning id`
+      : await db`
+          delete from games
+          where match_id in ${db(matchIds)} and leaguepedia_game_id not in ${db(keepGameIds)}
+          returning id
+        `;
+  return removed.length;
+}
+
 /** Replaces every player stat row of one game; other games are untouched. */
 export async function replaceGamePlayerStats(
   db: Db,
