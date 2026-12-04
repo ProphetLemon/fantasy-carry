@@ -46,6 +46,8 @@ export interface PackPool {
   cards: CardRef[];
   /** Item definitions of the active catalog, by id. */
   items: { id: number; tier: ItemTier }[];
+  /** Roster role of each player card (by player id); the welcome pack draws its players from distinct roles. */
+  playerRoles?: ReadonlyMap<number, string>;
 }
 
 export type GrantWelcomeResult = { granted: true; pack: Pack } | { granted: false; reason: "ALREADY_CLAIMED" | "NOT_MEMBER" };

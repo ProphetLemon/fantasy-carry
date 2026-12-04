@@ -179,7 +179,7 @@ The user accepted the calibrated proposals and the rules below as M3's starting 
 | Pack | 5 cards, 35% items / 65% players, rarity weights 45 / 28 / 16 / 8 / 3 (items ignore gray) |
 | Daily login card | 50% item / 50% player |
 | Item bonus by tier | +3 / +5 / +9 / +25 (goals hit ~60 / 40 / 25 / 10% of weeks) |
-| Welcome pack | 1 blue + 2 green players + 1 green item |
+| Welcome pack | 1 blue + 2 green players **of three different roles** (decided 2026-12-04; repeats only if the roster has fewer roles) + 1 green item |
 | Tier-up | 3 duplicates at the current tier |
 | Inventory | max 15 items; items expire at the end of the split **including its playoffs** (e.g. LEC Winter + Winter Playoffs; decided 2026-12-04) |
 

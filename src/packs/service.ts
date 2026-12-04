@@ -98,6 +98,15 @@ export async function loadPackPool(db: Db, competitionSlug: string): Promise<Pac
           where t.competition_id = ${competitionId} and t.season = ${season}`;
   const players = roster.flatMap((r) => (r.playerId !== null ? [r.playerId] : [])).sort((a, b) => a - b);
   const coaches = roster.flatMap((r) => (r.teamId !== null ? [r.teamId] : [])).sort((a, b) => a - b);
+  // Role of each player: the one on their latest tournament roster of that season.
+  const roles =
+    season === null
+      ? []
+      : await db<{ playerId: number; role: string }[]>`
+          select distinct on (r.player_id) r.player_id as "playerId", r.role
+          from tournament_roster r join tournaments t on t.id = r.tournament_id
+          where t.competition_id = ${competitionId} and t.season = ${season} and r.role <> 'Coach'
+          order by r.player_id, t.start_date desc nulls last, t.id desc`;
   const definitions = await listItemDefinitions(db, { competitionSlug });
   const catalogSeason = Math.max(...definitions.map((d) => d.season));
   return {
@@ -105,6 +114,7 @@ export async function loadPackPool(db: Db, competitionSlug: string): Promise<Pac
       ...players.map((playerId): CardRef => ({ kind: "player", playerId })),
       ...coaches.map((teamId): CardRef => ({ kind: "coach", teamId })),
     ],
+    playerRoles: new Map(roles.map((row) => [row.playerId, row.role])),
     items: definitions.filter((d) => d.season === catalogSeason).map((d) => ({ id: d.id, tier: d.tier })),
   };
 }

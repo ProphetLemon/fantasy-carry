@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { mulberry32, weightedIndex, type Rng } from "../calibration/economy/prng.ts";
 import { ITEM_TIERS, TIERS, type ItemTier } from "../game/config.ts";
 import { PACK_CONFIG, type PackConfig } from "./config.ts";
+import type { CardRef } from "../collection/index.ts";
 import type { DrawnCard, PackPool } from "./types.ts";
 
 /** A new unsigned 32-bit seed from the operating system's CSPRNG. */
@@ -60,12 +61,40 @@ export function drawWelcomePack(seed: number, pool: PackPool): DrawnCard[] {
   const green = itemsByTier(pool).get("green")!;
   if (green.length === 0) throw new Error("The welcome pack needs a green item definition in the pool");
   const rng = mulberry32(seed);
-  const remaining = [...players];
-  const take = () => remaining.splice(Math.floor(rng() * remaining.length), 1)[0]!;
+  const [blue, green1, green2] = playersOfDistinctRoles(rng, players, pool.playerRoles, 3);
   return [
-    { kind: "card", card: take(), tier: "blue" },
-    { kind: "card", card: take(), tier: "green" },
-    { kind: "card", card: take(), tier: "green" },
+    { kind: "card", card: blue!, tier: "blue" },
+    { kind: "card", card: green1!, tier: "green" },
+    { kind: "card", card: green2!, tier: "green" },
     { kind: "item", definitionId: pick(rng, green), tier: "green" },
   ];
+}
+
+/**
+ * `count` different players, each from a different role while the pool has enough roles (decided 2026-12-04: a lineup
+ * has one slot per role, so welcome cards of the same role would sit unused). Roles are drawn first, then a player of
+ * each; with fewer roles than `count`, the rest come from the remaining players. A player without a known role counts
+ * as a role of its own. Deterministic for a seed: groups and leftovers are visited in a fixed order.
+ */
+function playersOfDistinctRoles(
+  rng: Rng,
+  players: readonly CardRef[],
+  roles: ReadonlyMap<number, string> | undefined,
+  count: number,
+): CardRef[] {
+  const groups = new Map<string, CardRef[]>();
+  for (const card of players) {
+    const id = card.kind === "player" ? card.playerId : card.teamId;
+    const key = roles?.get(id) ?? `player:${id}`;
+    groups.set(key, [...(groups.get(key) ?? []), card]);
+  }
+  const keys = [...groups.keys()].sort();
+  const picked: CardRef[] = [];
+  while (picked.length < count && keys.length > 0) {
+    const group = groups.get(keys.splice(Math.floor(rng() * keys.length), 1)[0]!)!;
+    picked.push(group.splice(Math.floor(rng() * group.length), 1)[0]!);
+  }
+  const rest = [...groups.keys()].sort().flatMap((key) => groups.get(key)!);
+  while (picked.length < count) picked.push(rest.splice(Math.floor(rng() * rest.length), 1)[0]!);
+  return picked;
 }
