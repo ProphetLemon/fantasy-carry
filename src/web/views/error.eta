@@ -1,0 +1,2 @@
+    <p role="alert"><%= it.t('error.text') %></p>
+    <p><a href="/"><%= it.t('auth.backHome') %></a></p>

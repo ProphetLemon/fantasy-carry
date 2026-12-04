@@ -1,0 +1,85 @@
+import { Buffer } from 'node:buffer';
+import { PROVIDERS } from '../../accounts/index.ts';
+import type { Provider } from '../../accounts/index.ts';
+
+export interface ProviderCredentials {
+  clientId: string;
+  clientSecret: string;
+}
+
+/** Authentication settings, parsed once at startup from environment variables. */
+export interface AuthConfig {
+  /** Origin the browser uses, without trailing slash; builds the OAuth `redirect_uri`. */
+  publicBaseUrl: string;
+  /** True when `publicBaseUrl` is https: every auth cookie gets the `Secure` flag. */
+  secureCookies: boolean;
+  /** Raw `SESSION_SECRET` bytes (at least 32); keys are derived from it, it is never used directly. */
+  sessionSecret: Buffer;
+  /** Only providers with both credentials are enabled. */
+  providers: Partial<Record<Provider, ProviderCredentials>>;
+  /**
+   * `ALPHA_INVITE_CODE` (roadmap M2, invited users only): when set, creating a new account requires
+   * this code; existing accounts sign in without it. Unset or blank = open sign-up (development).
+   */
+  inviteCode?: string;
+}
+
+export const MIN_SESSION_SECRET_BYTES = 32;
+const DEFAULT_PUBLIC_BASE_URL = 'http://localhost:3000';
+
+type Env = Record<string, string | undefined>;
+
+function value(env: Env, name: string): string | undefined {
+  const raw = env[name]?.trim();
+  return raw ? raw : undefined;
+}
+
+/**
+ * Reads `PUBLIC_BASE_URL`, `SESSION_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET` and
+ * `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, and the optional `ALPHA_INVITE_CODE`. Throws on a missing or short session secret, on a
+ * provider with only one of its two credentials, and on a missing or non-http(s) base URL while a
+ * provider is enabled. Error messages name the variable, never its value.
+ */
+export function loadAuthConfig(env: Env): AuthConfig {
+  const secret = value(env, 'SESSION_SECRET');
+  if (!secret) {
+    throw new Error('SESSION_SECRET is required (a random value of at least 32 bytes, for example `openssl rand -base64 48`).');
+  }
+  const sessionSecret = Buffer.from(secret, 'utf8');
+  if (sessionSecret.length < MIN_SESSION_SECRET_BYTES) {
+    throw new Error(`SESSION_SECRET must be at least ${MIN_SESSION_SECRET_BYTES} bytes long.`);
+  }
+
+  const providers: AuthConfig['providers'] = {};
+  for (const provider of PROVIDERS) {
+    const prefix = provider.toUpperCase();
+    const clientId = value(env, `${prefix}_CLIENT_ID`);
+    const clientSecret = value(env, `${prefix}_CLIENT_SECRET`);
+    if (clientId && clientSecret) providers[provider] = { clientId, clientSecret };
+    else if (clientId) throw new Error(`${prefix}_CLIENT_SECRET is required when ${prefix}_CLIENT_ID is set.`);
+    else if (clientSecret) throw new Error(`${prefix}_CLIENT_ID is required when ${prefix}_CLIENT_SECRET is set.`);
+  }
+
+  const rawBaseUrl = value(env, 'PUBLIC_BASE_URL');
+  if (!rawBaseUrl && Object.keys(providers).length > 0) {
+    throw new Error('PUBLIC_BASE_URL is required when a sign-in provider is configured (for example https://fantasy.example).');
+  }
+  let baseUrl: URL;
+  try {
+    baseUrl = new URL(rawBaseUrl ?? DEFAULT_PUBLIC_BASE_URL);
+  } catch {
+    throw new Error('PUBLIC_BASE_URL must be an absolute http(s) URL.');
+  }
+  if (baseUrl.protocol !== 'https:' && baseUrl.protocol !== 'http:') {
+    throw new Error('PUBLIC_BASE_URL must be an absolute http(s) URL.');
+  }
+
+  const inviteCode = value(env, 'ALPHA_INVITE_CODE');
+  return {
+    publicBaseUrl: baseUrl.origin,
+    secureCookies: baseUrl.protocol === 'https:',
+    sessionSecret,
+    providers,
+    ...(inviteCode ? { inviteCode } : {}),
+  };
+}

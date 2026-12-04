@@ -1,0 +1,44 @@
+      <div class="panel lock-panel">
+<% if (it.locked) { %>
+        <p class="notice-title"><span class="notice-icon" aria-hidden="true">■</span> <%= it.t('lineup.locked') %></p>
+        <p><%= it.t('lineup.lockedAt').replace('{time}', '') %><time datetime="<%= it.lockIso %>" data-local><%= it.lockText %></time></p>
+<% } else if (it.lockIso) { %>
+        <p class="lock-time"><%= it.t('lineup.locksAt').replace('{time}', '') %><time datetime="<%= it.lockIso %>" data-local><%= it.lockText %></time></p>
+        <p><%= it.t('lineup.locksIn').replace('{remaining}', '') %><span data-countdown="<%= it.lockIso %>"><%= it.remaining %></span></p>
+<% } else { %>
+        <p><%= it.t('lineup.noLockTime') %></p>
+<% } %>
+      </div>
+<% if (it.copied) { %>
+      <p class="notice"><span class="notice-icon" aria-hidden="true">i</span> <%= it.t('lineup.copied') %></p>
+<% } %>
+<% for (const flag of it.flags) { %>
+      <p class="notice notice-warn"><span class="notice-icon" aria-hidden="true">▲</span> <%= flag %></p>
+<% } %>
+<% if (it.locked) { %>
+      <h2><%= it.t('lineup.yourLineup') %></h2>
+      <dl class="summary">
+<% for (const slot of it.slots) { %>
+        <div><dt><%= slot.label %></dt><dd><%= slot.summary %></dd></div>
+<% } %>
+      </dl>
+<% } else { %>
+      <form method="post" action="/c/<%= it.slug %>/lineup" hx-post="/c/<%= it.slug %>/lineup" hx-target="#lineup" hx-swap="innerHTML">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <input type="hidden" name="tournamentId" value="<%= it.tournamentId %>">
+        <input type="hidden" name="weekLabel" value="<%= it.weekLabel %>">
+<% for (const slot of it.slots) { %>
+        <div class="slot">
+          <label for="<%= slot.id %>"><%= slot.label %></label>
+          <select id="<%= slot.id %>" name="<%= slot.name %>"<% if (slot.invalid) { %> aria-invalid="true" aria-describedby="lineup-errors"<% } %>>
+            <option value=""><%= it.t('lineup.choose') %></option>
+<% for (const option of slot.options) { %>
+            <option value="<%= option.value %>"<% if (option.selected) { %> selected<% } %><% if (option.disabled) { %> disabled<% } %>><%= option.text %></option>
+<% } %>
+          </select>
+        </div>
+<% } %>
+        <button class="button button-primary" type="submit" id="save-lineup"><%= it.t('lineup.save') %></button>
+      </form>
+<% } %>
+      <p><a href="<%= it.resultsHref %>"><%= it.t('lineup.resultsLink') %></a></p>

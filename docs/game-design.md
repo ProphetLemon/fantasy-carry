@@ -64,6 +64,8 @@
 - 🟡 No bench slot in the MVP.
 - ✅ An incomplete lineup can be saved as a draft; at lock, whatever is saved counts and empty slots score 0 (U3, decided 2026-12-04).
 - ✅ The lineup is copied automatically to the next week and stays editable until that week's lock. Cards whose team does not play that week are flagged in the UI, never changed automatically (U4, decided 2026-12-04).
+- ✅ A flagged card stays selected; saving any change to that lineup is rejected (`TEAM_NOT_PLAYING`) until the card is replaced (decided 2026-12-04).
+- ✅ Joining a competition takes the user straight to the lineup page; the ranking requires sign-in but not membership of that competition (decided 2026-12-04).
 
 ## 5. Items
 
@@ -100,7 +102,7 @@
 - ✅ **Coach / team card: sum** of the week's results. Playing and winning two series must be worth more than one.
 - ✅ Item goals are evaluated on the weekly average, consistent with points.
 - Note: the reference game summed points per gameday. That worked in 2020 because the LEC regular season was Bo1 and all 10 teams played every gameday; it no longer holds.
-- 🟡 Points are provisional while Leaguepedia fills in games, and become final on a fixed day (e.g., Tuesday) to absorb data corrections.
+- ✅ Points are provisional while Leaguepedia fills in games, and become final **48 hours after the week's last match** to absorb data corrections (decided 2026-12-04).
 
 ## 8. Data
 

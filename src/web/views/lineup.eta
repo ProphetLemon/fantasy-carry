@@ -1,0 +1,8 @@
+<%~ include('competition-nav') %>
+    <p class="pitch"><%= it.t('lineup.intro') %></p>
+    <div id="lineup-status" role="status" aria-live="polite" aria-atomic="false">
+<%~ include('lineup-messages') %>
+    </div>
+    <div id="lineup">
+<%~ include('lineup-form') %>
+    </div>

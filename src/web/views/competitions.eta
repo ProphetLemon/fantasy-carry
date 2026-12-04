@@ -1,0 +1,21 @@
+    <p class="pitch"><%= it.t('competitions.intro') %></p>
+    <ul class="competition-list">
+<% for (const competition of it.competitions) { %>
+      <li class="panel">
+        <h2><%= competition.name %></h2>
+<% if (competition.nextLock) { %>
+        <p><%= it.t('competitions.nextLock').replace('{time}', competition.nextLock.text) %></p>
+<% } else { %>
+        <p><%= it.t('competitions.noWeek') %></p>
+<% } %>
+<% if (competition.member) { %>
+        <p><a class="button" href="/c/<%= competition.slug %>/lineup"><%= it.t('competitions.openButton').replace('{name}', competition.name) %></a></p>
+<% } else { %>
+        <form method="post" action="/competitions/<%= competition.slug %>/join">
+          <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+          <button class="button button-primary" type="submit"><%= it.t('competitions.joinButton').replace('{name}', competition.name) %></button>
+        </form>
+<% } %>
+      </li>
+<% } %>
+    </ul>

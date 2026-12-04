@@ -1,0 +1,4 @@
+<%~ include('lineup-form') %>
+<div hx-swap-oob="innerHTML:#lineup-status">
+<%~ include('lineup-messages') %>
+</div>

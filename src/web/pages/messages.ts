@@ -1,0 +1,27 @@
+/** Human messages for lineup rule violations (S5): service codes are mapped to catalog entries, never shown raw. */
+import { defaultConfig } from '../../game/config.ts';
+import type { SaveViolation } from '../../lineups/index.ts';
+import type { MessageKey, Translate } from '../i18n/index.ts';
+import { fill } from './format.ts';
+
+type Code = SaveViolation['code'];
+
+const MESSAGE_KEYS: Record<Code, MessageKey> = {
+  MISSING_ROLE: 'lineup.error.MISSING_ROLE',
+  MISSING_COACH: 'lineup.error.MISSING_COACH',
+  ROLE_MISMATCH: 'lineup.error.ROLE_MISMATCH',
+  DUPLICATE_PLAYER: 'lineup.error.DUPLICATE_PLAYER',
+  TOO_MANY_FROM_TEAM: 'lineup.error.TOO_MANY_FROM_TEAM',
+  TEAM_NOT_PLAYING: 'lineup.error.TEAM_NOT_PLAYING',
+  TOO_MANY_ITEMS: 'lineup.error.TOO_MANY_ITEMS',
+  DUPLICATE_ITEM_ON_CARD: 'lineup.error.DUPLICATE_ITEM_ON_CARD',
+  OVER_COST_CAP: 'lineup.error.OVER_COST_CAP',
+  NOT_IN_ROSTER: 'lineup.error.NOT_IN_ROSTER',
+};
+
+/** The sentence for one violation in the page language; unknown codes fall back to a generic message. */
+export function violationMessage(t: Translate, violation: SaveViolation): string {
+  const key = MESSAGE_KEYS[violation.code] ?? 'lineup.error.generic';
+  const slot = violation.slot ? t(`slot.${violation.slot}`) : '';
+  return fill(t(key), { slot, max: String(defaultConfig.maxPlayersPerTeam.regular) });
+}

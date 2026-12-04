@@ -12,7 +12,7 @@ Game rules live in [game-design.md](game-design.md); this document only schedule
 |---|---|---|
 | M0 Foundations | Dec 2026 | Done (ingestion, CI, AGENTS.md, ADRs, NFRs, flows, calibration) |
 | M1 Game core offline | by ~2027-01-10 | **Done 2026-12-04** (`feat/game-core`; see odd/tasks/game-core.md) |
-| M2 Closed alpha (LEC Winter) | 2027-01-15 → 2027-02-08 | **Confirmed**, aggressive; go/no-go 2027-01-10 |
+| M2 Closed alpha (LEC Winter) | 2027-01-15 → 2027-02-08 | **Confirmed**; code complete and verified 2026-12-04 (`feat/web-alpha`); deployment pending |
 | M3 Cards, packs and items | by 2027-02-27 | Proposed |
 | M4 Public beta (LEC + LES Spring) | dates TBD | Proposed |
 | Later | after M4 | Proposed |

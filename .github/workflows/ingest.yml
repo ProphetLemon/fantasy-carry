@@ -1,0 +1,90 @@
+# Scheduled ingestion (ADR 0006): runs `npm run ingest` for the LEC and LES
+# competitions against the production database.
+#
+# Operator notes
+# - Secret: add the production database URL as the repository secret
+#   DATABASE_URL (Settings > Secrets and variables > Actions > New repository
+#   secret). It is never stored in this file and is never printed. If it is
+#   missing, the first step fails with an error annotation and nothing else runs.
+# - Schedule: every 3 hours at minute 17 (UTC), off the hour to avoid peak load.
+#   Scheduled runs ingest all competitions for season 2027. GitHub may start
+#   scheduled runs late; timing is best-effort.
+# - Manual run: Actions > Ingest > Run workflow. Choose competition (lec, les or
+#   all; default all) and season (default 2027).
+# - 60-day rule: in a public repository GitHub disables scheduled workflows after
+#   60 days without repository activity. Re-enable this workflow from the Actions
+#   tab before the season starts, or keep regular commits (ADR 0006).
+# - Concurrency: runs never overlap, because `db:migrate` takes no advisory
+#   lock. A new run queues behind the running one instead of cancelling it.
+
+name: Ingest
+
+on:
+  schedule:
+    # Every 3 hours at minute 17 (UTC). Scheduled runs may be delayed by GitHub.
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      competition:
+        description: Competition to ingest
+        type: choice
+        options:
+          - lec
+          - les
+          - all
+        default: all
+        required: true
+      season:
+        description: Season year (for example 2027)
+        type: string
+        default: '2027'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # DATABASE_URL is set only on the steps that need it, so `npm ci` (and any
+    # dependency install script) never sees it.
+    env:
+      # Scheduled runs have no inputs: they ingest every competition for 2027.
+      COMPETITION: ${{ github.event_name == 'workflow_dispatch' && inputs.competition || 'all' }}
+      SEASON: ${{ github.event_name == 'workflow_dispatch' && inputs.season || '2027' }}
+    steps:
+      - name: Check DATABASE_URL secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error title=DATABASE_URL secret is missing::Add the DATABASE_URL repository secret (Settings > Secrets and variables > Actions) before running ingestion."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:migrate
+      - name: Ingest LEC
+        if: env.COMPETITION == 'lec' || env.COMPETITION == 'all'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run ingest -- --competition lec --season "$SEASON"
+      - name: Ingest LES
+        if: env.COMPETITION == 'les' || env.COMPETITION == 'all'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run ingest -- --competition les --season "$SEASON"
