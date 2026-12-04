@@ -1,4 +1,5 @@
 /** Presentation helpers for the alpha pages: time zones, remaining time, points and the final-points rule. */
+import { isWeekFinal, WEEK_FINAL_AFTER_MS } from '../../game/weeks/index.ts';
 import type { Language } from '../i18n/index.ts';
 
 /** First-party preference cookies (NFR-PRIV-5): the chosen language and the browser's time zone. */
@@ -7,14 +8,14 @@ export const TIMEZONE_COOKIE = 'fc_tz';
 export const PREFERENCE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
 /**
- * Points of a week are shown as final once its last match is more than this long ago.
- * Decided by the maintainer on 2026-12-04 (game-design §7): final 48 hours after the week's last match.
+ * Points of a week are shown as final once its last match is more than this long ago (game-design §7).
+ * Single source: the game domain's {@link WEEK_FINAL_AFTER_MS}, also used by item settlement and weekly packs.
  */
-export const FINAL_AFTER_MS = 48 * 60 * 60 * 1000;
+export const FINAL_AFTER_MS = WEEK_FINAL_AFTER_MS;
 
 /** True when the week's last match is more than {@link FINAL_AFTER_MS} old at `now`. */
 export function isFinal(lastMatchAt: Date | null, now: Date): boolean {
-  return lastMatchAt !== null && now.getTime() - lastMatchAt.getTime() > FINAL_AFTER_MS;
+  return isWeekFinal({ lastMatchAt }, now);
 }
 
 export const DEFAULT_TIME_ZONE = 'UTC';
