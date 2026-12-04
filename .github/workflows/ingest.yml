@@ -14,8 +14,10 @@
 # - 60-day rule: in a public repository GitHub disables scheduled workflows after
 #   60 days without repository activity. Re-enable this workflow from the Actions
 #   tab before the season starts, or keep regular commits (ADR 0006).
-# - Concurrency: runs never overlap, because `db:migrate` takes no advisory
-#   lock. A new run queues behind the running one instead of cancelling it.
+# - Concurrency: runs never overlap (group `ingest`, shared with the Item
+#   catalog workflow). A new run queues behind the running one instead of
+#   cancelling it. `db:migrate` also takes an advisory lock, so a deploy
+#   migrating at the same time is safe.
 
 name: Ingest
 
