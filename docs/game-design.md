@@ -147,7 +147,7 @@ Playoffs are Bo5 in both. The LCS regular splits are Bo3 as well.
 
 ## 9. Technical direction (🟡 proposed)
 
-- Node.js with Fastify, server-rendered templates (Eta or Nunjucks) and htmx. Single service, no SPA.
+- ✅ Node.js with Fastify, server-rendered templates and htmx. Single service, no SPA ([ADR 0003](adr/0003-server-rendered-htmx-fastify.md), accepted 2026-12-04). Template engine still open.
 - PostgreSQL on Neon (Render's free Postgres expires after 30 days).
 - Hosting on Render. The free web service spins down after 15 minutes idle; the Starter plan (~7 USD/month) is recommended for the season.
 - Ingestion as a separate job run by a GitHub Actions cron (an in-process scheduler would not survive spin-down).

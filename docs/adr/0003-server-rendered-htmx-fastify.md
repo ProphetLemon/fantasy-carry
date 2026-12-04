@@ -1,6 +1,6 @@
 # 0003. Server-rendered HTML with htmx on Fastify
 
-- Status: Proposed
+- Status: Accepted (confirmed by the maintainer on 2026-12-04)
 - Date: 2026-12-04
 
 ## Context
