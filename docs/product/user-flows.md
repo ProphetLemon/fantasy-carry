@@ -387,8 +387,8 @@ These come from game-design items marked 🟡 or ❓, or from gaps in it. Flows 
 |---|---|---|---|
 | <a id="u1"></a>U1 | Welcome pack exact contents and late-join growth | F2 | 🟡 §6 |
 | <a id="u2"></a>U2 | Lineup cost cap and cost per card/item tier | F3, F4 | ❓ §11.3, 🟡 §3 |
-| <a id="u3"></a>U3 | Can an incomplete lineup be saved? How is an empty/missing lineup scored, and does it still get the weekly pack? | F3, F5, F6 | not specified |
-| <a id="u4"></a>U4 | Are lineups carried over week to week, and do equipped items carry over (items are consumed on equip)? | F3, F4 | implied by 🟡 §4 |
+| <a id="u3"></a>U3 | Can an incomplete lineup be saved? How is an empty/missing lineup scored, and does it still get the weekly pack? | F3, F5, F6 | ✅ decided 2026-12-04: yes, saved as a draft; at lock whatever is saved counts and empty slots score 0. Weekly pack eligibility still open (packs are M3). |
+| <a id="u4"></a>U4 | Are lineups carried over week to week, and do equipped items carry over (items are consumed on equip)? | F3, F4 | ✅ decided 2026-12-04: the lineup is copied to the next week and stays editable until lock; cards whose team does not play are flagged, never changed automatically. Item carry-over still open (items are M3). |
 | <a id="u5"></a>U5 | Can role-specific items be equipped on other roles? | F4 | 🟡 §5 |
 | <a id="u6"></a>U6 | Can an equipped item be unequipped or returned when the card is swapped before lock? | F4 | ✅ §5 says consumed on equip |
 | <a id="u7"></a>U7 | Are Leaguepedia corrections after the final day applied? | F5 | 🟡 §7 |

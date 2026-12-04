@@ -62,6 +62,8 @@
 - 🟡 The UI warns about unusual weeks where few teams play (e.g., LEC 2026 Spring weeks 5 and 7: 4 teams, 3 series each).
 - 🟡 The UI flags players whose team does not play that week and prevents selecting them. It also warns when a lineup carried over from the previous week contains such players.
 - 🟡 No bench slot in the MVP.
+- ✅ An incomplete lineup can be saved as a draft; at lock, whatever is saved counts and empty slots score 0 (U3, decided 2026-12-04).
+- ✅ The lineup is copied automatically to the next week and stays editable until that week's lock. Cards whose team does not play that week are flagged in the UI, never changed automatically (U4, decided 2026-12-04).
 
 ## 5. Items
 
