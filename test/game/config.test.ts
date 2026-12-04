@@ -5,10 +5,30 @@ import {
   defaultConfig,
   validateConfig,
 } from "../../src/game/config.ts";
+import { DEFAULT_SCORING_PARAMS } from "../../src/game/scoring/params.ts";
 
 function clone(): GameConfig {
   return structuredClone(defaultConfig) as GameConfig;
 }
+
+describe("scoring section (seam with src/game/scoring)", () => {
+  it("defaults to the scoring engine's calibrated parameters without freezing them", () => {
+    assert.deepEqual(defaultConfig.scoring, DEFAULT_SCORING_PARAMS);
+    assert.notEqual(defaultConfig.scoring, DEFAULT_SCORING_PARAMS);
+    assert.equal(Object.isFrozen(DEFAULT_SCORING_PARAMS), false);
+  });
+
+  it("rejects a negative item bonus and a non-positive coach factor", () => {
+    const config = clone();
+    (config.scoring.itemBonus as Record<string, number>).gold = -1;
+    (config.scoring.coachFactor as Record<string, number>).lec = 0;
+    assert.throws(
+      () => validateConfig(config),
+      (error: Error) =>
+        error.message.includes("scoring.itemBonus.gold") && error.message.includes("scoring.coachFactor.lec"),
+    );
+  });
+});
 
 describe("defaultConfig", () => {
   it("holds the decided slots per tier", () => {

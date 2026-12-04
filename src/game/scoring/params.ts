@@ -10,8 +10,10 @@
 import type { CoachWeights, RoleWeights } from "../../calibration/scoring/points.ts";
 import type { Role } from "../../esports/types.ts";
 
-/** Item tiers that can be equipped (gray cards have no item slots). */
-export type ItemTier = "green" | "blue" | "purple" | "gold";
+import type { ItemTier } from "../config.ts";
+
+/** Item tiers that can be equipped (gray cards have no item slots); single source: src/game/config.ts. */
+export type { ItemTier };
 
 export interface ScoringParams {
   /** Points per `STAT_UNITS` of each stat (cs per 10, vision per 10, gold and damage per 1,000). */

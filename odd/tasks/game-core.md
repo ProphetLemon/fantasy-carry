@@ -21,11 +21,14 @@ Out of scope: users, auth, packs, persistence of lineups, UI, item catalog conte
 |---|---|---|---|---|---|
 | G1 | S1 | delegated `gentle-ai-worker`, parallel with G2/G3 | sonnet #medium | done (13/13; LES Spring 2026: Week 1–7, 8 teams, first lock 2026-04-08 15:00 UTC) | d935098 |
 | G2 | S2, S4 | delegated `gentle-ai-worker`, parallel with G1/G3 | sonnet #high | done (39/39; all 9 violation codes; config validated at load) | 8f0442c |
-| G3 | S3, S4 (own `params.ts`; parent merges into config at the seam check) | delegated `gentle-ai-worker`, parallel with G1/G2 | opus #high | in progress | |
+| G3 | S3, S4 (own `params.ts`; parent merges into config at the seam check) | delegated `gentle-ai-worker`, parallel with G1/G2 | opus #high | done (29/29) | 0947e9b |
+| G4 | S4 seam | inline (parent): `scoring` section in `GameConfig`, single `ItemTier`, validation of bonuses/factors | — | done | see L4 |
 
 Route evidence: user goal "avanza lo que puedas siguiendo ingenieria agentica y haciendo de orquestador"; three independent units with disjoint edit surfaces. Shared config: G2 owns `src/game/config.ts`; G3 defines only the scoring parameters it needs in `src/game/scoring/params.ts` and the parent merges them into the config at the seam check.
 
 ## Log
 
 - L1 (2026-12-04, user goal): "avanza lo que puedas siguiendo ingenieria agentica y haciendo de orquestador"
+- L3: G3 (0947e9b) reuses the calibration's `playerPoints`/`coachGamePoints`, so the engine scores exactly what was calibrated (fractional role lines: Top +0.5 per 1,000 damage). LEC Spring 2026 Week 1 sanity: role means within 4.2% except Top +13.2% (single week; pooled season within 2.1%). Choices made by the worker beyond decided rules, pending maintainer confirmation: a coach whose team plays 0 games also gets base 0 and an item refund (the decided refund rule names players only); a competition without a coach factor throws; `loadWeekStats` drops incomplete rows and reports how many. Points are unrounded (display must round).
+- L4: Seam check (parent, inline): `GameConfig.scoring` = clone of `DEFAULT_SCORING_PARAMS`; `ItemTier` single-sourced from config; `validateConfig` rejects negative item bonuses and non-positive coach factors. RED 2 tests in `test/game/config.test.ts`, GREEN 16/16; full suite `npm test` 270/270; typecheck 0 errors. M1 game core complete (S1–S4); no high-risk item (new pure domain code with tests), so no independent verifier per the routing rules.
 - L2: Built on decided rules only; every calibrated number is a configuration default marked as a proposal (docs/game-design.md 🟡). Undecided rules U1–U11 (docs/product/user-flows.md) are not implemented.

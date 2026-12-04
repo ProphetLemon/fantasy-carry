@@ -2,9 +2,11 @@
  * Game configuration (spec S4): typed defaults, deeply frozen and validated at load.
  *
  * Every number below is either DECIDED by the maintainer (docs/game-design.md ✅) or a
- * calibrated PROPOSAL that can be changed here without touching any logic. Other modules
- * (for example scoring) extend `GameConfig` with their own sections.
+ * calibrated PROPOSAL that can be changed here without touching any logic. The scoring
+ * section reuses the scoring engine's parameters (src/game/scoring/params.ts).
  */
+
+import { DEFAULT_SCORING_PARAMS, type ScoringParams } from "./scoring/params.ts";
 
 export const TIERS = ["gray", "green", "blue", "purple", "gold"] as const;
 export type Tier = (typeof TIERS)[number];
@@ -24,6 +26,8 @@ export interface GameConfig {
   lineupCap: number;
   /** Maximum players from the same real team; the coach card does not count. */
   maxPlayersPerTeam: { regular: number; semifinalsOrLater: number };
+  /** Player weights, coach values and factors, item bonuses. */
+  scoring: ScoringParams;
 }
 
 /** A lineup has five player cards and one coach card. */
@@ -66,6 +70,13 @@ export function validateConfig(config: GameConfig): void {
     }
   }
 
+  for (const tier of ITEM_TIERS) checkNumber(`scoring.itemBonus.${tier}`, config.scoring?.itemBonus?.[tier], false);
+  for (const [competition, factor] of Object.entries(config.scoring?.coachFactor ?? {})) {
+    if (typeof factor !== "number" || !Number.isFinite(factor) || factor <= 0) {
+      problems.push(`scoring.coachFactor.${competition} must be a positive number (got ${String(factor)})`);
+    }
+  }
+
   const grayCost = config.cardCost?.gray;
   if (
     typeof grayCost === "number" &&
@@ -98,6 +109,10 @@ export const defaultConfig: Readonly<GameConfig> = (() => {
 
     // DECIDED — docs/game-design.md §4: at most 2 from the same real team, 3 from semifinals.
     maxPlayersPerTeam: { regular: 2, semifinalsOrLater: 3 },
+
+    // Proposal — see docs/calibration/scoring-2026.md; not yet decided by the maintainer.
+    // Cloned so freezing the config never freezes the scoring module's own defaults.
+    scoring: structuredClone(DEFAULT_SCORING_PARAMS),
   };
   validateConfig(config);
   return deepFreeze(config);
