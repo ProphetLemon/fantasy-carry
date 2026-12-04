@@ -145,11 +145,13 @@ Playoffs are Bo5 in both. The LCS regular splits are Bo3 as well.
 - 🟡 Use a stable player identifier, never the display name (players change nicknames and teams).
 - 🟡 Invite the community to complete missing scoreboards **on Leaguepedia itself**, not in our database.
 
-## 9. Technical direction (🟡 proposed)
+## 9. Technical direction
+
+Stack decisions are recorded as ADRs in [docs/adr](adr/README.md); all of them are accepted. Items without ✅ below are still open.
 
 - ✅ Node.js with Fastify, server-rendered templates and htmx. Single service, no SPA ([ADR 0003](adr/0003-server-rendered-htmx-fastify.md), accepted 2026-12-04). Template engine still open.
-- PostgreSQL on Neon (Render's free Postgres expires after 30 days).
-- Hosting on Render. The free web service spins down after 15 minutes idle; the Starter plan (~7 USD/month) is recommended for the season.
+- ✅ PostgreSQL 17 ([ADR 0004](adr/0004-postgresql-postgres-js-migrations.md)). Production on Neon is still a proposal (Render's free Postgres expires after 30 days).
+- ✅ Hosting on Render ([ADR 0002](adr/0002-hosting-render.md)). Plan still open: the free web service spins down after 15 minutes idle; the Starter plan (~7 USD/month) is recommended for the season.
 - ✅ Ingestion as a separate job run by a GitHub Actions cron (an in-process scheduler would not survive spin-down) ([ADR 0006](adr/0006-scheduled-ingestion-github-actions.md), accepted 2026-12-04).
 - ✅ Login with Discord and Google OAuth, no passwords ([ADR 0007](adr/0007-discord-oauth-authentication.md), accepted 2026-12-04). Own username/password accounts postponed; the identities model allows adding them later.
 - Basic GDPR compliance: privacy policy, account deletion, minimal stored provider data (no email).
