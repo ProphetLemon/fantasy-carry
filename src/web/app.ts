@@ -174,12 +174,40 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     });
   });
 
+  // The rate limit answers (429) in the app's design: the error page, or a notice for the lineup's status region on
+  // htmx requests. Clients that do not ask for HTML keep Fastify's JSON body. `retry-after` was set by the plugin.
+  const fragments = createEta();
+  async function rateLimited(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
+    const retry = Number(reply.getHeader('retry-after'));
+    const seconds = Number.isFinite(retry) && retry >= 1 ? Math.ceil(retry) : 1;
+    const text = request.t('rateLimit.text').replace('{seconds}', String(seconds));
+    reply.code(429).header('cache-control', 'no-store');
+    if (request.headers['hx-request'] === 'true') {
+      return reply
+        .header('hx-reswap', 'none')
+        .header('vary', 'HX-Request')
+        .type('text/html; charset=utf-8')
+        .send(fragments.render('rate-limit-fragment', { t: request.t, text }));
+    }
+    if ((request.headers.accept ?? '').includes('text/html')) {
+      return reply.page('error.eta', {
+        title: request.t('rateLimit.documentTitle'),
+        heading: request.t('rateLimit.heading'),
+        code: 429,
+        tagKey: 'rateLimit.tag',
+        text,
+      });
+    }
+    return reply.send({ statusCode: 429, error: STATUS_CODES[429] ?? 'Too Many Requests', message: error.message });
+  }
+
   // Unexpected errors (status 5xx or none) answer a generic page or JSON: internal messages, such as database errors,
   // never reach the client. They are logged with name, code, message and stack only (postgres.js errors also carry
   // the query parameters, which are left out). Client errors (4xx: CSRF, rate limits, bad requests) are passed on to
   // Fastify's default handler unchanged.
   app.setErrorHandler(async function errorHandler(error: FastifyError, request, reply) {
     const status = typeof error.statusCode === 'number' && error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;
+    if (status === 429) return rateLimited(error, request, reply);
     if (status < 500) throw error;
     request.log.error(
       { err: { type: error.name, code: error.code, message: error.message, stack: error.stack } },

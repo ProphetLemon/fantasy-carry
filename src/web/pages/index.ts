@@ -72,6 +72,7 @@ import { registerPackPages } from './packs.ts';
 import { latestSeason, listCompetitions, loadCompetitionSummaries, loadNames, loadRoster, tournamentSeason } from './queries.ts';
 import type { RosterEntry } from './queries.ts';
 import { createRewards } from './rewards.ts';
+import type { Rewards } from './rewards.ts';
 
 export { DEFAULT_SOURCE_URL, FINAL_AFTER_MS } from './format.ts';
 
@@ -85,6 +86,8 @@ export interface PagesOptions {
   sourceUrl?: string;
   /** Directory with the Data Dragon icons and `manifest.json` (card art); defaults to `public/champions`. */
   championsDir?: string;
+  /** Reward wiring; defaults to `createRewards` on `db` (injectable for tests). */
+  rewards?: Rewards;
 }
 
 const GET_ONLY_NO_STORE = 'no-store';
@@ -151,7 +154,20 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   }
   const { db } = options;
   const now = options.now ?? (() => new Date());
-  const rewards = createRewards({ db, now, identityHashSecret: options.identityHashSecret });
+  const rewards = options.rewards ?? createRewards({ db, now, identityHashSecret: options.identityHashSecret });
+
+  /** The lazy grants must never take a page down: a failure is logged (no secrets) and retried on the next load. */
+  async function ensureRewards(request: FastifyRequest, userId: number, competitionSlug: string): Promise<void> {
+    try {
+      await rewards.ensure(userId, competitionSlug);
+    } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      request.log.error(
+        { userId, competition: competitionSlug, err: { type: err.name, message: err.message, stack: err.stack } },
+        'reward grant failed',
+      );
+    }
+  }
   const sourceLink = safeUrl(options.sourceUrl ?? process.env.SOURCE_URL) ?? DEFAULT_SOURCE_URL;
   const eta = createEta();
   // Loaded once at startup: a missing or invalid manifest simply means no card art.
@@ -216,7 +232,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     }
     const { t } = request;
     if (!member) return { user, competition, member, rewards: null, t };
-    await rewards.ensure(user.id, competition.slug);
+    await ensureRewards(request, user.id, competition.slug);
     return { user, competition, member, rewards: await rewards.summary(user.id, competition.slug), t };
   }
 
@@ -287,7 +303,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       if (!context) return reply;
       await joinCompetition(db, context.user.id, context.competition.slug);
       // The welcome pack arrives with the membership (U11: once per sign-in identity); the lineup page would grant it too.
-      await rewards.ensure(context.user.id, context.competition.slug);
+      await ensureRewards(request, context.user.id, context.competition.slug);
       return reply.header('cache-control', GET_ONLY_NO_STORE).redirect(`/c/${context.competition.slug}/lineup`, 303);
     },
   );

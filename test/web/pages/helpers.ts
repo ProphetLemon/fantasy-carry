@@ -1,6 +1,7 @@
 /** Helpers for the alpha pages tests: an app with the pages plugin, a fake Discord, cookie jars and tiny HTML readers. */
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../../../src/web/app.ts';
+import type { BuildAppOptions } from '../../../src/web/app.ts';
 import { DEFAULT_ENDPOINTS } from '../../../src/web/auth/index.ts';
 import type { PagesOptions } from '../../../src/web/pages/index.ts';
 import type { Sql } from '../../../src/db/client.ts';
@@ -33,6 +34,7 @@ export async function startApp(
   db: Sql,
   clock: Clock,
   pages: Partial<PagesOptions> = {},
+  extra: Partial<Pick<BuildAppOptions, 'logger'>> = {},
 ): Promise<FastifyInstance> {
   // Many test users sign in from one address: lift the per-IP auth limit (rate limits are tested with the auth code).
   const unlimited = { max: 1_000_000, timeWindow: 60_000 };
@@ -41,6 +43,7 @@ export async function startApp(
     auth: { config: testAuthConfig(), db, fetch: fakeDiscord },
     rateLimits: { auth: unlimited },
     pages: { now: () => clock.now, ...pages },
+    ...extra,
   });
   await app.ready();
   return app;

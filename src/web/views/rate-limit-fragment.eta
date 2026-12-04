@@ -1,0 +1,3 @@
+<div hx-swap-oob="innerHTML:#lineup-status">
+<%~ include('notice', { kind: 'error', icon: 'n-e', text: it.text }) %>
+</div>
