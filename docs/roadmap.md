@@ -1,6 +1,6 @@
 # Fantasy Carry — Roadmap (2026-12 → 2027 season)
 
-**Status: Proposed.** Every milestone below is `Proposed` until the maintainer confirms the dates (see [Decisions needed](#decisions-needed-from-the-user)). Written 2026-12-04.
+**Status:** M2 (closed alpha during LEC Winter, with the 2027-01-10 fallback) was **confirmed by the maintainer on 2026-12-04**. M1 is done. M3, M4 and Later stay `Proposed` until confirmed (see [Decisions needed](#decisions-needed-from-the-user)). Written 2026-12-04.
 
 **Summary:** six weeks separate today from the first LEC 2027 Winter match (2027-01-15). The plan uses Winter as a closed alpha with the minimum game core (M2), adds cards, packs and items before Winter Playoffs (M3), and opens publicly for Spring (M4). **M2 is aggressive**; a fallback is defined below.
 
@@ -10,9 +10,9 @@ Game rules live in [game-design.md](game-design.md); this document only schedule
 
 | Milestone | Target | Status |
 |---|---|---|
-| M0 Foundations | Dec 2026 | Proposed (partly done) |
-| M1 Game core offline | by ~2027-01-10 | Proposed |
-| M2 Closed alpha (LEC Winter) | 2027-01-15 → 2027-02-08 | Proposed, **aggressive** |
+| M0 Foundations | Dec 2026 | Done (ingestion, CI, AGENTS.md, ADRs, NFRs, flows, calibration) |
+| M1 Game core offline | by ~2027-01-10 | **Done 2026-12-04** (`feat/game-core`; see odd/tasks/game-core.md) |
+| M2 Closed alpha (LEC Winter) | 2027-01-15 → 2027-02-08 | **Confirmed**, aggressive; go/no-go 2027-01-10 |
 | M3 Cards, packs and items | by 2027-02-27 | Proposed |
 | M4 Public beta (LEC + LES Spring) | dates TBD | Proposed |
 | Later | after M4 | Proposed |
@@ -32,7 +32,7 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 
 ## M0 — Foundations (Dec 2026)
 
-**Status:** Proposed (in progress)
+**Status:** Done (2026-12-04).
 **Goal:** a reliable data and documentation base before any game logic.
 
 | | |
@@ -45,7 +45,7 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 
 ## M1 — Game core offline (by ~2027-01-10)
 
-**Status:** Proposed
+**Status:** Done (2026-12-04): weeks and locks, lineup validation, scoring engine and config on `feat/game-core` (270 tests). Calibration reports in `docs/calibration/`.
 **Goal:** the rules engine works and is calibrated on real data, with no UI.
 
 | | |
@@ -58,7 +58,7 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 
 ## M2 — Closed alpha during LEC 2027 Winter (2027-01-15 → 2027-02-08)
 
-**Status:** Proposed — **aggressive: about 5 weeks from today for M1 plus a usable web app.**
+**Status:** Confirmed by the maintainer on 2026-12-04 — **aggressive: about 6 weeks for a usable web app (M1 is already done).**
 **Goal:** invited friends play real weeks and we measure the real-world unknowns.
 
 | | |
@@ -118,6 +118,6 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 
 ## Decisions needed from the user
 
-- [ ] Confirm the M2 alpha scope and date (Winter, gray tier only, invited friends).
+- [x] Confirm the M2 alpha scope and date (Winter, gray tier only, invited friends) — confirmed 2026-12-04, with the 2027-01-10 fallback.
 - [ ] Confirm the M4 target (public beta on Spring splits) and that M3 may slip to Spring if needed.
 - [ ] Decide who hosts and pays the Render Starter plan (~7 USD/month) for the season.
