@@ -20,10 +20,12 @@
     "vendor:htmx": "cp node_modules/htmx.org/dist/htmx.min.js public/vendor/htmx.min.js"
   },
   "dependencies": {
+    "@fastify/compress": "^9.3.1",
     "@fastify/cookie": "^11.1.5",
     "@fastify/csrf-protection": "^8.0.2",
     "@fastify/formbody": "^9.0.2",
     "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^11.0.0",
     "@fastify/view": "^12.0.1",
     "eta": "^4.6.1",

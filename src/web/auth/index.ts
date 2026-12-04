@@ -4,3 +4,5 @@ export { DEFAULT_ENDPOINTS, SCOPES } from './providers.ts';
 export type { ProviderEndpoints } from './providers.ts';
 export { default as authPlugin, PROVIDER_NAMES, requireUser, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from './plugin.ts';
 export type { AuthOptions } from './plugin.ts';
+export { clientIpKey, RATE_LIMITS, rateLimitKey, SAFE_METHODS } from './limits.ts';
+export type { RateLimits, RateLimitRule } from './limits.ts';

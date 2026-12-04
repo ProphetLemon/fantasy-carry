@@ -1,7 +1,9 @@
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyServerOptions } from 'fastify';
+import fastifyCompress from '@fastify/compress';
 import fastifyFormbody from '@fastify/formbody';
 import fastifyHelmet from '@fastify/helmet';
+import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import fastifyView from '@fastify/view';
 import {
@@ -12,8 +14,8 @@ import {
 } from './i18n/index.ts';
 import type { Language, Translate } from './i18n/index.ts';
 import { createEta, VIEWS_DIR } from './view.ts';
-import { authPlugin } from './auth/index.ts';
-import type { AuthOptions } from './auth/index.ts';
+import { authPlugin, RATE_LIMITS, rateLimitKey, SAFE_METHODS } from './auth/index.ts';
+import type { AuthOptions, RateLimits } from './auth/index.ts';
 import { PROVIDERS } from '../accounts/index.ts';
 
 /** Riot's "Legal Jibber Jabber", verbatim (docs/game-design.md §1). Never translated. */
@@ -36,6 +38,13 @@ export interface BuildAppOptions {
   sourceUrl?: string;
   /** Sign-in, sessions and account pages (S4). Build `config` with `loadAuthConfig(process.env)`. */
   auth: AuthOptions;
+  /**
+   * Trust `X-Forwarded-*` from this many proxy hops (or `true` for any) so `request.ip`, used by the
+   * per-IP rate limits, is the client and not the proxy. Default false (direct connections).
+   */
+  trustProxy?: FastifyServerOptions['trustProxy'];
+  /** Overrides of the proposed rate limits (NFR-SEC-4), for example in tests. */
+  rateLimits?: Partial<RateLimits>;
 }
 
 /**
@@ -72,8 +81,24 @@ declare module 'fastify' {
 }
 
 export function buildApp(options: BuildAppOptions): FastifyInstance {
-  const app = Fastify({ logger: loggerOptions(options.logger) });
+  const app = Fastify({ logger: loggerOptions(options.logger), trustProxy: options.trustProxy ?? false });
   const sourceUrl = options.sourceUrl ?? '';
+  const rateLimits: RateLimits = { ...RATE_LIMITS, ...options.rateLimits };
+
+  // Both plugins act through `onRoute`, so they are registered before any route.
+  // NFR-PERF-3: gzip/brotli for HTML, CSS and JS above 1 KB (static files included). Compressed
+  // request bodies are not accepted (no decompression bombs). CSRF tokens are salted per response,
+  // so compressing pages that contain them does not expose them to BREACH-style guessing.
+  app.register(fastifyCompress, { encodings: ['br', 'gzip'], globalDecompression: false });
+  // NFR-SEC-4: every state-changing request is limited per user (per IP when signed out). Auth and
+  // account-deletion routes set their own limits (src/web/auth/limits.ts). Counters are in memory,
+  // per instance.
+  app.register(fastifyRateLimit, {
+    global: true,
+    ...rateLimits.mutation,
+    keyGenerator: rateLimitKey,
+    allowList: (request) => SAFE_METHODS.has(request.method),
+  });
 
   app.register(fastifyHelmet, {
     contentSecurityPolicy: {
@@ -133,7 +158,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   app.get('/health', async () => ({ status: 'ok' }));
 
-  app.register(authPlugin, options.auth);
+  app.register(authPlugin, { ...options.auth, rateLimits: options.auth.rateLimits ?? rateLimits });
 
   app.get('/', async (request, reply) => {
     const user = await request.getUser();
