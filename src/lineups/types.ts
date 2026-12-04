@@ -1,10 +1,17 @@
 /** Weekly lineups (game design §4; U3, U4). */
 import type { Role } from "../esports/types.ts";
-import type { Tier } from "../game/config.ts";
+import type { ItemTier, Tier } from "../game/config.ts";
 import type { CardScore } from "../game/scoring/index.ts";
 import type { Violation } from "../game/lineup/index.ts";
+import type { ItemDefinition, ItemStatus } from "../items/index.ts";
 
 export const ROLES: readonly Role[] = ["Top", "Jungle", "Mid", "Bot", "Support"];
+
+/** A lineup slot: a player role or the coach. */
+export type SlotName = Role | "Coach";
+
+/** The week's points are final this long after its last match (game design §7; same value as the results pages). */
+export const WEEK_FINAL_AFTER_MS = 48 * 60 * 60 * 1000;
 
 /** A competition week: a tournament plus its `matches.week_label`. */
 export interface WeekRef {
@@ -43,10 +50,23 @@ export interface StoredLineup {
   copiedFromLineupId: number | null;
 }
 
+/** An item equipped on a lineup slot (S5). Its status is `equipped` before the lock and `consumed` after it (U6). */
+export interface EquippedItem {
+  inventoryItemId: number;
+  definition: ItemDefinition;
+  status: ItemStatus;
+}
+
 export interface WeekLineup extends StoredLineup {
   lockAt: Date | null;
   locked: boolean;
   flags: LineupFlag[];
+  /** Card tier of each filled slot, from the collection when the lineup was saved (carry-over: the source's). */
+  slotTiers: Partial<Record<SlotName, Tier>>;
+  /** Equipped items per slot, in the order they were equipped; every slot is present. */
+  items: Record<SlotName, EquippedItem[]>;
+  /** Cost of the cards and equipped items against the cap (game config `lineupCap`). */
+  cost: number;
 }
 
 /** A slot whose player or coach team is not in the week's tournament roster. */
@@ -69,14 +89,51 @@ export type SaveLineupResult =
   | { ok: false; reason: "NOT_MEMBER" }
   | { ok: false; reason: "INVALID"; violations: SaveViolation[] };
 
+/** The result of one equipped item for the week. */
+export interface ItemScore {
+  inventoryItemId: number;
+  definitionId: number;
+  tier: ItemTier;
+  hit: boolean;
+  bonus: number;
+}
+
 export interface SlotScore {
   slot: Role | "Coach";
+  /** The equipped items' results, in equip order (empty for an empty slot). */
+  items: ItemScore[];
   /** Player id for role slots, team id for the coach slot; null for an empty slot. */
   cardId: number | null;
   /** null for an empty slot (scores 0, U3). */
   score: CardScore | null;
   points: number;
 }
+
+/** Why an equip or unequip was rejected, besides the lineup rules of `validateLineup`. */
+export interface ItemViolation {
+  code:
+    | "EMPTY_SLOT"
+    | "ITEM_NOT_FOUND"
+    | "ITEM_NOT_AVAILABLE"
+    | "ITEM_EXPIRED"
+    | "ITEM_ROLE_MISMATCH"
+    | "ITEM_NOT_EQUIPPED";
+  slot?: SlotName;
+  message: string;
+}
+
+export type EquipViolation = SaveViolation | ItemViolation;
+
+export type EquipResult =
+  | {
+      ok: true;
+      lineup: WeekLineup;
+      /** Non-blocking violations of a draft (MISSING_ROLE, MISSING_COACH). */
+      violations: Violation[];
+    }
+  | { ok: false; reason: "LOCKED"; lockAt: Date }
+  | { ok: false; reason: "NOT_MEMBER" }
+  | { ok: false; reason: "INVALID"; violations: EquipViolation[] };
 
 export interface LineupScore {
   lineupId: number;
