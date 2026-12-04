@@ -13,7 +13,7 @@ Game rules live in [game-design.md](game-design.md); this document only schedule
 | M0 Foundations | Dec 2026 | Done (ingestion, CI, AGENTS.md, ADRs, NFRs, flows, calibration) |
 | M1 Game core offline | by ~2027-01-10 | **Done 2026-12-04** (`feat/game-core`; see odd/tasks/game-core.md) |
 | M2 Closed alpha (LEC Winter) | 2027-01-15 → 2027-02-08 | **Confirmed**; code complete, verified and **deployed 2026-12-04** at https://fantasy-carry.onrender.com |
-| M3 Cards, packs and items | by 2027-02-27 | Proposed |
+| M3 Cards, packs and items | by 2027-02-27 | **Done and deployed 2026-12-04**, ahead of plan (see odd/tasks/m3-cards-packs.md) |
 | M4 Public beta (LEC + LES Spring) | dates TBD | Proposed |
 | Later | after M4 | Proposed |
 
@@ -73,7 +73,7 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 
 ## M3 — Cards, packs and items (by LEC Winter Playoffs, 2027-02-27)
 
-**Status:** Proposed
+**Status:** Done — values accepted by the maintainer on 2026-12-04 (game-design §10b), built, independently verified and deployed on 2026-12-04 (odd/tasks/m3-cards-packs.md). Alpha users get it from the first Winter week.
 **Goal:** the collection loop exists, so the game is the one described in the design document.
 
 | | |
@@ -112,7 +112,7 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 |---|---|---|
 | **6-week runway to Winter** | M1 + M2 may not fit | Decide on 2027-01-10; fallback moves M2 to Winter Playoffs |
 | **LES 2027 dates unknown** | M4 cannot be dated | Watch Leaguepedia; use 2026 dates only as a guess |
-| **Incomplete 2027 rosters on Leaguepedia** | On 2026-12-04, `LEC/2027 Season/Winter Season` had 41 scheduled series but full rosters (5 players) for only 3 of 10 teams (G2, Karmine Corp, Movistar KOI); players missing from `TournamentPlayers` cannot be picked | Scheduled ingestion refreshes rosters every 3 h; at the 2027-01-10 go/no-go, check that all 10 teams have 5 players and a coach; if not, contribute the missing rosters on Leaguepedia or add a fallback to the teams' current rosters |
+| **Incomplete 2027 rosters on Leaguepedia** | On 2026-12-04, `LEC/2027 Season/Winter Season` had 41 scheduled series but full rosters (5 players) for only 3 of 10 teams (G2, Karmine Corp, Movistar KOI); players missing from `TournamentPlayers` cannot be picked | Scheduled ingestion refreshes rosters every 3 h; at the 2027-01-10 go/no-go, check that all 10 teams have 5 players and a coach; if not, contribute the missing rosters on Leaguepedia or add a fallback to the teams' current rosters. **2026-12-05 check:** still 3/10 complete (G2, KC, MKOI; TH 1 player; GIANTX coaches only; FNC, NAVI, SHFT, SK, VIT none), and the `Players.Team` field is just as incomplete (e.g. Fnatic 2 players, Vitality 0): teams have not announced their 2027 rosters yet, so a current-roster fallback would not help now. LES 2027 has no tournaments on Leaguepedia yet (only the 2026-09 Promotion). |
 | **Leaguepedia latency** | Provisional points stay incomplete for too long | Measure in M2; keep provisional/final design; ask community to complete scoreboards on Leaguepedia |
 | **Solo maintainer capacity** | Scope slips | Keep M2 and M3 minimal; no work outside this plan |
 | **Render / Neon free-tier limits** | Spin-down after 15 min idle; Render free Postgres expires after 30 days | Neon for Postgres; Starter plan (~7 USD/month) for the season; cron for ingestion |
