@@ -121,4 +121,4 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 
 - [x] Confirm the M2 alpha scope and date (Winter, gray tier only, invited friends) — confirmed 2026-12-04, with the 2027-01-10 fallback.
 - [ ] Confirm the M4 target (public beta on Spring splits) and that M3 may slip to Spring if needed.
-- [ ] Decide who hosts and pays the Render Starter plan (~7 USD/month) for the season.
+- [x] Decide who hosts and pays the Render Starter plan (~7 USD/month) for the season — decided 2026-12-05: the maintainer moves the web service to Render's smallest paid compute plan for the alpha (before 2027-01-15). Facts checked on https://render.com/docs/free the same day: Free web services spin down after 15 min idle (~1 min to wake), run on 0.1 CPU / 512 MB, may restart at any time, get 750 instance hours per workspace per month, and Render says not to use them for production.
