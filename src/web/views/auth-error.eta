@@ -1,2 +1,13 @@
+<%
+  /* One template for three outcomes: a missing invite (an empty slot with its status), a cancellation the user
+     chose (a neutral notice) and a failed sign-in (an error notice). */
+  const invite = it.message === it.t('auth.inviteRequired');
+  const cancelled = it.message === it.t('auth.cancelled');
+%>
+<% if (invite) { %>
+    <p class="empty-slot empty-slot-code" aria-hidden="true"><b>403</b><span><%= it.t('auth.inviteTag') %></span></p>
     <p role="alert"><%= it.message %></p>
-    <p><a href="/"><%= it.t('auth.backHome') %></a></p>
+<% } else { %>
+    <p class="notice<% if (!cancelled) { %> notice-error<% } %>" role="alert"><%~ include('icon', { id: cancelled ? 'n-i' : 'n-e' }) %><span><%= it.message %></span></p>
+<% } %>
+    <p><a class="button" href="/"><%= it.t('auth.backHome') %></a></p>

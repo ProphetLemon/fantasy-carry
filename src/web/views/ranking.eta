@@ -1,8 +1,14 @@
 <%~ include('competition-nav') %>
 <% if (it.entries.length === 0) { %>
-    <p class="notice"><span class="notice-icon" aria-hidden="true">i</span> <%= it.t('ranking.empty') %></p>
+<%~ include('notice', { icon: 'n-i', text: it.t('ranking.empty') }) %>
 <% } else { %>
-    <table class="table">
+<% if (it.mine) { %>
+    <div class="score">
+      <p><small><%= it.t('ranking.yourRank') %></small> <b class="score-big"><%= it.mine.rank %></b></p>
+      <p><small><%= it.t('ranking.yourPoints') %></small> <b class="score-side"><%= it.mine.points %></b></p>
+    </div>
+<% } %>
+    <table class="table table-rank">
       <caption><%= it.t('ranking.caption') %></caption>
       <thead>
         <tr><th scope="col"><%= it.t('ranking.rank') %></th><th scope="col"><%= it.t('ranking.player') %></th><th scope="col" class="num"><%= it.t('ranking.points') %></th></tr>
@@ -17,5 +23,5 @@
 <% } %>
       </tbody>
     </table>
-    <p class="muted"><%= it.t('ranking.note') %></p>
+    <p class="muted small"><%= it.t('ranking.note') %></p>
 <% } %>

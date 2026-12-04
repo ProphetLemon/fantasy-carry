@@ -1,2 +1,7 @@
 <%~ include('competition-nav') %>
-    <p class="notice"><span class="notice-icon" aria-hidden="true">i</span> <%= it.t('lineup.noWeek') %></p>
+<%~ include('notice', { icon: 'n-i', text: it.t('lineup.noWeek') }) %>
+    <div class="board" aria-hidden="true">
+      <%~ include('slot-empty', { icon: 'r-top', label: it.t('slot.Top'), text: it.t('lineup.empty') }) %>
+      <%~ include('slot-empty', { icon: 'r-jgl', label: it.t('slot.Jungle'), text: it.t('lineup.empty') }) %>
+    </div>
+    <p><a href="/c/<%= it.slug %>/ranking"><%= it.rankingLabel %></a></p>

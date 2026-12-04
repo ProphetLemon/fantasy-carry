@@ -1,0 +1,1 @@
+<span class="empty-slot"><%~ include('icon', { id: it.icon }) %><b><%= it.label %></b><span><%= it.text %></span></span>

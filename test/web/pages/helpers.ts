@@ -140,18 +140,44 @@ export interface Option {
   text: string;
   disabled: boolean;
   selected: boolean;
+  /** The radio's `id`. */
+  id: string;
+  /** Ids named by the radio's `aria-describedby`. */
+  describedBy: string[];
+  /** Inner HTML of the radio's `<label>` (the card face). */
+  html: string;
 }
 
-/** The `<option>`s of the `<select name=...>` in `html`; null when there is no such select. */
-export function selectOptions(html: string, name: string): Option[] | null {
-  const select = new RegExp(`<select[^>]*\\bname="${name}"[^>]*>([\\s\\S]*?)</select>`).exec(html);
-  if (!select) return null;
-  return [...(select[1] ?? '').matchAll(/<option([^>]*)>([\s\S]*?)<\/option>/g)].map((m) => ({
-    value: /\bvalue="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? '',
-    text: (m[2] ?? '').replace(/\s+/g, ' ').trim(),
-    disabled: /\bdisabled\b/.test(m[1] ?? ''),
-    selected: /\bselected\b/.test(m[1] ?? ''),
-  }));
+const attribute = (attributes: string, name: string): string | null =>
+  new RegExp(`\\b${name}="([^"]*)"`).exec(attributes)?.[1] ?? null;
+
+/**
+ * The cards of the picker for one slot: every `<input type="radio" name=...>` in `html` with the text of its
+ * `<label for>`; null when the slot has no picker.
+ */
+export function pickerOptions(html: string, name: string): Option[] | null {
+  const radios = [...html.matchAll(/<input\b([^>]*)>/g)]
+    .map((m) => m[1] ?? '')
+    .filter((attributes) => attribute(attributes, 'type') === 'radio' && attribute(attributes, 'name') === name);
+  if (radios.length === 0) return null;
+  return radios.map((attributes) => {
+    const id = attribute(attributes, 'id') ?? '';
+    const label = new RegExp(`<label[^>]*\\bfor="${id}"[^>]*>([\\s\\S]*?)</label>`).exec(html)?.[1] ?? '';
+    return {
+      value: attribute(attributes, 'value') ?? '',
+      text: textOf(label),
+      disabled: /\bdisabled\b/.test(attributes),
+      selected: /\bchecked\b/.test(attributes),
+      id,
+      describedBy: (attribute(attributes, 'aria-describedby') ?? '').split(/\s+/).filter(Boolean),
+      html: label,
+    };
+  });
+}
+
+/** Inner HTML of the element with `id` (first match; the element must not nest the same tag). */
+export function elementById(html: string, id: string): string | null {
+  return new RegExp(`<(\\w+)[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)</\\1>`).exec(html)?.[2] ?? null;
 }
 
 /** Visible text of `html` (tags dropped, entities the engine emits decoded, whitespace collapsed). */

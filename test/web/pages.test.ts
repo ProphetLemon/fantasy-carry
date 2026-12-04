@@ -12,7 +12,7 @@ import { createTestDb } from '../helpers/db.ts';
 import type { TestDb } from '../helpers/db.ts';
 import { seedLec, WEEK1_LOCK, WEEK2_LOCK } from '../lineups/seed.ts';
 import type { Seed } from '../lineups/seed.ts';
-import { Browser, selectOptions, signIn, startApp, textOf } from './pages/helpers.ts';
+import { Browser, pickerOptions, signIn, startApp, textOf } from './pages/helpers.ts';
 import type { Clock } from './pages/helpers.ts';
 
 const HOUR = 3_600_000;
@@ -149,7 +149,7 @@ describe('lineup page', () => {
     assert.match(res.body, /<html lang="en">/);
 
     // Week 2: Alpha, Bravo and Charlie play; Delta does not.
-    const top = selectOptions(res.body, 'Top') ?? assert.fail('no Top select');
+    const top = pickerOptions(res.body, 'Top') ?? assert.fail('no Top picker');
     const players = top.filter((o) => o.value !== '');
     assert.deepEqual(
       players.map((o) => o.value),
@@ -160,11 +160,11 @@ describe('lineup page', () => {
     assert.ok(delta?.text.includes(say('lineup.notPlaying')), `text, not only color: ${delta?.text}`);
     assert.equal(players.find((o) => o.value === String(seed.player('Alpha', 'Top')))?.disabled, false);
     for (const role of ['Jungle', 'Mid', 'Bot', 'Support']) {
-      assert.equal(selectOptions(res.body, role)?.filter((o) => o.value !== '').length, 4, role);
+      assert.equal(pickerOptions(res.body, role)?.filter((o) => o.value !== '').length, 4, role);
     }
     assert.ok(!top.some((o) => o.value === String(seed.player('Alpha', 'Jungle'))), 'only players of the slot role');
 
-    const coach = selectOptions(res.body, 'coach') ?? assert.fail('no coach select');
+    const coach = pickerOptions(res.body, 'coach') ?? assert.fail('no coach picker');
     const coachDelta = coach.find((o) => o.value === String(seed.team.Delta));
     assert.equal(coachDelta?.disabled, true);
     assert.ok(coachDelta?.text.includes(say('lineup.notPlaying')));
@@ -172,9 +172,9 @@ describe('lineup page', () => {
 
     // Every control has a label; the lock time is in the user's zone, with the zone named.
     for (const name of ['Top', 'Jungle', 'Mid', 'Bot', 'Support', 'coach']) {
-      const id = new RegExp(`<select[^>]*\\bid="([^"]+)"[^>]*\\bname="${name}"|<select[^>]*\\bname="${name}"[^>]*\\bid="([^"]+)"`).exec(res.body);
-      const selectId = id?.[1] ?? id?.[2] ?? assert.fail(`${name} select has no id`);
-      assert.match(res.body, new RegExp(`<label[^>]*for="${selectId}"`), `${name} has a label`);
+      for (const option of pickerOptions(res.body, name) ?? assert.fail(`no ${name} picker`)) {
+        assert.ok(option.id.length > 0 && option.text.length > 0, `${name} radio "${option.value}" has a label`);
+      }
     }
     const text = textOf(res.body);
     assert.ok(text.includes('Sun 24 Jan, 17:00 CET'), text);
@@ -198,7 +198,7 @@ describe('lineup page', () => {
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.match(/<h1[ >]/g)?.length, 1);
     assert.ok(textOf(res.body).includes(say('lineup.noWeek')));
-    assert.doesNotMatch(res.body, /<select/);
+    assert.doesNotMatch(res.body, /<select|<input[^>]*type="radio"/);
   });
 
   test('a non-member is sent to the competitions list', async () => {
@@ -224,14 +224,14 @@ describe('lineup page', () => {
     const text = textOf(res.body);
     assert.ok(text.includes(say('lineup.saved')), text);
     assert.ok(text.includes(say('lineup.draftNotice')), text);
-    assert.equal(selectOptions(res.body, 'Mid')?.find((o) => o.selected)?.value, String(mid));
+    assert.equal(pickerOptions(res.body, 'Mid')?.find((o) => o.selected)?.value, String(mid));
 
     const stored = await getLineupForWeek(testDb.sql, userId, 'lec', seed.week2, clock.now);
     assert.equal(stored?.slots.Mid, mid);
     assert.equal(stored?.slots.Top, null);
     // The page shows the saved lineup.
     const page = await browser.get('/c/lec/lineup');
-    assert.equal(selectOptions(page.body, 'Mid')?.find((o) => o.selected)?.value, String(mid));
+    assert.equal(pickerOptions(page.body, 'Mid')?.find((o) => o.selected)?.value, String(mid));
   });
 
   test('a complete lineup saves without the draft notice, also without htmx (full page)', async () => {
@@ -273,7 +273,7 @@ describe('lineup page', () => {
     assert.ok(text.includes(say('lineup.error.TOO_MANY_FROM_TEAM', { max: '2' })), text);
     assert.ok(text.includes(say('lineup.error.TEAM_NOT_PLAYING', { slot: say('slot.Support') })), text);
     assert.match(res.body, /role="alert"/);
-    assert.equal(selectOptions(res.body, 'Mid')?.find((o) => o.selected)?.value, String(seed.player('Alpha', 'Mid')));
+    assert.equal(pickerOptions(res.body, 'Mid')?.find((o) => o.selected)?.value, String(seed.player('Alpha', 'Mid')));
     assert.equal(await getLineupForWeek(testDb.sql, userId, 'lec', seed.week2, clock.now), null);
   });
 
@@ -321,7 +321,7 @@ describe('lineup page', () => {
     clock.now = WEEK2_LOCKED;
     const page = await browser.get('/c/lec/lineup');
     assert.equal(page.statusCode, 200);
-    assert.doesNotMatch(page.body, /<select|<button[^>]*type="submit"[^>]*id="save-lineup"|id="save-lineup"/);
+    assert.doesNotMatch(page.body, /<select|<input[^>]*type="radio"|<button[^>]*type="submit"[^>]*id="save-lineup"|id="save-lineup"/);
     assert.ok(textOf(page.body).includes(say('lineup.locked')), textOf(page.body));
     assert.ok(textOf(page.body).includes('Alpha Mid'), 'the stored lineup is listed');
 
@@ -332,7 +332,7 @@ describe('lineup page', () => {
     );
     assert.equal(res.statusCode, 409);
     assert.ok(textOf(res.body).includes(say('lineup.error.LOCKED')), textOf(res.body));
-    assert.doesNotMatch(res.body, /<select/);
+    assert.doesNotMatch(res.body, /<select|<input[^>]*type="radio"/);
     assert.equal((await getLineupForWeek(testDb.sql, userId, 'lec', seed.week2, clock.now))?.slots.Mid, mid);
   });
 
@@ -348,7 +348,7 @@ describe('lineup page', () => {
     const text = textOf(page.body);
     assert.ok(text.includes(say('lineup.copied')), text);
     assert.ok(text.includes(say('lineup.flagTeamNotPlaying', { slot: say('slot.Support') })), text);
-    const support = selectOptions(page.body, 'Support') ?? assert.fail('no Support select');
+    const support = pickerOptions(page.body, 'Support') ?? assert.fail('no Support picker');
     const kept = support.find((o) => o.selected);
     assert.equal(kept?.value, String(seed.player('Delta', 'Support')), 'the card is not changed');
     assert.equal(kept?.disabled, false, 'a disabled selected option would not be submitted and would silently drop the card');
