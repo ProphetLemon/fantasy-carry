@@ -12,7 +12,7 @@
       </thead>
       <tbody>
 <% for (const row of it.rows) { %>
-        <tr><th scope="row"><%= row.label %></th><td><%= row.empty ? it.t('results.emptySlot') : row.card %></td><td class="num"><%= row.points %></td></tr>
+        <tr><th scope="row"><%= row.label %></th><td><span class="card-line"><%~ include('card-art', { art: row.art, glyph: row.glyph }) %><span><%= row.empty ? it.t('results.emptySlot') : row.card %></span></span></td><td class="num"><%= row.points %></td></tr>
 <% } %>
       </tbody>
       <tfoot>

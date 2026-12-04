@@ -79,6 +79,7 @@ export const es: Record<MessageKey, string> = {
   'lineup.headingNoWeek': 'Alineación de {name}',
   'lineup.choose': 'Elegir…',
   'lineup.empty': 'Vacío',
+  'art.alt': 'Campeón insignia: {champion}',
   'lineup.notPlaying': 'el equipo no juega esta semana',
   'lineup.save': 'Guardar alineación',
   'lineup.saved': 'Alineación guardada.',

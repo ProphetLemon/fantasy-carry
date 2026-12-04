@@ -75,6 +75,7 @@ export const en = {
   'lineup.headingNoWeek': '{name} lineup',
   'lineup.choose': 'Choose…',
   'lineup.empty': 'Empty',
+  'art.alt': 'Signature champion: {champion}',
   'lineup.notPlaying': 'team does not play this week',
   'lineup.save': 'Save lineup',
   'lineup.saved': 'Lineup saved.',

@@ -19,7 +19,7 @@
       <h2><%= it.t('lineup.yourLineup') %></h2>
       <dl class="summary">
 <% for (const slot of it.slots) { %>
-        <div><dt><%= slot.label %></dt><dd><%= slot.summary %></dd></div>
+        <div><dt><%= slot.label %></dt><dd class="card-line"><%~ include('card-art', { art: slot.art, glyph: slot.glyph }) %><span><%= slot.summary %></span></dd></div>
 <% } %>
       </dl>
 <% } else { %>
@@ -30,12 +30,15 @@
 <% for (const slot of it.slots) { %>
         <div class="slot">
           <label for="<%= slot.id %>"><%= slot.label %></label>
+          <div class="card-line">
+          <%~ include('card-art', { art: slot.art, glyph: slot.glyph }) %>
           <select id="<%= slot.id %>" name="<%= slot.name %>"<% if (slot.invalid) { %> aria-invalid="true" aria-describedby="lineup-errors"<% } %>>
             <option value=""><%= it.t('lineup.choose') %></option>
 <% for (const option of slot.options) { %>
             <option value="<%= option.value %>"<% if (option.selected) { %> selected<% } %><% if (option.disabled) { %> disabled<% } %>><%= option.text %></option>
 <% } %>
           </select>
+          </div>
         </div>
 <% } %>
         <button class="button button-primary" type="submit" id="save-lineup"><%= it.t('lineup.save') %></button>

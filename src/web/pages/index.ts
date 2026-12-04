@@ -44,6 +44,8 @@ import {
   safeUrl,
   TIMEZONE_COOKIE,
 } from './format.ts';
+import { DEFAULT_CHAMPIONS_DIR, loadCardArt, loadChampionManifest } from './art.ts';
+import type { CardArt } from './art.ts';
 import { violationMessage } from './messages.ts';
 import { latestSeason, listCompetitions, loadNames, loadRoster, tournamentSeason } from './queries.ts';
 import type { RosterEntry } from './queries.ts';
@@ -56,6 +58,8 @@ export interface PagesOptions {
   now?: () => Date;
   /** Source-code link for the footer; defaults to `SOURCE_URL`, then the project repository. */
   sourceUrl?: string;
+  /** Directory with the Data Dragon icons and `manifest.json` (card art); defaults to `public/champions`. */
+  championsDir?: string;
 }
 
 const GET_ONLY_NO_STORE = 'no-store';
@@ -78,6 +82,10 @@ interface SlotView {
   invalid: boolean;
   /** Text of the selected card for the read-only view. */
   summary: string;
+  /** Signature champion of the selected player; null shows the role glyph (and nothing for the coach). */
+  art: CardArt | null;
+  /** Role glyph shown without art; empty for the coach slot. */
+  glyph: string;
   options: { value: string; text: string; selected: boolean; disabled: boolean }[];
 }
 
@@ -94,6 +102,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   const now = options.now ?? (() => new Date());
   const sourceLink = safeUrl(options.sourceUrl ?? process.env.SOURCE_URL) ?? DEFAULT_SOURCE_URL;
   const eta = createEta();
+  // Loaded once at startup: a missing or invalid manifest simply means no card art.
+  const manifest = loadChampionManifest(options.championsDir ?? DEFAULT_CHAMPIONS_DIR);
 
   // --- Whole-app concerns -----------------------------------------------------------------
 
@@ -220,7 +230,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     draft?: boolean;
   }
 
-  function lineupData(screen: LineupScreen) {
+  function lineupData(screen: LineupScreen, art: Map<number, CardArt>) {
     const { request, week, roster, lineup, submitted, slug } = screen;
     const { t, lang } = request;
     const clock = now();
@@ -253,6 +263,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         selected,
         invalid: invalidSlots.has(role),
         summary: options.find((o) => o.selected)?.text ?? t('lineup.empty'),
+        art: art.get(Number(selected)) ?? null,
+        glyph: role.charAt(0),
         options,
       };
     });
@@ -268,6 +280,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       selected: coachSelected,
       invalid: invalidSlots.has('Coach'),
       summary: coachOptions.find((o) => o.selected)?.text ?? t('lineup.empty'),
+      art: null,
+      glyph: '',
       options: coachOptions,
     });
 
@@ -304,7 +318,12 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
 
   async function sendLineup(screen: LineupScreen, status: number) {
     const { request, reply } = screen;
-    const data = lineupData(screen);
+    const art = await loadCardArt(db, manifest, request.t, {
+      competitionSlug: screen.slug,
+      season: await tournamentSeason(db, screen.week.tournamentId),
+      playerIds: screen.roster.filter((entry) => entry.role !== 'Coach').map((entry) => entry.playerId),
+    });
+    const data = lineupData(screen, art);
     reply.code(status).header('cache-control', GET_ONLY_NO_STORE).header('vary', 'HX-Request');
     if (request.headers['hx-request'] === 'true') {
       return reply.type('text/html; charset=utf-8').send(eta.render('lineup-fragment', data));
@@ -432,7 +451,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       const { t, lang } = request;
       const clock = now();
       const lineup = await getLineupForWeek(db, user.id, competition.slug, week, clock);
-      let rows: { label: string; card: string; empty: boolean; points: string }[] = [];
+      let rows: { label: string; card: string; empty: boolean; points: string; art: CardArt | null; glyph: string }[] = [];
       let total = '';
       let incomplete = false;
       if (lineup) {
@@ -443,6 +462,11 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           score.slots.flatMap((s) => (s.slot !== 'Coach' && s.cardId !== null ? [s.cardId] : [])),
           score.slots.flatMap((s) => (s.slot === 'Coach' && s.cardId !== null ? [s.cardId] : [])),
         );
+        const art = await loadCardArt(db, manifest, t, {
+          competitionSlug: competition.slug,
+          season,
+          playerIds: score.slots.flatMap((s) => (s.slot !== 'Coach' && s.cardId !== null ? [s.cardId] : [])),
+        });
         rows = score.slots.map((s) => {
           const player = s.slot !== 'Coach' && s.cardId !== null ? names.players.get(s.cardId) : undefined;
           const card =
@@ -453,7 +477,15 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
                 : player
                   ? `${player.name}${player.teamName ? ` (${player.teamName})` : ''}`
                   : '';
-          return { label: t(`slot.${s.slot}`), card, empty: s.cardId === null, points: formatPoints(s.points, lang) };
+          const isPlayer = s.slot !== 'Coach';
+          return {
+            label: t(`slot.${s.slot}`),
+            card,
+            empty: s.cardId === null,
+            points: formatPoints(s.points, lang),
+            art: isPlayer && s.cardId !== null ? (art.get(s.cardId) ?? null) : null,
+            glyph: isPlayer ? s.slot.charAt(0) : '',
+          };
         });
         total = formatPoints(score.total, lang);
         incomplete = score.provisional;

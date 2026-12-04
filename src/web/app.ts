@@ -131,7 +131,14 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     referrerPolicy: { policy: 'same-origin' },
   });
   app.register(fastifyFormbody);
-  app.register(fastifyStatic, { root: PUBLIC_DIR, maxAge: '1h' });
+  app.register(fastifyStatic, {
+    root: PUBLIC_DIR,
+    maxAge: '1h',
+    // Champion icons (ADR 0010): page URLs carry `?v=<Data Dragon version>`, so a year-long immutable cache is safe.
+    setHeaders(res, path) {
+      if (path.includes('/public/champions/')) res.header('cache-control', 'public, max-age=31536000, immutable');
+    },
+  });
   app.register(fastifyView, {
     engine: { eta: createEta() },
     root: VIEWS_DIR,
