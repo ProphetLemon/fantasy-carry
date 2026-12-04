@@ -43,7 +43,7 @@ The web app reads these environment variables (locally from `.env`; never commit
 | `PUBLIC_BASE_URL` | with a provider | Origin users see, for example `https://fantasy.example`; builds the OAuth redirect URIs and makes cookies `Secure` when it is https. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | no | Enables "Sign in with Discord" (scope `identify`). Redirect URI: `<PUBLIC_BASE_URL>/auth/discord/callback`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enables "Sign in with Google" (scopes `openid profile`). Redirect URI: `<PUBLIC_BASE_URL>/auth/google/callback`. |
-| `PORT`, `HOST`, `SOURCE_URL` | no | Listen address and the source-code link in the footer. |
+| `PORT`, `HOST` | no | Listen address (defaults `3000` and `0.0.0.0`). |
 | `SOURCE_URL` | no | Source-code link in the footer (AGPL). Default: `https://github.com/ProphetLemon/fantasy-carry`. |
 | `TRUST_PROXY` | behind a proxy | Number of reverse-proxy hops whose `X-Forwarded-For` is trusted (`1` on Render), so per-IP rate limits see the client address. Unset: direct connections. |
 
