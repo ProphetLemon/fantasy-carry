@@ -46,7 +46,7 @@
 - ✅ Tiers grant **item slots and cost only**, with no point multiplier. Base points are the same for every user: the player's real stats. This prevents veterans from compounding advantages and matches the reference game (§12).
 - ✅ **Coach / team cards work like player cards:** same tiers, same item slots per tier, same cost rules. Coach items use team goals built on per-game totals (e.g., "+5 if the team takes ≥ 3 dragons"); first-objective goals are not possible (§8).
 - ✅ **Lineup cost cap.** Every card has a cost that grows with its tier, equipped items add their own cost, and the lineup's total cost cannot exceed a cap. This is the main counterweight to collection size: nobody can field five max-tier cards fully loaded with items.
-- 🟡 MVP uses a **fixed cost per tier** (and per item tier). Values to be tuned during playtesting.
+- 🟡 MVP uses a **fixed cost per tier** (and per item tier). Calibrated proposal ([docs/calibration/economy.md](calibration/economy.md)): cards gray 2 / green 3 / blue 5 / purple 8 / gold 12, items 1 / 2 / 3 / 4, lineup cap 48. The cap is sensitive; tune it in playtesting.
 - ❓ Later: dynamic cost for non-gray cards based on how often the community picks them each week.
 - 🟡 A card's role is the player's **official roster role at the start of the week**. If they play another position, their points still count.
 - 🟡 Tier-up requires duplicate cards (e.g., 3 copies of the same player raise one tier).
@@ -91,8 +91,9 @@
 
 ## 7. Scoring
 
-- 🟡 Per-role stat weights, calibrated with historical data so each role's average is comparable (supports weigh assists and vision more; ADCs weigh CS and damage more).
-- 🟡 Coach / team card scoring, starting from the reference values (§12): win +5, loss −5, tower +1, dragon or herald +2, inhibitor +2, baron +3.
+- 🟡 Per-role stat weights, calibrated with historical data so each role's average is comparable. Calibrated proposal ([docs/calibration/scoring-2026.md](calibration/scoring-2026.md)): kill +5, assist +2, death −3 for every role, plus Top +1 per 2,000 damage to champions, Jungle +1 per 20 vision score, Mid +1 per 100 CS, Support assists +3 instead of +2 (Bot unchanged). Role means stay within 3% of each other on 2026 data (29% with the reference values).
+- 🟡 Coach / team card scoring, starting from the reference values (§12): win +5, loss −5, tower +1, dragon or herald +2, inhibitor +2, baron +3. Calibrated proposal: multiply the weekly sum by 0.4 (LEC) / 0.6 (LES), because unscaled the coach slot is worth about 2.5× / 1.7× a player slot.
+- 🟡 Item bonuses by tier (calibrated proposal): green +3, blue +5, purple +9, gold +25, with goal thresholds per competition and role chosen so they are hit about 60% / 40% / 25% / 10% of weeks ([docs/calibration/scoring-2026.md](calibration/scoring-2026.md) §4).
 - ✅ **Players: average per game played** over the week. A Bo3 lasts 2 or 3 games and teams play 1 or 2 series per week, so a sum would reward schedule luck instead of good picks. A player who doesn't play scores 0.
 - ✅ **Coach / team card: sum** of the week's results. Playing and winning two series must be worth more than one.
 - ✅ Item goals are evaluated on the weekly average, consistent with points.
