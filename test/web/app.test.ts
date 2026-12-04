@@ -171,6 +171,15 @@ describe('web skeleton', () => {
     assert.match(String(css.headers['content-type']), /^text\/css/);
   });
 
+  test('serves the Riot Developer Portal domain verification file with nothing but the code', async () => {
+    // Riot's product registration: "The file must be publicly accessible from https://fantasy-carry.onrender.com/riot.txt"
+    // and "Make sure there is nothing else in the file but the above code."
+    const res = await app.inject({ method: 'GET', url: '/riot.txt' });
+    assert.equal(res.statusCode, 200);
+    assert.match(String(res.headers['content-type']), /^text\/plain/);
+    assert.equal(res.body, '485426d0-a9ed-4678-8b7f-656cbfb535bf');
+  });
+
   test('unknown paths return 404 and static serving does not leak files outside public/', async () => {
     const missing = await app.inject({ method: 'GET', url: '/nope' });
     assert.equal(missing.statusCode, 404);
