@@ -1,0 +1,19 @@
+    <p class="pitch"><%= it.t('about.description') %></p>
+    <p><%= it.t('about.rules') %></p>
+    <section aria-labelledby="about-data">
+      <h2 id="about-data"><%= it.t('about.dataHeading') %></h2>
+      <p><%= it.t('footer.dataBefore') %><a href="https://lol.fandom.com" rel="noopener">Leaguepedia</a><%= it.t('footer.dataAfter') %><a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA</a><%= it.t('footer.dataEnd') %></p>
+      <p><%= it.t('about.sameLicense') %></p>
+    </section>
+    <section aria-labelledby="about-source">
+      <h2 id="about-source"><%= it.t('about.sourceHeading') %></h2>
+      <p><%= it.t('about.sourceText') %></p>
+<% if (it.sourceLink) { %>
+      <p><a href="<%= it.sourceLink %>" rel="noopener"><%= it.sourceLink %></a></p>
+<% } %>
+    </section>
+    <section aria-labelledby="about-legal">
+      <h2 id="about-legal"><%= it.t('about.legalHeading') %></h2>
+      <p><%= it.t('footer.noAffiliation') %></p>
+      <p class="legal" lang="en"><%= it.riotNotice %></p>
+    </section>

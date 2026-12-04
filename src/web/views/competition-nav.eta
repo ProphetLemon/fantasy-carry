@@ -1,0 +1,9 @@
+<nav class="subnav" aria-label="<%= it.t('nav.competition') %>">
+  <ul>
+    <li><a href="/c/<%= it.nav.slug %>/lineup"<% if (it.nav.current === 'lineup') { %> aria-current="page"<% } %>><%= it.t('nav.lineup') %></a></li>
+<% if (it.nav.resultsHref) { %>
+    <li><a href="<%= it.nav.resultsHref %>"<% if (it.nav.current === 'results') { %> aria-current="page"<% } %>><%= it.t('nav.results') %></a></li>
+<% } %>
+    <li><a href="/c/<%= it.nav.slug %>/ranking"<% if (it.nav.current === 'ranking') { %> aria-current="page"<% } %>><%= it.t('nav.ranking') %></a></li>
+  </ul>
+</nav>

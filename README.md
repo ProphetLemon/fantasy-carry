@@ -44,6 +44,7 @@ The web app reads these environment variables (locally from `.env`; never commit
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | no | Enables "Sign in with Discord" (scope `identify`). Redirect URI: `<PUBLIC_BASE_URL>/auth/discord/callback`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enables "Sign in with Google" (scopes `openid profile`). Redirect URI: `<PUBLIC_BASE_URL>/auth/google/callback`. |
 | `PORT`, `HOST`, `SOURCE_URL` | no | Listen address and the source-code link in the footer. |
+| `SOURCE_URL` | no | Source-code link in the footer (AGPL). Default: `https://github.com/ProphetLemon/fantasy-carry`. |
 | `TRUST_PROXY` | behind a proxy | Number of reverse-proxy hops whose `X-Forwarded-For` is trusted (`1` on Render), so per-IP rate limits see the client address. Unset: direct connections. |
 
 A provider without both credentials is disabled and shown as unavailable; the app starts without any provider.

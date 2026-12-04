@@ -1,0 +1,83 @@
+/** Presentation helpers for the alpha pages: time zones, remaining time, points and the final-points rule. */
+import type { Language } from '../i18n/index.ts';
+
+/** First-party preference cookies (NFR-PRIV-5): the chosen language and the browser's time zone. */
+export const LANGUAGE_COOKIE = 'fc_lang';
+export const TIMEZONE_COOKIE = 'fc_tz';
+export const PREFERENCE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
+
+/**
+ * Points of a week are shown as final once its last match is more than this long ago.
+ * Proposal — game-design §7 says final on a fixed day; not yet decided.
+ */
+export const FINAL_AFTER_MS = 48 * 60 * 60 * 1000;
+
+/** True when the week's last match is more than {@link FINAL_AFTER_MS} old at `now`. */
+export function isFinal(lastMatchAt: Date | null, now: Date): boolean {
+  return lastMatchAt !== null && now.getTime() - lastMatchAt.getTime() > FINAL_AFTER_MS;
+}
+
+export const DEFAULT_TIME_ZONE = 'UTC';
+
+/** The time zone named by a cookie value, or UTC when it is missing or not a zone this runtime knows. */
+export function resolveTimeZone(value: string | undefined): string {
+  if (!value || value.length > 64 || !/^[A-Za-z0-9_+\-/]+$/.test(value)) return DEFAULT_TIME_ZONE;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return value;
+  } catch {
+    return DEFAULT_TIME_ZONE;
+  }
+}
+
+/** `en-GB` and `es-ES` name zones by abbreviation ("CET"); `en-US` would say "GMT+1". */
+const LOCALES: Record<Language, string> = { en: 'en-GB', es: 'es-ES' };
+
+/** "Sun 24 Jan, 17:00 CET": weekday, day, month, 24-hour time and the zone, in the user's zone (NFR-I18N-3). */
+export function formatInstant(date: Date, language: Language, timeZone: string): string {
+  return new Intl.DateTimeFormat(LOCALES[language], {
+    timeZone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZoneName: 'short',
+  }).format(date);
+}
+
+/** "1d 18h", "3h 20m" or "12m"; the units are the same in every language. */
+export function formatRemaining(ms: number): string {
+  const minutes = Math.max(0, Math.floor(ms / 60_000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const rest = minutes % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${rest}m`;
+  return `${rest}m`;
+}
+
+/** Points with one decimal in the page language ("12.5" / "12,5"). */
+export function formatPoints(points: number, language: Language): string {
+  return new Intl.NumberFormat(LOCALES[language], { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(points);
+}
+
+/** `{name}`-style placeholders in catalog messages. */
+export function fill(text: string, values: Record<string, string>): string {
+  return text.replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match);
+}
+
+/** A source-code link is only ever rendered for an http(s) URL. */
+export function safeUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Repository of the project (AGPL: users of the network service are offered its source, NFR-LEGAL-5). */
+export const DEFAULT_SOURCE_URL = 'https://github.com/ProphetLemon/fantasy-carry';

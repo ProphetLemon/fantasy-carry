@@ -1,0 +1,2 @@
+<%~ include('competition-nav') %>
+    <p class="notice"><span class="notice-icon" aria-hidden="true">i</span> <%= it.t('lineup.noWeek') %></p>

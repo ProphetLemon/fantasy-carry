@@ -4,14 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= it.title %></title>
-  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
   <link rel="stylesheet" href="/css/app.css">
   <script src="/vendor/htmx.min.js" defer></script>
+  <script src="/js/app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main"><%= it.t('layout.skipToContent') %></a>
   <header class="site-header">
     <a class="brand" href="/?lang=<%= it.lang %>" aria-label="<%= it.t('layout.homeLink') %>"><%= it.t('site.name') %></a>
+    <nav class="site-nav" aria-label="<%= it.t('nav.main') %>">
+      <a href="/competitions"><%= it.t('nav.competitions') %></a>
+    </nav>
   </header>
   <main id="main" tabindex="-1">
     <h1><%= it.heading %></h1>
@@ -28,9 +32,12 @@
     <p><%= it.t('footer.dataBefore') %><a href="https://lol.fandom.com" rel="noopener">Leaguepedia</a><%= it.t('footer.dataAfter') %><a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA</a><%= it.t('footer.dataEnd') %></p>
     <p><%= it.t('footer.noAffiliation') %></p>
     <p class="legal" lang="en"><%= it.riotNotice %></p>
-<% if (it.sourceUrl) { %>
-    <p><a href="<%= it.sourceUrl %>" rel="noopener"><%= it.t('footer.source') %></a></p>
+    <ul class="footer-links">
+      <li><a href="/about"><%= it.t('footer.about') %></a></li>
+<% if (it.sourceUrl || it.sourceLink) { %>
+      <li><a href="<%= it.sourceUrl || it.sourceLink %>" rel="noopener"><%= it.t('footer.source') %></a></li>
 <% } %>
+    </ul>
   </footer>
 </body>
 </html>

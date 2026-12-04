@@ -15,6 +15,7 @@ import {
 import type { Language, Translate } from './i18n/index.ts';
 import { createEta, VIEWS_DIR } from './view.ts';
 import { authPlugin, RATE_LIMITS, rateLimitKey, SAFE_METHODS } from './auth/index.ts';
+import { pagesPlugin, type PagesOptions } from './pages/index.ts';
 import type { AuthOptions, RateLimits } from './auth/index.ts';
 import { PROVIDERS } from '../accounts/index.ts';
 
@@ -45,6 +46,8 @@ export interface BuildAppOptions {
   trustProxy?: FastifyServerOptions['trustProxy'];
   /** Overrides of the proposed rate limits (NFR-SEC-4), for example in tests. */
   rateLimits?: Partial<RateLimits>;
+  /** Alpha pages options (S5); the pages are registered only when `auth.db` is set. */
+  pages?: Partial<Omit<PagesOptions, 'db'>>;
 }
 
 /**
@@ -159,6 +162,11 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.get('/health', async () => ({ status: 'ok' }));
 
   app.register(authPlugin, { ...options.auth, rateLimits: options.auth.rateLimits ?? rateLimits });
+
+  // Alpha pages (S5) need the database; pagesPlugin also owns the app-wide 404 handler.
+  if (options.auth.db) {
+    app.register(pagesPlugin, { sourceUrl: options.sourceUrl, ...options.pages, db: options.auth.db });
+  }
 
   app.get('/', async (request, reply) => {
     const user = await request.getUser();

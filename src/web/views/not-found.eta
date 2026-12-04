@@ -1,0 +1,2 @@
+    <p><%= it.t('notFound.text') %></p>
+    <p><a class="button" href="/"><%= it.t('notFound.back') %></a></p>

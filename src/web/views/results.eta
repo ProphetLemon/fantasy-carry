@@ -1,0 +1,30 @@
+<%~ include('competition-nav') %>
+    <p class="status-badge <%= it.final ? 'status-final' : 'status-provisional' %>"><span aria-hidden="true"><%= it.final ? '●' : '◔' %></span> <%= it.final ? it.t('results.final') : it.t('results.provisional') %></p>
+    <p class="muted"><%= it.t('results.rule') %></p>
+<% if (it.incomplete) { %>
+    <p class="notice"><span class="notice-icon" aria-hidden="true">i</span> <%= it.t('results.incomplete') %></p>
+<% } %>
+<% if (it.hasLineup) { %>
+    <table class="table">
+      <caption><%= it.t('results.caption') %></caption>
+      <thead>
+        <tr><th scope="col"><%= it.t('results.slot') %></th><th scope="col"><%= it.t('results.card') %></th><th scope="col" class="num"><%= it.t('results.points') %></th></tr>
+      </thead>
+      <tbody>
+<% for (const row of it.rows) { %>
+        <tr><th scope="row"><%= row.label %></th><td><%= row.empty ? it.t('results.emptySlot') : row.card %></td><td class="num"><%= row.points %></td></tr>
+<% } %>
+      </tbody>
+      <tfoot>
+        <tr><th scope="row" colspan="2"><%= it.t('results.total') %></th><td class="num"><%= it.total %></td></tr>
+      </tfoot>
+    </table>
+<% } else { %>
+    <p class="notice"><span class="notice-icon" aria-hidden="true">i</span> <%= it.t('results.noLineup') %></p>
+<% } %>
+    <h2><%= it.t('results.weeks') %></h2>
+    <ul class="week-list">
+<% for (const week of it.weeks) { %>
+      <li><a href="<%= week.href %>"<% if (week.current) { %> aria-current="page"<% } %>><%= week.label %></a></li>
+<% } %>
+    </ul>
