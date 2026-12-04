@@ -1,0 +1,221 @@
+/* Fantasy Carry base styles: mobile-first (works at 320-360 px), system fonts only. */
+
+:root {
+  --ink: #121820;
+  --paper: #eef1f5;
+  --surface: #ffffff;
+  --accent: #0a6e6e;
+  --accent-ink: #ffffff;
+  --discord: #4752c4;
+  --muted: #3d4756;
+  --footer-ink: #dfe5ee;
+  --focus: #b4560a;
+  --space: 1rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+/* Skip link: off-screen until focused. */
+.skip-link {
+  position: absolute;
+  left: var(--space);
+  top: -4rem;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: var(--space);
+}
+
+.site-header {
+  padding: 0.75rem var(--space);
+  background: var(--ink);
+  border-bottom: 6px solid var(--accent);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 2rem var(--space) 3rem;
+}
+
+main:focus {
+  outline: none;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.9rem, 8vw, 3rem);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.pitch {
+  max-width: 38rem;
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+
+.actions {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.button-discord {
+  border-color: var(--discord);
+  background: var(--discord);
+  color: #ffffff;
+}
+
+.button-discord:hover {
+  background: #343d9c;
+  border-color: #343d9c;
+}
+
+.site-footer {
+  padding: 1.5rem var(--space) 2rem;
+  background: var(--ink);
+  color: var(--footer-ink);
+  font-size: 0.9375rem;
+}
+
+.site-footer > * {
+  max-width: 42rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.site-footer p {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+.site-footer a {
+  color: #ffffff;
+}
+
+.site-footer .legal {
+  font-size: 0.875rem;
+}
+
+.lang-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0;
+  margin-bottom: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.lang-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.lang-switch a[aria-current="true"] {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (min-width: 40rem) {
+  main {
+    padding-top: 3.5rem;
+  }
+
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

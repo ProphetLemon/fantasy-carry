@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="<%= it.lang %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= it.title %></title>
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/vendor/htmx.min.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main"><%= it.t('layout.skipToContent') %></a>
+  <header class="site-header">
+    <a class="brand" href="/?lang=<%= it.lang %>" aria-label="<%= it.t('layout.homeLink') %>"><%= it.t('site.name') %></a>
+  </header>
+  <main id="main" tabindex="-1">
+    <h1><%= it.heading %></h1>
+<%~ it.body %>
+  </main>
+  <footer class="site-footer">
+    <nav aria-label="<%= it.t('footer.language') %>">
+      <ul class="lang-switch">
+<% for (const option of it.languages) { %>
+        <li><a href="<%= it.path %>?lang=<%= option.code %>" lang="<%= option.code %>" hreflang="<%= option.code %>"<% if (option.current) { %> aria-current="true"<% } %>><%= option.name %></a></li>
+<% } %>
+      </ul>
+    </nav>
+    <p><%= it.t('footer.dataBefore') %><a href="https://lol.fandom.com" rel="noopener">Leaguepedia</a><%= it.t('footer.dataAfter') %><a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA</a><%= it.t('footer.dataEnd') %></p>
+    <p><%= it.t('footer.noAffiliation') %></p>
+    <p class="legal" lang="en"><%= it.riotNotice %></p>
+<% if (it.sourceUrl) { %>
+    <p><a href="<%= it.sourceUrl %>" rel="noopener"><%= it.t('footer.source') %></a></p>
+<% } %>
+  </footer>
+</body>
+</html>

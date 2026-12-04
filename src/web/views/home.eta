@@ -1,0 +1,8 @@
+    <p class="pitch"><%= it.t('home.pitch') %></p>
+    <section aria-labelledby="sign-in-heading">
+      <h2 id="sign-in-heading"><%= it.t('home.signInHeading') %></h2>
+      <ul class="actions">
+        <li><a class="button button-discord" href="/auth/discord"><%= it.t('home.signInDiscord') %></a></li>
+        <li><a class="button button-google" href="/auth/google"><%= it.t('home.signInGoogle') %></a></li>
+      </ul>
+    </section>
