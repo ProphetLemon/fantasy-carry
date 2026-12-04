@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "db:up": "docker compose up -d --wait db",
     "db:migrate": "node --env-file-if-exists=.env src/db/migrate.ts",
-    "ingest": "node --env-file-if-exists=.env src/ingest/cli.ts"
+    "ingest": "node --env-file-if-exists=.env src/ingest/cli.ts",
+    "calibrate:economy": "node src/calibration/economy/report.ts"
   },
   "dependencies": {
     "postgres": "^4.2.0"
