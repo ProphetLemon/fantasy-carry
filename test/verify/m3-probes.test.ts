@@ -236,7 +236,18 @@ test("S5/U6: refund exactly once under concurrent settlement when the player pla
   withDb(async (t, seed) => {
     const user = await newMember(t.sql);
     const d = await defs(t.sql);
-    const charlieTop = seed.player("Charlie", "Top"); // Charlie plays week 1 but has no games ingested -> 0 games
+    const charlieTop = seed.player("Charlie", "Top");
+    // Charlie's week-1 match (w1b) is ingested with a game where Charlie fields only its Mid -> Charlie Top: 0 games.
+    const [w1b] = await t.sql<{ id: number }[]>`select id from matches where leaguepedia_match_id = 'w1b'`;
+    const w1bGame = await upsertGame(t.sql, {
+      leaguepediaGameId: "w1b-g1", matchId: w1b!.id, gameNumber: 1, playedAt: WEEK1_LOCK, winnerSide: 1, durationSeconds: 1800, patch: "27.1",
+      teams: [
+        { side: 1, teamId: seed.team.Charlie, kills: 1, towers: 1, dragons: 1, barons: 0, riftHeralds: 0, inhibitors: 0, voidGrubs: 0 },
+        { side: 2, teamId: seed.team.Delta, kills: 1, towers: 1, dragons: 1, barons: 0, riftHeralds: 0, inhibitors: 0, voidGrubs: 0 },
+      ],
+    });
+    await replaceGamePlayerStats(t.sql, w1bGame, [{ playerId: seed.player("Charlie", "Mid"), teamId: seed.team.Charlie, role: "Mid", champion: "Champion", won: true,
+      kills: 1, deaths: 1, assists: 1, cs: 200, gold: 9000, visionScore: 20, damageToChampions: 10000 }]);
     await addCardCopies(t.sql, { userId: user.id, competitionSlug: LEC }, [{ card: { kind: "player", playerId: charlieTop }, tier: "green" }]);
     assert.ok((await saveLineup(t.sql, user.id, LEC, seed.week1, { slots: { Top: charlieTop } }, BEFORE_W1)).ok);
     const item = await give(t.sql, user.id, d({ role: "Top", stat: "kills", tier: "green" }).id);
@@ -322,25 +333,27 @@ test("item1/item4: a discard racing an equip never discards the equipped item (U
       // Force the interleaving: the equip commits after the discard has chosen its victims.
       let release!: () => void;
       const gate = new Promise<void>((r) => (release = r));
-      let held!: () => void;
-      const isHeld = new Promise<void>((r) => (held = r));
+      let held!: (pid: number) => void;
+      const isHeld = new Promise<number>((r) => (held = r));
       const hold = holder!.begin(async (tx) => {
         await tx`select 1 from lineup_slots where lineup_id = ${saved.lineup.id} for update`;
-        held();
+        const [{ pid }] = await tx<{ pid: number }[]>`select pg_backend_pid() as pid`;
+        held(pid);
         await gate;
       });
-      await isHeld;
-      const waiting = async (n: number) => {
+      const holderPid = await isHeld;
+      // Only waits on this probe's own backends count (other test files share the database).
+      const blockedBy = async (pid: number): Promise<number> => {
         for (;;) {
-          const [{ w }] = await t.sql<{ w: number }[]>`
-            select count(*)::int as w from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
-          if (w >= n) return;
+          const [row] = await t.sql<{ pid: number }[]>`
+            select pid from pg_stat_activity where ${pid}::int = any(pg_blocking_pids(pid)) limit 1`;
+          if (row) return row.pid;
         }
       };
       const equip = equipItem(c1!, user.id, LEC, seed.week1, "Top", target, BEFORE_W1);
-      await waiting(1);
+      const equipPid = await blockedBy(holderPid);
       const grant = addInventoryItems(c2!, { userId: user.id, competitionSlug: LEC, now: BEFORE_W1 }, [{ definitionId: gold, source: "daily", expiresAt: FAR }]);
-      await waiting(2);
+      await blockedBy(equipPid);
       release();
       await hold;
       const [e, g] = await Promise.all([equip, grant]);

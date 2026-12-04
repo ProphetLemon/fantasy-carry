@@ -266,7 +266,8 @@ export async function openPack(
 /**
  * End-of-week packs (U9) once the week is final (48 h after its last match): one 'weekly' pack for every member with
  * a lineup that week (carried-over lineups included, materialized first) and one 'extra' pack for each whose weekly
- * score is above the average of those members. A week is granted once: re-runs and concurrent runs return
+ * score is above the average of those members (compared exactly in hundredths of a point; a score equal to the
+ * average gets no extra pack). A week is granted once: re-runs and concurrent runs return
  * ALREADY_GRANTED. Throws LineupWeekNotFoundError for a week outside the competition's calendar.
  */
 export async function grantWeeklyPacks(
@@ -295,10 +296,16 @@ export async function grantWeeklyPacks(
     select id, user_id as "userId" from lineups
     where competition_id = ${competitionId} and tournament_id = ${ref.tournamentId} and week_label = ${ref.weekLabel}
     order by user_id`;
-  const scores: { userId: number; total: number }[] = [];
-  for (const lineup of lineups) scores.push({ userId: lineup.userId, total: (await scoreLineupForWeek(db, lineup.id)).total });
-  const average = scores.length === 0 ? null : scores.reduce((sum, s) => sum + s.total, 0) / scores.length;
-  const aboveAverage = scores.filter((s) => average !== null && s.total > average);
+  // Points are unrounded floats (per-game averages), so a float mean can land a hair below an identical score.
+  // U9 compares exactly: totals are rounded to hundredths of a point (the displayed precision) as integers, and
+  // `total > sum / n` is evaluated as `total * n > sum`.
+  const scores: { userId: number; hundredths: number }[] = [];
+  for (const lineup of lineups) {
+    scores.push({ userId: lineup.userId, hundredths: Math.round((await scoreLineupForWeek(db, lineup.id)).total * 100) });
+  }
+  const sum = scores.reduce((acc, s) => acc + s.hundredths, 0);
+  const average = scores.length === 0 ? null : sum / scores.length / 100;
+  const aboveAverage = scores.filter((s) => s.hundredths * scores.length > sum);
 
   return await begin(db, async (tx): Promise<GrantWeeklyResult> => {
     const marker = await tx`

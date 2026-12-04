@@ -216,12 +216,17 @@ export async function addInventoryItems(
       returning id`;
     const addedIds = inserted.map((row) => row.id).sort((a, b) => a - b);
 
-    const [{ owned }] = await tx<{ owned: number }[]>`
-      select count(*)::int as owned from inventory_items
-      where user_id = ${scope.userId} and competition_id = ${competitionId} and status = any(${[...OWNED]}::text[])`;
-    let discardedIds: number[] = [];
-    if (owned > INVENTORY_CAP) {
-      const discarded = await tx<{ id: number; rank: number; acquiredAt: Date }[]>`
+    // Equips are not serialized with grants: an item chosen as a victim may be equipped by a concurrent equip before
+    // the discard commits. The discard re-checks `status = 'available'` (re-evaluated after the row lock wait under
+    // READ COMMITTED), so it never overwrites an equipped item; then the excess is recounted and other victims are
+    // chosen until the cap holds. The new items are always candidates (nobody else sees them yet), so it ends.
+    const discarded: { id: number; rank: number; acquiredAt: Date }[] = [];
+    for (;;) {
+      const [{ owned }] = await tx<{ owned: number }[]>`
+        select count(*)::int as owned from inventory_items
+        where user_id = ${scope.userId} and competition_id = ${competitionId} and status = any(${[...OWNED]}::text[])`;
+      if (owned <= INVENTORY_CAP) break;
+      const batch = await tx<{ id: number; rank: number; acquiredAt: Date }[]>`
         with victims as (
           select i.id, array_position(${[...ITEM_TIERS]}::text[], d.tier) as rank, i.acquired_at
           from inventory_items i join item_definitions d on d.id = i.definition_id
@@ -230,13 +235,18 @@ export async function addInventoryItems(
           limit ${owned - INVENTORY_CAP}
         )
         update inventory_items i set status = 'discarded', status_changed_at = ${now}
-        from victims v where i.id = v.id
+        from victims v where i.id = v.id and i.status = 'available'
         returning i.id, v.rank, v.acquired_at as "acquiredAt"`;
-      // UPDATE ... RETURNING has no order: restore the discard order.
-      discardedIds = [...discarded]
-        .sort((a, b) => a.rank - b.rank || a.acquiredAt.getTime() - b.acquiredAt.getTime() || a.id - b.id)
-        .map((row) => row.id);
+      const [{ candidates }] = batch.length > 0 ? [{ candidates: 1 }] : await tx<{ candidates: number }[]>`
+        select count(*)::int as candidates from inventory_items
+        where user_id = ${scope.userId} and competition_id = ${competitionId} and status = 'available'`;
+      if (candidates === 0) break;
+      discarded.push(...batch);
     }
+    // UPDATE ... RETURNING has no order: restore the discard order.
+    const discardedIds = discarded
+      .sort((a, b) => a.rank - b.rank || a.acquiredAt.getTime() - b.acquiredAt.getTime() || a.id - b.id)
+      .map((row) => row.id);
 
     const touched = await selectItems(tx, tx`i.id = any(${[...addedIds, ...discardedIds]}::integer[])`);
     const byId = new Map(touched.map((item) => [item.id, item]));

@@ -35,7 +35,11 @@ export async function loadSlotTiers(db: Db, lineupIds: readonly number[]): Promi
   return result;
 }
 
-/** The items equipped on the lineups, in equip order (inventory item id). */
+/**
+ * The items equipped on the lineups, in equip order (inventory item id). Only items in a lineup status (equipped,
+ * consumed, refunded) count: a row pointing to an item that left the lineup otherwise (discarded, expired) is never
+ * shown, validated or scored.
+ */
 export async function loadLineupItems(db: Db, lineupIds: readonly number[]): Promise<LineupItemRow[]> {
   if (lineupIds.length === 0) return [];
   const rows = await db<{ lineupId: number; slot: SlotName; inventoryItemId: number; status: ItemStatus; d: ItemDefinition }[]>`
@@ -49,6 +53,7 @@ export async function loadLineupItems(db: Db, lineupIds: readonly number[]): Pro
     join item_definitions d on d.id = li.definition_id
     join competitions c on c.id = d.competition_id
     where li.lineup_id = any(${[...lineupIds]}::int[])
+      and i.status in ('equipped', 'consumed', 'refunded')
     order by li.inventory_item_id`;
   return rows.map(({ d, ...row }) => ({ ...row, definition: d }));
 }

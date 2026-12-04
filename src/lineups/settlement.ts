@@ -4,7 +4,8 @@
  * - From the lock on, the week's equipped items are `consumed`.
  * - Once the week is final (WEEK_FINAL_AFTER_MS after its last match), a consumed item whose card's player (or coach
  *   team) played 0 games that week is `refunded`: a new available item with source "refund" is added.
- *   A card whose stats of the week are only partly known on Leaguepedia is not refunded yet: it might have played.
+ *   A card whose stats of the week are only partly known on Leaguepedia, or whose team has a match of the week with
+ *   no ingested games yet (late ingestion), is not refunded yet: it might have played. A team bye is refunded.
  *
  * Both steps are materialized lazily and idempotently from reads (like the carry-over), with no scheduler: each is
  * guarded by a status transition (`equipped -> consumed`, `consumed -> refunded`) that only one concurrent caller
@@ -89,7 +90,7 @@ async function refundUnplayed(db: Db, target: SettlementTarget, where: postgres.
       playerIds: row.playerId === null ? [] : [row.playerId],
       teamIds: row.coachTeamId === null ? [] : [row.coachTeamId],
     });
-    const incomplete = stats.incompletePlayerRows + stats.incompleteTeamRows > 0;
+    const incomplete = stats.incompletePlayerRows + stats.incompleteTeamRows > 0 || (await hasMatchWithoutGames(db, target.week, row));
     const card =
       row.slot === "Coach"
         ? scoreCard({ role: "Coach", competitionSlug: target.competitionSlug, games: stats.teamGames, items: [] }, defaultConfig.scoring)
@@ -114,4 +115,26 @@ async function refundUnplayed(db: Db, target: SettlementTarget, where: postgres.
     if (done) refunded += 1;
   }
   return refunded;
+}
+
+/**
+ * True when a match of the card's team (the coach's team, or every team the player is rostered with as a player in
+ * the tournament) in the week has no ingested game yet: its 0 games may just be late ingestion. A team without a
+ * match that week (bye) has none.
+ */
+async function hasMatchWithoutGames(db: Db, week: CompetitionWeek, row: ConsumedRow): Promise<boolean> {
+  const [{ pending }] = await db<{ pending: boolean }[]>`
+    with teams as (
+      select ${row.coachTeamId}::int as team_id where ${row.coachTeamId}::int is not null
+      union
+      select team_id from tournament_roster
+      where tournament_id = ${week.tournamentId} and player_id = ${row.playerId}::int and role <> 'Coach'
+    )
+    select exists (
+      select 1 from matches m
+      where m.tournament_id = ${week.tournamentId} and m.week_label = ${week.weekLabel}
+        and (m.team1_id in (select team_id from teams) or m.team2_id in (select team_id from teams))
+        and not exists (select 1 from games g where g.match_id = m.id)
+    ) as pending`;
+  return pending;
 }
