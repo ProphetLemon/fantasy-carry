@@ -62,6 +62,8 @@
 - 🟡 The UI warns about unusual weeks where few teams play (e.g., LEC 2026 Spring weeks 5 and 7: 4 teams, 3 series each).
 - 🟡 The UI flags players whose team does not play that week and prevents selecting them. It also warns when a lineup carried over from the previous week contains such players.
 - 🟡 No bench slot in the MVP.
+- ✅ An incomplete lineup can be saved as a draft; at lock, whatever is saved counts and empty slots score 0 (U3, decided 2026-12-04).
+- ✅ The lineup is copied automatically to the next week and stays editable until that week's lock. Cards whose team does not play that week are flagged in the UI, never changed automatically (U4, decided 2026-12-04).
 
 ## 5. Items
 
@@ -91,8 +93,8 @@
 
 ## 7. Scoring
 
-- 🟡 Per-role stat weights, calibrated with historical data so each role's average is comparable. Calibrated proposal ([docs/calibration/scoring-2026.md](calibration/scoring-2026.md)): kill +5, assist +2, death −3 for every role, plus Top +1 per 2,000 damage to champions, Jungle +1 per 20 vision score, Mid +1 per 100 CS, Support assists +3 instead of +2 (Bot unchanged). Role means stay within 3% of each other on 2026 data (29% with the reference values).
-- 🟡 Coach / team card scoring, starting from the reference values (§12): win +5, loss −5, tower +1, dragon or herald +2, inhibitor +2, baron +3. Calibrated proposal: multiply the weekly sum by 0.4 (LEC) / 0.6 (LES), because unscaled the coach slot is worth about 2.5× / 1.7× a player slot.
+- ✅ (M2 alpha, decided 2026-12-04; recalibrate with early 2027 data) Per-role stat weights, calibrated with historical data so each role's average is comparable. Calibrated proposal ([docs/calibration/scoring-2026.md](calibration/scoring-2026.md)): kill +5, assist +2, death −3 for every role, plus Top +1 per 2,000 damage to champions, Jungle +1 per 20 vision score, Mid +1 per 100 CS, Support assists +3 instead of +2 (Bot unchanged). Role means stay within 3% of each other on 2026 data (29% with the reference values).
+- ✅ (M2 alpha, decided 2026-12-04; LEC factor 0.4 decided, LES factor still a proposal) Coach / team card scoring, starting from the reference values (§12): win +5, loss −5, tower +1, dragon or herald +2, inhibitor +2, baron +3. Calibrated proposal: multiply the weekly sum by 0.4 (LEC) / 0.6 (LES), because unscaled the coach slot is worth about 2.5× / 1.7× a player slot.
 - 🟡 Item bonuses by tier (calibrated proposal): green +3, blue +5, purple +9, gold +25, with goal thresholds per competition and role chosen so they are hit about 60% / 40% / 25% / 10% of weeks ([docs/calibration/scoring-2026.md](calibration/scoring-2026.md) §4).
 - ✅ **Players: average per game played** over the week. A Bo3 lasts 2 or 3 games and teams play 1 or 2 series per week, so a sum would reward schedule luck instead of good picks. A player who doesn't play scores 0.
 - ✅ **Coach / team card: sum** of the week's results. Playing and winning two series must be worth more than one.
@@ -145,14 +147,16 @@ Playoffs are Bo5 in both. The LCS regular splits are Bo3 as well.
 - 🟡 Use a stable player identifier, never the display name (players change nicknames and teams).
 - 🟡 Invite the community to complete missing scoreboards **on Leaguepedia itself**, not in our database.
 
-## 9. Technical direction (🟡 proposed)
+## 9. Technical direction
 
-- Node.js with Fastify, server-rendered templates (Eta or Nunjucks) and htmx. Single service, no SPA.
-- PostgreSQL on Neon (Render's free Postgres expires after 30 days).
-- Hosting on Render. The free web service spins down after 15 minutes idle; the Starter plan (~7 USD/month) is recommended for the season.
-- Ingestion as a separate job run by a GitHub Actions cron (an in-process scheduler would not survive spin-down).
-- Login with Discord OAuth (Render free blocks SMTP ports).
-- Basic GDPR compliance: privacy policy, account deletion, minimal stored Discord data.
+Stack decisions are recorded as ADRs in [docs/adr](adr/README.md); all of them are accepted. Items without ✅ below are still open.
+
+- ✅ Node.js with Fastify, server-rendered templates and htmx. Single service, no SPA ([ADR 0003](adr/0003-server-rendered-htmx-fastify.md), accepted 2026-12-04). Template engine still open.
+- ✅ PostgreSQL 17 ([ADR 0004](adr/0004-postgresql-postgres-js-migrations.md)). Production on Neon is still a proposal (Render's free Postgres expires after 30 days).
+- ✅ Hosting on Render ([ADR 0002](adr/0002-hosting-render.md)). Plan still open: the free web service spins down after 15 minutes idle; the Starter plan (~7 USD/month) is recommended for the season.
+- ✅ Ingestion as a separate job run by a GitHub Actions cron (an in-process scheduler would not survive spin-down) ([ADR 0006](adr/0006-scheduled-ingestion-github-actions.md), accepted 2026-12-04).
+- ✅ Login with Discord and Google OAuth, no passwords ([ADR 0007](adr/0007-discord-oauth-authentication.md), accepted 2026-12-04). Own username/password accounts postponed; the identities model allows adding them later.
+- Basic GDPR compliance: privacy policy, account deletion, minimal stored provider data (no email).
 
 ## 10. Roadmap (tentative)
 

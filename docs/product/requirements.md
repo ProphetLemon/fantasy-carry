@@ -27,7 +27,7 @@ Users are in the EU, so GDPR applies. Principle: store the least personal data t
 
 | ID | Requirement | Rationale | Status |
 |---|---|---|---|
-| NFR-PRIV-1 | The OAuth request uses only the `identify` scope (no `email`, no `guilds`). The `users` table stores only Discord user id, username and avatar hash, plus game data keyed by the internal user id. | Data minimization (GDPR art. 5(1)(c)). | Proposed |
+| NFR-PRIV-1 | OAuth requests use the minimum scopes: Discord `identify` (no `email`, no `guilds`); Google `openid profile` (no `email`). `user_identities` stores only provider, subject id, display name and avatar; game data is keyed by the internal user id (ADR 0007). | Data minimization (GDPR art. 5(1)(c)). | Proposed |
 | NFR-PRIV-2 | A privacy policy page is reachable from the footer of every page and from the sign-in screen, in English and Spanish. It lists: data stored, purpose, legal basis, retention, processors (hosting, database, Discord), user rights and a contact address. | Transparency (art. 12–14). | Proposed |
 | NFR-PRIV-3 | A signed-in user can delete their account from the Account page without contacting anyone. Deletion removes Discord id, username, avatar, sessions, lineups, inventory and pack history linked to the user, and removes them from rankings. Completed within 24 h; a test asserts no row references the deleted user. | Right to erasure (art. 17). | Proposed |
 | NFR-PRIV-4 | A signed-in user can download all their data (profile, per-competition cards, items, packs, lineups, scores) as a machine-readable JSON file from the Account page. | Access and portability (art. 15, 20). | Proposed |
@@ -46,7 +46,7 @@ Users are in the EU, so GDPR applies. Principle: store the least personal data t
 | NFR-A11Y-5 | Color is never the only tier indicator. Each tier (gray, green, blue, purple, gold) shows a text label and a distinct icon shape wherever a card appears; tier colors meet 3:1 against their background and text meets 4.5:1 (WCAG 1.4.1, 1.4.3, 1.4.11). | Tiers are central (§3) and colour-blind users must distinguish them. | Proposed |
 | NFR-A11Y-6 | Interactive targets are ≥ 24×24 CSS px (WCAG 2.5.8) and ≥ 44×44 px for primary actions on mobile; sticky headers/footers never fully cover a focused element (2.4.11). | Phone use (NFR-MOB-1) and WCAG 2.2 AA. | Proposed |
 | NFR-A11Y-7 | Content updated by htmx (validation errors, cost meter, saved confirmation) is announced via `aria-live`, and focus moves predictably after a swap. Errors name the field and the broken rule in text (3.3.1, 4.1.3). | Partial updates are invisible to screen readers by default. | Proposed |
-| NFR-A11Y-8 | Each page has `lang`, one `h1`, landmark regions, a skip link and a descriptive `title`. Sign-in uses Discord OAuth only, with no cognitive-function test (3.3.8). | Baseline structure for assistive tech. | Proposed |
+| NFR-A11Y-8 | Each page has `lang`, one `h1`, landmark regions, a skip link and a descriptive `title`. Sign-in uses Discord or Google OAuth only, with no cognitive-function test (3.3.8). | Baseline structure for assistive tech. | Proposed |
 
 ## Internationalization (`I18N`)
 
@@ -90,7 +90,7 @@ Numbers are proposals for a Render Starter instance (§9) and should be re-measu
 
 | ID | Requirement | Rationale | Status |
 |---|---|---|---|
-| NFR-SEC-1 | The Discord OAuth flow generates a random `state` per attempt, stores it server-side or in a signed cookie, and rejects a callback whose `state` is missing, mismatched or reused. | Prevents login CSRF. | Proposed |
+| NFR-SEC-1 | Each OAuth flow (Discord, Google) generates a random `state` per attempt, stores it server-side or in a signed cookie, and rejects a callback whose `state` is missing, mismatched or reused. | Prevents login CSRF. | Proposed |
 | NFR-SEC-2 | Session cookies are `Secure`, `HttpOnly`, `SameSite=Lax`, opaque ids with server-side session storage, rotated on login and invalidated on logout and account deletion. | Limits session theft and fixation. | Proposed |
 | NFR-SEC-3 | Every state-changing request (POST/PUT/DELETE, including htmx) requires a valid CSRF token; requests without it get 403 and change nothing. | Mutations are cookie-authenticated. | Proposed |
 | NFR-SEC-4 | Rate limits per IP and per user apply to sign-in, pack opening, lineup saves and account deletion/export; exceeding them returns 429 without side effects. | Abuse and brute-force protection. | Proposed |
@@ -105,7 +105,7 @@ Numbers are proposals for a Render Starter instance (§9) and should be re-measu
 | NFR-FAIR-1 | A lineup (and its equipped items) cannot change after the lock; the lineup evaluated for scoring is the one stored at lock time. | §4; trust in rankings. | Proposed |
 | NFR-FAIR-2 | All randomness (pack contents, daily card) is generated server-side with a cryptographically secure RNG. The client animation is cosmetic and receives results already decided. | Prevents manipulation. | Proposed |
 | NFR-FAIR-3 | Each pack/daily draw is recorded (user, competition, pack type, timestamp, drop-table version, result) so it can be audited. Opening is idempotent: reloading or double-submitting never re-rolls a pack. | Auditability; avoids reroll exploits. | Proposed |
-| NFR-FAIR-4 | A Discord user id maps to exactly one account (unique constraint); packs, cards and items are scoped per user + competition (§2). | Prevents multi-account farming. | Proposed |
+| NFR-FAIR-4 | A provider identity (provider + subject id) maps to exactly one account (unique constraint); one person may hold one account per provider until identity linking exists (ADR 0007); packs, cards and items are scoped per user + competition (§2). | Prevents multi-account farming. | Proposed |
 | NFR-FAIR-5 | Pack drop tables (rates by tier) are published on a public page, matching the version recorded in NFR-FAIR-3. | Transparency; fits a free, non-gambling game (§1). | Proposed |
 
 ## Data correctness (`DATA`)

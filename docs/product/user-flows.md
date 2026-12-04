@@ -8,7 +8,7 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 
 | Flow | Name | Entry point |
 |---|---|---|
-| F1 | Sign in with Discord | Landing page |
+| F1 | Sign in with Discord or Google | Landing page |
 | F2 | Join a competition + welcome pack | Competitions list |
 | F3 | Build the weekly lineup | Competition home → Lineup |
 | F4 | Equip items | Lineup builder → card |
@@ -18,10 +18,12 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 
 ---
 
-## F1 — Sign in with Discord
+## F1 — Sign in with Discord or Google
 
-**Entry:** "Sign in with Discord" on the landing page, or any protected URL while signed out.
-**Enforces:** one account per Discord user (NFR-FAIR-4); minimal data (NFR-PRIV-1); §9 login with Discord OAuth.
+**Entry:** "Sign in with Discord" or "Sign in with Google" on the landing page, or any protected URL while signed out.
+**Enforces:** one account per provider identity (NFR-FAIR-4); minimal data (NFR-PRIV-1); §9 login with Discord and Google OAuth (ADR 0007).
+
+> The steps below describe Discord; Google follows the same flow with Google's consent screen and the `openid profile` scopes.
 
 **Happy path — first visit**
 1. User opens the landing page (what the game is, free/non-profit, Riot notice in the footer — §1).
@@ -385,8 +387,8 @@ These come from game-design items marked 🟡 or ❓, or from gaps in it. Flows 
 |---|---|---|---|
 | <a id="u1"></a>U1 | Welcome pack exact contents and late-join growth | F2 | 🟡 §6 |
 | <a id="u2"></a>U2 | Lineup cost cap and cost per card/item tier | F3, F4 | ❓ §11.3, 🟡 §3 |
-| <a id="u3"></a>U3 | Can an incomplete lineup be saved? How is an empty/missing lineup scored, and does it still get the weekly pack? | F3, F5, F6 | not specified |
-| <a id="u4"></a>U4 | Are lineups carried over week to week, and do equipped items carry over (items are consumed on equip)? | F3, F4 | implied by 🟡 §4 |
+| <a id="u3"></a>U3 | Can an incomplete lineup be saved? How is an empty/missing lineup scored, and does it still get the weekly pack? | F3, F5, F6 | ✅ decided 2026-12-04: yes, saved as a draft; at lock whatever is saved counts and empty slots score 0. Weekly pack eligibility still open (packs are M3). |
+| <a id="u4"></a>U4 | Are lineups carried over week to week, and do equipped items carry over (items are consumed on equip)? | F3, F4 | ✅ decided 2026-12-04: the lineup is copied to the next week and stays editable until lock; cards whose team does not play are flagged, never changed automatically. Item carry-over still open (items are M3). |
 | <a id="u5"></a>U5 | Can role-specific items be equipped on other roles? | F4 | 🟡 §5 |
 | <a id="u6"></a>U6 | Can an equipped item be unequipped or returned when the card is swapped before lock? | F4 | ✅ §5 says consumed on equip |
 | <a id="u7"></a>U7 | Are Leaguepedia corrections after the final day applied? | F5 | 🟡 §7 |

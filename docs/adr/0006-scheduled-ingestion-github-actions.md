@@ -1,6 +1,6 @@
 # 0006. Scheduled ingestion through a GitHub Actions cron
 
-- Status: Proposed
+- Status: Accepted (confirmed by the maintainer on 2026-12-04)
 - Date: 2026-12-04
 
 ## Context
