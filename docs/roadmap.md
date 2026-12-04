@@ -94,7 +94,7 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 - [ ] Privacy policy live with the project contact address (`PRIVACY_CONTACT_EMAIL` set in Render) and the data export working (S2, S3).
 - [ ] Private leagues deployed and verified (S1).
 - [ ] LEC Spring and LES 2027 tournaments, dates and rosters on Leaguepedia, ingested; item catalog generated for both (workflow "Item catalog").
-- [ ] Web service on a paid compute plan (decided 2026-12-05).
+- [x] Web service on a paid compute plan (decided 2026-12-05; switched by the maintainer the same day).
 - [ ] Footer shows the Riot legal notice and the Leaguepedia attribution (already true; re-check after the last deploy).
 **Goal:** open the game to the public for the Spring splits.
 
