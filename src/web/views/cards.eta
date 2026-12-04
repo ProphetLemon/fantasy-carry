@@ -1,0 +1,61 @@
+<%~ include('competition-nav') %>
+    <nav aria-label="<%= it.t('cards.views') %>">
+      <ul class="chips">
+<% for (const view of it.views) { %>
+        <li><a href="<%= view.href %>"<% if (view.current) { %> aria-current="page"<% } %>><%= view.label %></a></li>
+<% } %>
+      </ul>
+    </nav>
+<% if (it.roles.length > 0) { %>
+    <nav aria-label="<%= it.t('cards.roles') %>">
+      <ul class="chips chips-small">
+<% for (const role of it.roles) { %>
+        <li><a href="<%= role.href %>"<% if (role.current) { %> aria-current="true"<% } %>><%= role.label %></a></li>
+<% } %>
+      </ul>
+    </nav>
+<% } %>
+<% if (it.done) { %>
+    <div class="status-region" role="status">
+<%~ include('notice', { icon: 'n-ok', text: it.done }) %>
+    </div>
+<% } %>
+<% if (it.show === 'items') { %>
+<%~ include('meter', { meter: it.meter }) %>
+    <p class="muted small"><%= it.inventoryRule %></p>
+<% if (it.items.length === 0) { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('inventory.empty') }) %>
+<% } else { %>
+    <ul class="items">
+<% for (const item of it.items) { %>
+      <li><%~ include('item', { t: it.t, item }) %></li>
+<% } %>
+    </ul>
+<% } %>
+<% } else { %>
+<% if (it.ready) { %>
+<%~ include('notice', { icon: 'n-i', text: it.ready }) %>
+<% } %>
+<% if (it.groups.length === 0) { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('cards.none') }) %>
+<% } %>
+<% for (const group of it.groups) { %>
+    <section class="stack" id="<%= group.id %>" aria-labelledby="<%= group.id %>-heading">
+      <h2 id="<%= group.id %>-heading"><%= group.heading %> <small>(<%= group.count %>)</small></h2>
+      <ul class="board collection">
+<% for (const entry of group.cards) { %>
+        <li class="collection-card">
+          <%~ include('card', { t: it.t, card: entry.card }) %>
+          <p class="tag"><%= entry.copies %></p>
+<% if (entry.spare) { %>
+          <p class="muted small"><%= entry.spare %></p>
+<% } %>
+<% if (entry.tierUpHref) { %>
+          <a class="button button-small" href="<%= entry.tierUpHref %>"><%= it.t('cards.tierUp') %><span class="visually-hidden">: <%= entry.card.name %></span></a>
+<% } %>
+        </li>
+<% } %>
+      </ul>
+    </section>
+<% } %>
+<% } %>

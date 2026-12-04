@@ -200,7 +200,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   // Alpha pages (S5) need the database; pagesPlugin also owns the app-wide 404 handler.
   if (options.auth.db) {
-    app.register(pagesPlugin, { sourceUrl: options.sourceUrl, ...options.pages, db: options.auth.db });
+    app.register(pagesPlugin, {
+      sourceUrl: options.sourceUrl,
+      identityHashSecret: options.auth.config.identityHashSecret,
+      ...options.pages,
+      db: options.auth.db,
+    });
   }
 
   app.get('/', async (request, reply) => {

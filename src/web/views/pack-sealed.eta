@@ -1,0 +1,15 @@
+<% const pack = it.pack; %>
+          <span class="pack" aria-hidden="true"><b><%= pack.title %></b><span><%= pack.count %></span></span>
+          <div class="pack-text">
+<% if (it.heading) { %>
+            <h3><%= pack.title %></h3>
+<% } %>
+            <p class="muted small"><%= pack.reason %> <%= pack.countText %>.</p>
+<% if (it.available) { %>
+            <form method="post" action="<%= pack.openHref %>" class="pack-actions">
+              <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+              <button class="button button-primary" type="submit" name="reveal" value="1"><%= it.t('packs.open') %><span class="visually-hidden">: <%= pack.title %></span></button>
+              <button class="button" type="submit" name="reveal" value="0"><%= it.t('packs.openPlain') %><span class="visually-hidden">: <%= pack.title %></span></button>
+            </form>
+<% } %>
+          </div>

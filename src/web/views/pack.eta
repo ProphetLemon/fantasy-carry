@@ -1,0 +1,32 @@
+<%~ include('competition-nav') %>
+<% if (it.opened) { %>
+    <div class="notice"><%~ include('icon', { id: 'n-ok' }) %><div><p class="notice-title"><%= it.t('pack.openedTitle') %></p><p><%= it.summary %>.</p></div></div>
+<%~ include('reveal', { t: it.t, entries: it.entries, go: it.reveal, label: it.t('pack.contents') }) %>
+<% if (it.reveal) { %>
+    <p><a class="button button-small" href="/c/<%= it.slug %>/packs/<%= it.pack.id %>"><%= it.t('pack.skip') %></a></p>
+<% } %>
+<% if (it.discarded.length > 0) { %>
+    <div class="notice notice-warn" id="pack-discarded"><%~ include('icon', { id: 'n-w' }) %><div><p class="notice-title"><%= it.t('pack.discardedTitle') %></p><p><%= it.discardedText %></p><ul>
+<% for (const item of it.discarded) { %>
+      <li><%= item %></li>
+<% } %>
+    </ul></div></div>
+<% } %>
+    <div class="stack">
+      <a class="button button-primary" href="/c/<%= it.slug %>/lineup"><%= it.t('pack.toLineup') %></a>
+      <ul class="actions">
+        <li><a class="button" href="/c/<%= it.slug %>/cards"><%= it.t('pack.toCards') %></a></li>
+        <li><a class="button" href="/c/<%= it.slug %>/packs"><%= it.t('packs.back') %></a></li>
+      </ul>
+    </div>
+<% } else { %>
+    <p><%= it.t('pack.sealed') %></p>
+<% if (!it.available) { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('packs.unavailable') }) %>
+<% } %>
+    <div class="panel pack-row">
+<%~ include('pack-sealed', { t: it.t, pack: it.pack, heading: false, available: it.available, csrfToken: it.csrfToken }) %>
+    </div>
+    <p><a href="/c/<%= it.slug %>/packs"><%= it.t('packs.back') %></a></p>
+<% } %>
+    <p class="muted small"><%= it.t('packs.noTrade') %></p>

@@ -1,0 +1,6 @@
+<% /* The contents of a pack or the daily card. `go` adds the face-down backs and the CSS flip; without it the cards are simply there. */ %>
+    <ol class="reveal<% if (it.go) { %> reveal-go<% } %>" aria-label="<%= it.label %>">
+<% for (const entry of it.entries) { %>
+      <li class="reveal-slot"><% if (it.go) { %><span class="card-back" aria-hidden="true"><span class="brand-mark">FC</span></span><% } %><span class="reveal-face"><% if (entry.card) { %><%~ include('card', { t: it.t, card: entry.card }) %><% } else { %><%~ include('item', { t: it.t, item: entry.item }) %><% } %></span></li>
+<% } %>
+    </ol>

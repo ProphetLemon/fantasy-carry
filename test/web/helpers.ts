@@ -6,6 +6,9 @@ import type { AuthConfig } from '../../src/web/auth/index.ts';
 /** A fixed 48-byte test secret; never used outside tests. */
 export const TEST_SESSION_SECRET = 'test-session-secret-0123456789abcdefghijklmnopqrstuv';
 
+/** A fixed test secret for the welcome-pack identity hashes (U11); never used outside tests. */
+export const TEST_IDENTITY_HASH_SECRET = 'test-identity-hash-secret-0123456789abcdefghijklmn';
+
 /**
  * Auth configuration for tests: both providers enabled with fake credentials
  * unless `env` overrides them (pass `undefined` to disable a provider).
@@ -14,6 +17,7 @@ export function testAuthConfig(env: Record<string, string | undefined> = {}): Au
   return loadAuthConfig({
     PUBLIC_BASE_URL: 'http://localhost:3000',
     SESSION_SECRET: TEST_SESSION_SECRET,
+    IDENTITY_HASH_SECRET: TEST_IDENTITY_HASH_SECRET,
     DISCORD_CLIENT_ID: 'discord-client-id',
     DISCORD_CLIENT_SECRET: 'discord-client-secret',
     GOOGLE_CLIENT_ID: 'google-client-id',

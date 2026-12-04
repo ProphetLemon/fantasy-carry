@@ -1,0 +1,5 @@
+<% /* A count against its maximum: the numbers as text first, then a bar. States differ by pattern and by words. */ %>
+    <div class="meter<% if (it.meter.state !== 'ok') { %> meter-<%= it.meter.state %><% } %>">
+      <p><span><%= it.meter.label %> <b><%= it.meter.value %> / <%= it.meter.max %></b></span><span class="meter-note"><% if (it.meter.state === 'over') { %><%~ include('icon', { id: 'n-e' }) %><% } %><%= it.meter.note %></span></p>
+      <span class="meter-track"><svg class="meter-bar" viewBox="0 0 <%= it.meter.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.meter.fill %>" height="1"/></svg></span>
+    </div>

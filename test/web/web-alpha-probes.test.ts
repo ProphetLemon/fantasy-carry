@@ -18,6 +18,20 @@ async function digest(db: TestDb, table: string): Promise<string> {
   return createHash('sha256').update(JSON.stringify(rows)).digest('hex');
 }
 
+/** Full paths of the router's POST routes. `printRoutes` draws a tree: a route that extends another is nested under it. */
+function postRoutes(app: FastifyInstance): string[] {
+  const path: string[] = [];
+  const routes: string[] = [];
+  for (const line of app.printRoutes({ commonPrefix: false, method: 'POST' }).split('\n')) {
+    const match = /^([│ ]*)[├└]── (\/\S*)( \(POST\))?$/.exec(line);
+    if (!match) continue;
+    path.length = (match[1] ?? '').length / 4;
+    path.push(match[2] ?? '');
+    if (match[3]) routes.push(path.join(''));
+  }
+  return routes.sort();
+}
+
 function fullLineup(seed: Seed, coach = seed.team.Charlie) {
   return {
     Top: String(seed.player('Alpha', 'Top')),
@@ -48,27 +62,43 @@ describe('verifier probes: web alpha', () => {
 
   test('item 2: every POST route rejects a missing or foreign CSRF token with 403 and no side effect', async () => {
     clock.now = BEFORE_W1;
-    // The whole mutation surface, enumerated from the router: exactly these four POST routes.
-    const posts = [...app.printRoutes({ commonPrefix: false, method: 'POST' }).matchAll(/(\/\S+) \(POST\)/g)].map((m) => m[1]).sort();
-    assert.deepEqual(posts, ['/account/delete', '/auth/sign-out', '/c/:slug/lineup', '/competitions/:slug/join']);
+    // The whole mutation surface, enumerated from the router: the four M2 routes plus the six of M3 (cards, packs, items).
+    const posts = postRoutes(app);
+    assert.deepEqual(posts, [
+      '/account/delete',
+      '/auth/sign-out',
+      '/c/:slug/cards/tier-up/:kind/:id',
+      '/c/:slug/lineup',
+      '/c/:slug/lineup/equip',
+      '/c/:slug/lineup/unequip',
+      '/c/:slug/packs/:id/open',
+      '/c/:slug/packs/daily',
+      '/competitions/:slug/join',
+    ]);
     const alice = await signIn(app, 'Alice');
     const mallory = await signIn(app, 'Mallory');
     const foreign = await mallory.csrfToken();
     await alice.csrfToken(); // alice has her own _csrf cookie
-    const before = await Promise.all(['users', 'sessions', 'competition_members', 'lineups'].map((t) => digest(db, t)));
+    const tables = ['users', 'sessions', 'competition_members', 'lineups', 'packs', 'collection_cards', 'inventory_items', 'lineup_items'];
+    const before = await Promise.all(tables.map((t) => digest(db, t)));
     for (const csrf of [false, foreign, 'garbage'] as const) {
       const cases: [string, Record<string, string>][] = [
         ['/competitions/lec/join', {}],
         ['/c/lec/lineup', week1(fullLineup(seed))],
         ['/account/delete', { confirmation: 'DELETE' }],
         ['/auth/sign-out', {}],
+        ['/c/lec/packs/daily', {}],
+        ['/c/lec/packs/1/open', { reveal: '1' }],
+        [`/c/lec/cards/tier-up/player/${seed.player('Alpha', 'Top')}`, {}],
+        ['/c/lec/lineup/equip', { tournamentId: String(seed.tournamentId), weekLabel: 'Week 1', slot: 'Top', itemId: '1' }],
+        ['/c/lec/lineup/unequip', { tournamentId: String(seed.tournamentId), weekLabel: 'Week 1', itemId: '1' }],
       ];
       for (const [url, form] of cases) {
         const res = await alice.post(url, form, { csrf });
         assert.equal(res.statusCode, 403, `${url} csrf=${String(csrf)} -> ${res.statusCode}`);
       }
     }
-    const afterDigest = await Promise.all(['users', 'sessions', 'competition_members', 'lineups'].map((t) => digest(db, t)));
+    const afterDigest = await Promise.all(tables.map((t) => digest(db, t)));
     assert.deepEqual(afterDigest, before);
     assert.equal((await alice.get('/account')).statusCode, 200, 'still signed in');
   });

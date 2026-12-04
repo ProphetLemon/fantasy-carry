@@ -2,6 +2,7 @@
  * Read-only lookups the pages need that no domain module offers: the competition list, the season to show, the
  * week roster and display names. Everything else goes through `src/accounts`, `src/lineups` and `src/game/weeks`.
  */
+import type { Provider } from '../../accounts/index.ts';
 import type { Db } from '../../esports/repository.ts';
 import type { Role } from '../../esports/types.ts';
 
@@ -136,4 +137,50 @@ export async function loadNames(db: Db, tournamentId: number, playerIds: number[
     for (const row of rows) teams.set(row.id, row.name);
   }
   return { players, teams };
+}
+
+export interface Identity {
+  provider: Provider;
+  subject: string;
+}
+
+/**
+ * The sign-in identities linked to an account. `user_identities` keeps no link date, so the order is the stable
+ * (provider, subject) order: every caller sees the same first identity.
+ */
+export async function listIdentities(db: Db, userId: number): Promise<Identity[]> {
+  return db<Identity[]>`
+    select provider, subject from user_identities where user_id = ${userId} order by provider, subject`;
+}
+
+export interface CardCatalog {
+  /** Every player ever rostered in the competition, with the role and team of their newest roster entry. */
+  players: Map<number, { name: string; role: Role; teamId: number; teamName: string }>;
+  /** Every team with a roster in the competition (the coach cards). */
+  teams: Map<number, string>;
+}
+
+/** What the cards of a competition are called: the display data of player cards (by player id) and coach cards (by team id). */
+export async function loadCardCatalog(db: Db, competitionSlug: string): Promise<CardCatalog> {
+  const players = await db<{ playerId: number; name: string; role: Role; teamId: number; teamName: string }[]>`
+    select distinct on (r.player_id)
+           r.player_id as "playerId", p.display_name as name, r.role, r.team_id as "teamId", tm.leaguepedia_name as "teamName"
+    from tournament_roster r
+    join tournaments t on t.id = r.tournament_id
+    join competitions c on c.id = t.competition_id
+    join players p on p.id = r.player_id
+    join teams tm on tm.id = r.team_id
+    where c.slug = ${competitionSlug} and r.role <> 'Coach'
+    order by r.player_id, t.season desc, t.start_date desc nulls last, t.id desc, r.role`;
+  const teams = await db<{ id: number; name: string }[]>`
+    select distinct tm.id, tm.leaguepedia_name as name
+    from tournament_roster r
+    join tournaments t on t.id = r.tournament_id
+    join competitions c on c.id = t.competition_id
+    join teams tm on tm.id = r.team_id
+    where c.slug = ${competitionSlug}`;
+  return {
+    players: new Map(players.map(({ playerId, ...player }) => [playerId, player])),
+    teams: new Map(teams.map((team) => [team.id, team.name])),
+  };
 }

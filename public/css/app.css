@@ -319,6 +319,7 @@ main > p,
 }
 
 .tabs a {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -335,6 +336,13 @@ main > p,
 .tabs .icon {
   width: 1.25rem;
   height: 1.25rem;
+}
+
+/* Five tabs share a phone's width: a label never spills over its neighbors. */
+.tabs a > span:not(.badge) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tabs a[aria-current] {
@@ -1426,6 +1434,538 @@ main > p,
 
 /* ---------- Narrow and wide screens ---------- */
 /* At 320 px, or at 200% zoom, the board is one column. */
+/* ---------- M3: cost and item slots on the card ---------- */
+.card-cost {
+  margin-left: auto;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.card-cost b {
+  color: var(--chalk);
+}
+
+/* Item sockets: as many as the tier grants, filled when an item sits in them. Always with the count in words. */
+.card-slots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.card-slots i {
+  flex: none;
+  width: 16px;
+  height: 12px;
+  border: 1.5px solid var(--tc);
+  border-radius: 3px;
+}
+
+.card-slots .is-filled {
+  background: var(--tc);
+}
+
+.card-slots span {
+  margin-left: 2px;
+}
+
+.slot:not(.is-collapsed) .card-slots {
+  display: none;
+}
+
+/* ---------- M3: item tile ---------- */
+h2 small {
+  color: var(--muted);
+  font: 400 0.9375rem / 1.3 var(--font-text);
+}
+
+h3 {
+  margin: 0;
+  font: 700 1.125rem / 1.2 var(--font-display);
+}
+
+/* The tier is the left rail, its icon and its name; the bonus is the big number. */
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 10px 10px 10px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--tc);
+  color: var(--chalk);
+  font-weight: 400;
+  text-align: left;
+}
+
+.item-tier {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 5px;
+  color: var(--tc);
+  font: 700 var(--text-meta) / 1.2 var(--font-text);
+}
+
+.item-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.item-name {
+  font: 700 1.125rem / 1.15 var(--font-display);
+}
+
+.item-role {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font: 700 var(--text-meta) / 1.3 var(--font-text);
+}
+
+.item-goal {
+  color: var(--muted);
+  font-size: var(--text-meta);
+  line-height: 1.35;
+}
+
+.item-bonus {
+  text-align: right;
+}
+
+.item-bonus b {
+  display: block;
+  font: 700 1.5rem / 1 var(--font-display);
+}
+
+.item-bonus small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.item-meta,
+.item-why {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px var(--space-3);
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-meta);
+  line-height: 1.3;
+}
+
+.item-meta {
+  flex-wrap: wrap;
+}
+
+.item-meta span:first-child,
+.item-why {
+  font-weight: 700;
+}
+
+.item-why {
+  gap: 5px;
+}
+
+.item-why .icon {
+  margin-top: 1px;
+}
+
+/* Cannot be chosen now: dashed, with the reason in words. */
+.item-off {
+  background: none;
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.item-off .item-name,
+.item-off .item-bonus b {
+  color: var(--muted);
+}
+
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-2);
+}
+
+.items > li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* ---------- M3: meters (lineup cost, inventory) ---------- */
+/* Text first. The bar is chalk; near the maximum it is segmented, over it it is hatched in the signal color. */
+.meter {
+  --knock: var(--stage);
+  display: grid;
+  gap: 5px;
+  font-size: var(--text-note);
+}
+
+.meter > p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.meter b {
+  font: 700 1.125rem / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meter-track {
+  display: block;
+  height: 12px;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+}
+
+.meter-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--chalk);
+}
+
+.meter-near .meter-bar {
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+
+.meter-over .meter-track {
+  border: 2px solid var(--signal);
+}
+
+.meter-over .meter-bar {
+  fill: var(--signal);
+  -webkit-mask: repeating-linear-gradient(135deg, #000 0 4px, transparent 4px 8px);
+  mask: repeating-linear-gradient(135deg, #000 0 4px, transparent 4px 8px);
+}
+
+.meter-over b,
+.meter-over .meter-note {
+  color: var(--signal);
+  font-weight: 700;
+}
+
+/* ---------- M3: collection ---------- */
+.collection-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tier-change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 30rem;
+}
+
+.tier-change-one {
+  grid-template-columns: minmax(0, 14rem);
+}
+
+.tier-change figure {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.tier-change figcaption {
+  color: var(--muted);
+  font: 700 var(--text-meta) / 1.3 var(--font-text);
+}
+
+.tier-arrow {
+  font: 700 1.625rem / 1 var(--font-display);
+}
+
+/* ---------- M3: packs and the daily card ---------- */
+.badge {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 5px);
+  min-width: 17px;
+  padding: 0 4px;
+  background: var(--signal);
+  border-radius: 9px;
+  color: var(--signal-ink);
+  font: 700 0.6875rem / 17px var(--font-text);
+  text-align: center;
+}
+
+/* A sealed pack: a tall shape with the cut corner and a crimped top edge. Decoration; its name is text beside it. */
+.pack {
+  position: relative;
+  display: grid;
+  flex: none;
+  align-content: space-between;
+  width: 5.75rem;
+  height: 8rem;
+  padding: 20px 6px var(--space-2);
+  background: linear-gradient(225deg, transparent 14px, var(--raised) 0);
+  border-bottom: 6px double var(--chalk);
+  color: var(--chalk);
+  text-align: center;
+}
+
+.pack::before {
+  content: "";
+  position: absolute;
+  inset: 0 14px auto 0;
+  height: 9px;
+  background: repeating-linear-gradient(90deg, var(--chalk) 0 5px, transparent 5px 10px);
+}
+
+.pack b {
+  font: 700 0.8125rem / 1.1 var(--font-display);
+  overflow-wrap: normal;
+}
+
+.pack span {
+  font: 700 1.5rem / 1 var(--font-display);
+}
+
+.pack-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-3);
+}
+
+.pack-row {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.pack-text,
+.pack-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* A face-down card: a neutral back that gives no hint of the tier. */
+.card-back {
+  display: grid;
+  place-items: center;
+  min-height: 11rem;
+  background: repeating-linear-gradient(45deg, var(--raised) 0 6px, var(--surface) 6px 12px);
+  border: 2px solid var(--line-strong);
+}
+
+.card-back-large {
+  width: 8.25rem;
+  height: 11.5rem;
+  margin: 0 auto;
+}
+
+.daily .reveal {
+  grid-template-columns: minmax(0, 13rem);
+  justify-content: center;
+}
+
+.daily .reveal:has(.item) {
+  grid-template-columns: minmax(0, 22rem);
+}
+
+.daily .reveal-slot {
+  grid-column: auto;
+}
+
+/* Not a control: what the claim button turns into until tomorrow. */
+.button-off,
+.button-off:hover {
+  background: none;
+  border: 2px dashed var(--line-strong);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* The contents of a pack. Plain: the cards are there. With `reveal-go` (asked for once, by the request that opened
+   the pack): each card arrives face down and turns on its vertical axis, one after another, same length for every
+   tier. No script: the result was drawn and stored on the server before this page existed. */
+.reveal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-3) 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* An item tile is a sentence: it takes two columns where a card takes one. */
+.reveal-slot:has(.item) {
+  grid-column: span 2;
+}
+
+.reveal-slot,
+.reveal-face {
+  display: grid;
+  min-width: 0;
+}
+
+.reveal-slot > * {
+  grid-area: 1 / 1;
+}
+
+.reveal-face > .item {
+  align-self: start;
+}
+
+.reveal-slot:nth-child(2) { --wait: 0.6s; }
+.reveal-slot:nth-child(3) { --wait: 1.1s; }
+.reveal-slot:nth-child(4) { --wait: 1.6s; }
+.reveal-slot:nth-child(5) { --wait: 2.1s; }
+
+.reveal-go .card-back {
+  animation: card-back-out 0.2s var(--wait, 0.1s) forwards;
+}
+
+.reveal-go .reveal-face {
+  animation: card-face-in 0.22s calc(var(--wait, 0.1s) + 0.2s) forwards;
+  transform: scaleX(0);
+}
+
+@keyframes card-back-out {
+  to {
+    transform: scaleX(0);
+    visibility: hidden;
+  }
+}
+
+@keyframes card-face-in {
+  to {
+    transform: none;
+  }
+}
+
+/* ---------- M3: item panel of the lineup ---------- */
+.equip {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.equip-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: var(--space-2);
+}
+
+/* One slot: the rail is the tier of its card. Open and closed without a script (a details element). */
+.equip-slot {
+  min-width: 0;
+  padding: 10px 10px 10px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--tc, var(--line-strong));
+}
+
+.equip-slot-none {
+  background: none;
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.equip-slot summary {
+  cursor: pointer;
+}
+
+.equip-title {
+  font: 700 1.0625rem / 1.25 var(--font-display);
+}
+
+.equip-title .icon {
+  margin-right: 5px;
+}
+
+.equip-count {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.equip-label,
+.equip-slot .items,
+.equip-slot .muted,
+.equip-form {
+  margin-top: var(--space-2);
+}
+
+.equip-label {
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
+.equip-slot .item {
+  background: var(--raised);
+}
+
+.equip-slot .item-off {
+  background: none;
+}
+
+.equip-form,
+.item-picks {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.equip-form .button,
+.items form .button {
+  justify-self: start;
+  min-width: 9rem;
+}
+
+/* An item to choose: the same radio-and-label pattern as the card pickers, with the radio drawn in the tile. */
+.item-face .item-tier::before {
+  content: "";
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 3px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.pick-input:checked + .item-face .item {
+  border-color: var(--chalk);
+  border-left-color: var(--tc);
+  box-shadow: 0 0 0 2px var(--chalk);
+}
+
+.pick-input:checked + .item-face .item-tier::before {
+  background: radial-gradient(var(--chalk) 42%, transparent 48%);
+  border-color: var(--chalk);
+}
+
+@media (max-width: 22.5rem) {
+  .tabs a {
+    font-size: 0.6875rem;
+  }
+}
+
 @media (max-width: 21.5rem) {
   .board {
     grid-template-columns: minmax(0, 1fr);
@@ -1493,6 +2033,11 @@ main > p,
     display: none;
   }
 
+  .badge {
+    position: static;
+    margin-left: 6px;
+  }
+
   .board {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1548,6 +2093,16 @@ main > p,
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* No pack animation at all: the cards are shown at once, with no backs, no delay and no transform. */
+  .reveal-go .card-back {
+    display: none;
+  }
+
+  .reveal-go .reveal-face {
+    animation: none;
+    transform: none;
+  }
 }
 
 /* Clipped frames and gradients disappear in forced colors: borders and system colors take over. */
@@ -1568,6 +2123,26 @@ main > p,
   .emblem {
     border: 2px solid CanvasText;
     color: CanvasText;
+  }
+
+  .card-slots i,
+  .meter-track,
+  .badge,
+  .pack,
+  .card-back {
+    border: 2px solid CanvasText;
+  }
+
+  .card-slots .is-filled {
+    background: CanvasText;
+  }
+
+  .meter-bar {
+    fill: CanvasText;
+  }
+
+  .pick-input:checked + .item-face .item {
+    outline: 3px solid Highlight;
   }
 
   .slot:not(.is-collapsed) .pick-input:checked + .pick-face {

@@ -5,5 +5,7 @@
     <li><a href="<%= it.nav.resultsHref %>"<% if (it.nav.current === 'results') { %> aria-current="page"<% } %>><%~ include('icon', { id: 'rs' }) %><span><%= it.t('nav.results') %></span></a></li>
 <% } %>
     <li><a href="/c/<%= it.nav.slug %>/ranking"<% if (it.nav.current === 'ranking') { %> aria-current="page"<% } %>><%~ include('icon', { id: 'rk' }) %><span><%= it.t('nav.ranking') %></span></a></li>
+    <li><a href="/c/<%= it.nav.slug %>/cards"<% if (it.nav.current === 'cards') { %> aria-current="page"<% } %>><%~ include('icon', { id: 'cd' }) %><span><%= it.t('nav.cards') %></span></a></li>
+    <li><a href="/c/<%= it.nav.slug %>/packs"<% if (it.nav.current === 'packs') { %> aria-current="page"<% } %>><%~ include('icon', { id: 'pk' }) %><span><%= it.t('nav.packs') %></span><% if (it.nav.badge > 0) { %><span class="badge" aria-hidden="true"><%= it.nav.badge %></span><span class="visually-hidden"> (<%= it.nav.waiting %>)</span><% } %></a></li>
   </ul>
 </nav>

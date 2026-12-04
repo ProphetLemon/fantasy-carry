@@ -1,0 +1,74 @@
+<% /* The item panel of the saved lineup. Open week: one block per slot with its own POST forms, usable without
+     JavaScript. Locked week: only what was used, as text. */ %>
+<% if (it.locked) { %>
+<% const used = it.panels.filter((panel) => panel.equipped.length > 0); %>
+<% if (used.length > 0) { %>
+      <section class="equip" aria-labelledby="items-heading">
+        <h2 id="items-heading"><%= it.t('equip.lockedHeading') %></h2>
+        <ul class="equip-list">
+<% for (const panel of used) { %>
+          <li class="equip-slot t<%= panel.tier %>">
+            <p class="equip-title"><%~ include('icon', { id: panel.icon }) %><%= panel.label %><% if (panel.name) { %>: <%= panel.name %><% } %></p>
+            <ul class="items">
+<% for (const entry of panel.equipped) { %>
+              <li><%~ include('item', { t: it.t, item: entry.item }) %></li>
+<% } %>
+            </ul>
+          </li>
+<% } %>
+        </ul>
+      </section>
+<% } %>
+<% } else { %>
+      <section class="equip" aria-labelledby="items-heading">
+        <h2 id="items-heading"><%= it.t('equip.heading') %></h2>
+        <p class="muted small"><%= it.t('equip.rule') %></p>
+        <div class="equip-list">
+<% for (const panel of it.panels) { %>
+<% if (!panel.usable) { %>
+          <p class="equip-slot equip-slot-none" id="items-<%= panel.slot %>"><span class="equip-title"><%~ include('icon', { id: panel.icon }) %><%= panel.label %><% if (panel.name) { %>: <%= panel.name %><% } %></span><span class="equip-count"><%= panel.summary %></span></p>
+<% } else { %>
+          <details class="equip-slot t<%= panel.tier %>" id="items-<%= panel.slot %>"<% if (panel.open) { %> open<% } %>>
+            <summary><span class="equip-title"><%~ include('icon', { id: panel.icon }) %><%= panel.label %>: <%= panel.name %></span><span class="equip-count"><%= panel.summary %></span></summary>
+<% if (panel.equipped.length > 0) { %>
+            <p class="equip-label"><%= it.t('equip.equipped') %></p>
+            <ul class="items">
+<% for (const entry of panel.equipped) { %>
+              <li>
+                <%~ include('item', { t: it.t, item: entry.item }) %>
+                <form method="post" action="/c/<%= it.slug %>/lineup/unequip" hx-post="/c/<%= it.slug %>/lineup/unequip" hx-target="#lineup" hx-swap="innerHTML">
+                  <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+                  <input type="hidden" name="tournamentId" value="<%= it.tournamentId %>">
+                  <input type="hidden" name="weekLabel" value="<%= it.weekLabel %>">
+                  <input type="hidden" name="slot" value="<%= panel.slot %>">
+                  <input type="hidden" name="itemId" value="<%= entry.id %>">
+                  <button class="button button-small" type="submit" id="unequip-<%= entry.id %>"><%= it.t('equip.remove') %><span class="visually-hidden">: <%= entry.item.name %>, <%= panel.label %></span></button>
+                </form>
+              </li>
+<% } %>
+            </ul>
+<% } %>
+<% if (panel.options.length > 0) { %>
+            <form class="equip-form" method="post" action="/c/<%= it.slug %>/lineup/equip" hx-post="/c/<%= it.slug %>/lineup/equip" hx-target="#lineup" hx-swap="innerHTML">
+              <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+              <input type="hidden" name="tournamentId" value="<%= it.tournamentId %>">
+              <input type="hidden" name="weekLabel" value="<%= it.weekLabel %>">
+              <input type="hidden" name="slot" value="<%= panel.slot %>">
+              <p class="equip-label" id="equip-<%= panel.slot %>-label"><%= it.t('equip.choose') %></p>
+              <div class="item-picks" role="radiogroup" aria-labelledby="equip-<%= panel.slot %>-label">
+<% for (const option of panel.options) { %>
+                <input class="pick-input" type="radio" name="itemId" id="<%= option.id %>" value="<%= option.value %>" required<% if (option.disabled) { %> disabled<% } %><% if (option.item.whyId) { %> aria-describedby="<%= option.item.whyId %>"<% } %>>
+                <label class="pick-face item-face" for="<%= option.id %>"><%~ include('item', { t: it.t, item: option.item }) %></label>
+<% } %>
+              </div>
+              <button class="button button-small" type="submit" id="equip-<%= panel.slot %>-button"><%= it.t('equip.button') %><span class="visually-hidden">: <%= panel.label %></span></button>
+            </form>
+<% } else if (panel.empty) { %>
+            <p class="muted small"><%= panel.empty %></p>
+<% } %>
+          </details>
+<% } %>
+<% } %>
+        </div>
+      </section>
+<% } %>

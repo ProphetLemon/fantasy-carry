@@ -1,0 +1,55 @@
+<%~ include('competition-nav') %>
+<% if (it.error) { %>
+    <div class="notice notice-error" role="alert"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('packs.errorTitle') %></p><p><%= it.error %></p></div></div>
+<% } else if (!it.available) { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('packs.unavailable') }) %>
+<% } %>
+<% if (it.daily.state !== 'unavailable') { %>
+    <section class="panel panel-narrow daily" aria-labelledby="daily-heading">
+      <h2 id="daily-heading"><%= it.t('daily.heading') %></h2>
+<% if (it.daily.state === 'ready') { %>
+      <span class="card-back card-back-large" aria-hidden="true"><span class="brand-mark">FC</span></span>
+      <p><%= it.t('daily.ready') %></p>
+      <form method="post" action="/c/<%= it.slug %>/packs/daily">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <button class="button button-primary button-block" type="submit"><%= it.t('daily.claim') %></button>
+      </form>
+<% } else { %>
+<% if (it.daily.entry) { %>
+<%~ include('reveal', { t: it.t, entries: [it.daily.entry], go: it.daily.reveal, label: it.t('daily.heading') }) %>
+<% } %>
+<% if (it.daily.added) { %>
+      <div role="status">
+<%~ include('notice', { icon: 'n-ok', text: it.daily.added }) %>
+      </div>
+<% } %>
+      <p class="button button-off"><%= it.t('daily.comeBack') %></p>
+      <p class="muted small"><%= it.t('daily.claimedToday') %> <%= it.t('daily.next').replace('{time}', '') %><time datetime="<%= it.daily.next.iso %>" data-local><%= it.daily.next.text %></time>. <%= it.t('daily.utc') %> <%= it.daily.streak %></p>
+<% } %>
+    </section>
+<% } %>
+    <section class="stack" aria-labelledby="packs-heading">
+      <h2 id="packs-heading"><%= it.t('packs.unopened') %></h2>
+<% if (it.unopened.length === 0) { %>
+      <p class="muted"><%= it.t('packs.none') %></p>
+<% } else { %>
+      <ul class="pack-list">
+<% for (const pack of it.unopened) { %>
+        <li class="panel pack-row">
+<%~ include('pack-sealed', { t: it.t, pack, heading: true, available: it.available, csrfToken: it.csrfToken }) %>
+        </li>
+<% } %>
+      </ul>
+<% } %>
+    </section>
+<% if (it.opened.length > 0) { %>
+    <section class="stack" aria-labelledby="opened-heading">
+      <h2 id="opened-heading"><%= it.t('packs.opened') %></h2>
+      <ul class="chips">
+<% for (const pack of it.opened) { %>
+        <li><a href="<%= pack.href %>"><%= pack.title %><% if (pack.date) { %>, <%= pack.date %><% } %></a></li>
+<% } %>
+      </ul>
+    </section>
+<% } %>
+    <p class="muted small"><%= it.t('packs.noTrade') %></p>

@@ -4,6 +4,22 @@
 <% if (it.draft) { %>
 <%~ include('notice', { icon: 'n-i', text: it.t('lineup.draftNotice') }) %>
 <% } %>
+<% if (it.notice) { %>
+<%~ include('notice', { icon: 'n-ok', text: it.notice }) %>
+<% } %>
+<% if (it.itemErrors.length > 0) { %>
+      <div class="notice notice-error" role="alert" id="equip-errors">
+        <%~ include('icon', { id: 'n-e' }) %>
+        <div>
+          <p class="notice-title"><%= it.itemErrorsHeading %></p>
+          <ul>
+<% for (const message of it.itemErrors) { %>
+            <li><%= message %></li>
+<% } %>
+          </ul>
+        </div>
+      </div>
+<% } %>
 <% if (it.errors.length > 0) { %>
       <div class="notice notice-error" role="alert" id="lineup-errors">
         <%~ include('icon', { id: 'n-e' }) %>

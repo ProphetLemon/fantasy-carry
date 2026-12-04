@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { PROVIDERS } from '../../accounts/index.ts';
 import type { Provider } from '../../accounts/index.ts';
+import { IDENTITY_HASH_SECRET_ENV, identityHashSecretFrom } from '../../packs/index.ts';
 
 export interface ProviderCredentials {
   clientId: string;
@@ -15,6 +16,11 @@ export interface AuthConfig {
   secureCookies: boolean;
   /** Raw `SESSION_SECRET` bytes (at least 32); keys are derived from it, it is never used directly. */
   sessionSecret: Buffer;
+  /**
+   * `IDENTITY_HASH_SECRET` (at least 32 bytes): keys the hash of each sign-in identity that already received a
+   * competition's welcome pack (U11). It must never rotate, and it is never the session secret.
+   */
+  identityHashSecret: string;
   /** Only providers with both credentials are enabled. */
   providers: Partial<Record<Provider, ProviderCredentials>>;
   /**
@@ -35,8 +41,9 @@ function value(env: Env, name: string): string | undefined {
 }
 
 /**
- * Reads `PUBLIC_BASE_URL`, `SESSION_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET` and
- * `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, and the optional `ALPHA_INVITE_CODE`. Throws on a missing or short session secret, on a
+ * Reads `PUBLIC_BASE_URL`, `SESSION_SECRET`, `IDENTITY_HASH_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET` and
+ * `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, and the optional `ALPHA_INVITE_CODE`. Throws on a missing or short session
+ * secret or identity hash secret (same rule for both: required, at least 32 bytes), on a
  * provider with only one of its two credentials, and on a missing or non-http(s) base URL while a
  * provider is enabled. Error messages name the variable, never its value.
  */
@@ -49,6 +56,8 @@ export function loadAuthConfig(env: Env): AuthConfig {
   if (sessionSecret.length < MIN_SESSION_SECRET_BYTES) {
     throw new Error(`SESSION_SECRET must be at least ${MIN_SESSION_SECRET_BYTES} bytes long.`);
   }
+  // The rule itself lives with the packs domain; like every other variable here, surrounding whitespace is dropped.
+  const identityHashSecret = identityHashSecretFrom({ [IDENTITY_HASH_SECRET_ENV]: value(env, IDENTITY_HASH_SECRET_ENV) });
 
   const providers: AuthConfig['providers'] = {};
   for (const provider of PROVIDERS) {
@@ -79,6 +88,7 @@ export function loadAuthConfig(env: Env): AuthConfig {
     publicBaseUrl: baseUrl.origin,
     secureCookies: baseUrl.protocol === 'https:',
     sessionSecret,
+    identityHashSecret,
     providers,
     ...(inviteCode ? { inviteCode } : {}),
   };

@@ -53,14 +53,14 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 
 **Happy path**
 1. User sees the list of open competitions (MVP: LEC and LES; 🟡 LCS if time allows — §10), each with status ("Joined" / "Join") and its next lock time with timezone (NFR-I18N-3).
-2. User selects **Join LEC**. A confirmation states what they get: all players at gray tier, plus a welcome pack.
-3. Server creates the membership, grants every player of that competition at **gray** (✅ §3), and creates the welcome pack (🟡 §6; contents e.g. 1 blue + 2 green players + 1 item; 🟡 grows with the week of the split when joining late).
-4. User is sent to **Pack opening** (sketch below) and opens the welcome pack (server-side random, NFR-FAIR-2/3).
-5. Result screen lists the cards/items with tier text + icon and a **Go to lineup** button (F3).
+2. User selects **Join LEC**.
+3. Server creates the membership, grants every player of that competition at **gray** (✅ §3), and grants the welcome pack, unopened (✅ §10b: 1 blue + 2 green players + 1 green item; once per sign-in identity, [U11](#u11)). A member who joined before packs existed gets theirs the first time they load a page of that competition.
+4. User lands on the **lineup** (✅ §4). A notice there and a badge on the **Packs** tab lead to the pack, which the user opens when they want (server-side random, stored before the page is drawn; NFR-FAIR-2/3). Two buttons open it: with the reveal animation, or without it.
+5. The opened pack lists its cards and items with tier text + icon and a **Go to the lineup** button (F3).
 6. Joining a second competition (e.g. LES) repeats 1–5; nothing carries over between competitions (✅ §2).
 
 **Edge cases**
-- User joins mid-season → welcome pack size follows 🟡 §6 catch-up rule (exact sizes: [U1](#u1)).
+- User joins mid-season → the same welcome pack ([U1](#u1)); a pack that grows for late joiners (🟡 §6) is not built.
 - Double-click or reload on Join/Open → idempotent: one membership, one welcome pack, one set of results (NFR-FAIR-3).
 - User leaves the pack unopened → pack stays in the Packs screen; lineup is still buildable with gray cards (all players are owned at gray).
 - Competition with no scoreboards (team cards, 🟡 §2) → list shows "Team cards" so the user knows what they will collect.
@@ -106,12 +106,13 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 
 ## F4 — Equip items
 
-**Entry:** a lineup slot → **Items** (opens the item equip panel).
+**Entry:** the **Items** section under the lineup board, one block per slot of the saved lineup (it opens in place and works without JavaScript).
 **Enforces:** §3 slots by tier; §5 items.
 
 **Rules applied**
 - Slots by tier: gray 0 · green 1 · blue 2 · purple/gold 3 (✅ §3). Coach/team cards use the same table (✅ §3).
-- Items are **consumed when equipped**, whether or not the goal is met (✅ §5).
+- Items are **consumed when the week locks**, whether or not the goal is met; until the lock an equipped item can be removed and goes back to the inventory (✅ §5, [U6](#u6)).
+- Role-specific items only go on a card of that role, and coach items only on the coach card (✅ [U5](#u5)).
 - If the player plays **0 games** that week, the item is **refunded** (✅ §5).
 - The same item cannot be equipped twice on the same player (✅ §5).
 - Equipped items add their cost to the lineup total; higher item tiers cost more (✅ §3, §5).
@@ -120,20 +121,20 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 **Happy path**
 1. User opens the Items panel for a slot. It shows "Slots 1 / 2 used" for the card's tier (text, not color only — NFR-A11Y-5) and the items already equipped.
 2. The panel lists owned items with goal text (e.g. "+5 if vision score ≥ 100"), item tier and cost.
-3. User selects an item → a confirmation states that the item is **consumed on equip**.
-4. User confirms → item moves to the slot; cost meter updates; confirmation announced to screen readers (NFR-A11Y-7).
-5. Repeat until slots are full; save the lineup (F3).
+3. User selects an item and **Equip** → the item moves to the slot; the cost meter updates; the result is announced to screen readers (NFR-A11Y-7). There is no confirmation step: the panel states the rule (used up at the lock, returned after a week with 0 games) and the item can be removed until the lock.
+4. Repeat until slots are full. Equipping saves at once; the lineup's cards are saved separately (F3).
 
 **Edge cases**
 - Gray card → panel says "Gray cards have no item slots" (no equip button).
 - All slots used → remaining items disabled with "No free slots".
 - Item already equipped on this player → disabled with "Already equipped on this player" (other players may hold a copy).
 - Equipping would exceed the cost cap → refused with the overage; item stays in inventory.
-- Role-specific items (🟡 §5) on another role → restriction not decided ([U5](#u5)).
+- Role-specific items on another role → not offered in that slot's list; a request for it anyway is refused ([U5](#u5)).
 - Lock passed → panel is read-only.
 - Player has 0 games that week → after the week is finalized the item returns to inventory (✅ §5); the Results screen says so.
-- Swapping out a player that has items equipped before lock → what happens to the items is [U6](#u6).
-- Unequipping an item before lock → not decided ([U6](#u6)).
+- Swapping out a player that has items equipped before lock → the items go back to the inventory ([U6](#u6)).
+- Removing an item before lock → allowed, it goes back to the inventory ([U6](#u6)).
+- A card raised a tier after the lineup was saved → the lineup keeps the saved tier (slots and cost) until it is saved again or an item is equipped; the page says so.
 
 ---
 
@@ -168,15 +169,15 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 
 ## F6 — Daily card and end-of-week packs
 
-**Entry:** Competition home → **Packs**; a "Daily card ready" prompt on the competition home.
+**Entry:** the **Packs** tab of a competition; a notice on the lineup and a count on the tab say when the daily card or a pack is waiting.
 **Enforces:** §6 packs; §1 packs/cards/items can never be bought, sold or traded.
 
 **Rules applied**
 - Daily login: **1 card (player or item)** in each joined competition (✅ §6).
 - End of each week: **1 pack for everyone**, plus **1 extra pack** if the weekly score is **above the competition's average** (✅ §6). Not scaled by score (§6 note).
-- Packs are earned through logins and login streaks (✅ §6); streaks tolerate a missed day (🟡 §6).
+- Packs are earned through logins and login streaks (✅ §6). "Daily" is the UTC day and a streak tolerates one missed day (✅ [U8](#u8)); the page shows the streak and when the next card is.
 - Which pack type each reward grants and pack sizes: tuned in playtesting (🟡 §6).
-- Inventory cap and expiry (🟡 §5).
+- Inventory: at most 15 items, the lowest tier is discarded when it is full, and items expire at the end of the split (✅ §10b, [U10](#u10)).
 
 **Happy path — daily card**
 1. User signs in and opens a competition; a **Claim daily card** button shows if not yet claimed today.
@@ -184,17 +185,17 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 3. Card is added to that competition's collection; the button becomes "Come back tomorrow".
 
 **Happy path — weekly packs**
-1. When the week is finalized (F5), the server grants 1 pack to every member of the competition and 1 extra to those above the average.
-2. User sees "New packs" on the competition home and opens them from **Packs** (sketch below).
+1. When the week is finalized (F5), the server grants 1 pack to every member with a lineup that week and 1 extra to those above the average of those members (✅ [U9](#u9)). There is no scheduler: the first competition page anyone loads after that moment grants them, once.
+2. User sees the count on the **Packs** tab and opens each pack there; every pack says why it was earned.
 3. Results are added to the collection (cards) and inventory (items).
 
 **Edge cases**
-- Day boundary for "daily" (timezone/UTC) → [U8](#u8).
-- Missing a day → streak behavior 🟡 §6 (tolerant); exact rule not decided.
+- Day boundary for "daily" → 00:00 UTC ([U8](#u8)); the time of the next card is shown in the user's zone.
+- Missing a day → the streak continues; missing two restarts it ([U8](#u8)).
 - Double claim / double open (reload, two tabs) → exactly one grant (NFR-FAIR-3).
-- Average is computed from which users (all members vs. those with a lineup) → [U9](#u9).
-- User did not play (no lineup) this week → whether they still receive the "everyone" pack: [U3](#u3).
-- Inventory cap reached (🟡 §5) → pack opens but over-cap behavior is not decided ([U10](#u10)).
+- Average is computed from the members with a lineup that week ([U9](#u9)).
+- User did not play (no lineup) this week → no weekly pack ([U9](#u9)).
+- Inventory cap reached → the pack opens, the lowest-tier item is discarded and the opened pack names what was discarded ([U10](#u10)).
 - Rewards are granted without the user being online (NFR-AVAIL-4); the user sees them on next sign-in.
 - There is no way to buy, gift or trade packs — no such control exists (NFR-LEGAL-3).
 
@@ -354,7 +355,7 @@ After finalization the badge reads `● FINAL · <date>`.
 
 ## Screen inventory
 
-Routes are proposals; navigation on mobile is a bottom tab bar (Lineup, Cards, Packs, Results) inside a competition, with a competition switcher in the header.
+Routes are proposals unless a row says what was built; navigation on mobile is a bottom tab bar (Lineup, Results, Ranking, Cards, Packs) inside a competition, with a link to the competitions list in the header.
 
 | Screen | Route (proposed) | Purpose | Flows |
 |---|---|---|---|
@@ -364,10 +365,11 @@ Routes are proposals; navigation on mobile is a bottom tab bar (Lineup, Cards, P
 | Competition home | `/c/:competition` | Week status, lock time, claim daily card, new packs | F2, F3, F5, F6 |
 | Lineup builder | `/c/:competition/lineup` | Build and save the weekly lineup | F3 |
 | Card picker | (sheet on lineup) | Choose a card for a slot with eligibility reasons | F3 |
-| Item equip panel | (sheet on lineup) | Equip items by slot | F4 |
-| Cards / collection | `/c/:competition/cards` | Browse owned cards and items | F2, F4, F6 |
-| Packs | `/c/:competition/packs` | List unopened packs, claim daily card | F2, F6 |
-| Pack opening | `/c/:competition/packs/:id` | Open a pack, reveal results | F2, F6 |
+| Item equip panel | (section on lineup; `POST /c/:competition/lineup/equip`, `/unequip`) | Equip and remove items by slot, cost meter | F4 |
+| Cards / collection | `/c/:competition/cards` (`?show=coaches`, `?show=items`) | Browse owned cards by tier with copies; item inventory with its 15-place meter | F2, F4, F6 |
+| Tier-up | `/c/:competition/cards/tier-up/:kind/:id` | Confirm and raise a card with 3 copies | F2 |
+| Packs | `/c/:competition/packs` (`POST …/packs/daily`) | List unopened packs, claim daily card | F2, F6 |
+| Pack opening | `/c/:competition/packs/:id` (`POST …/open`) | Open a pack, reveal results, name discarded items | F2, F6 |
 | Weekly results | `/c/:competition/week/:n` | Points per card, provisional/final | F5 |
 | Ranking | `/c/:competition/ranking` | Per-competition ranking, paginated | F5 |
 | Drop rates | `/drop-rates` | Published pack odds | F6 |

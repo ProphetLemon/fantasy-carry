@@ -1,0 +1,4 @@
+<% /* What waits on the packs page, said once at the top of the lineup. The Packs tab carries the same as a badge. */ %>
+<% if (it.nav.badge > 0) { %>
+    <p class="notice"><%~ include('icon', { id: 'n-i' }) %><span><% if (it.nav.daily) { %><%= it.t('notify.daily') %> <a href="/c/<%= it.nav.slug %>/packs"><%= it.t('notify.dailyLink') %></a><% } %><% if (it.nav.daily && it.nav.unopened > 0) { %><br><% } %><% if (it.nav.unopened > 0) { %><%= it.t('notify.packs').replace('{count}', it.nav.unopened) %> <a href="/c/<%= it.nav.slug %>/packs"><%= it.t('notify.packsLink') %></a><% } %></span></p>
+<% } %>

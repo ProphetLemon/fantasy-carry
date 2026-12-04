@@ -9,7 +9,7 @@ import type { AuthConfig } from '../../src/web/auth/index.ts';
 import { getUser } from '../../src/accounts/index.ts';
 import { createTestDb } from '../helpers/db.ts';
 import type { TestDb } from '../helpers/db.ts';
-import { TEST_SESSION_SECRET, testAuthConfig } from './helpers.ts';
+import { TEST_IDENTITY_HASH_SECRET, TEST_SESSION_SECRET, testAuthConfig } from './helpers.ts';
 
 // ---------------------------------------------------------------------------
 // Fake providers (no network): a fetch that answers the documented endpoints.
@@ -131,19 +131,34 @@ function s256(verifier: string): string {
 // ---------------------------------------------------------------------------
 
 describe('auth configuration', () => {
-  const base = { PUBLIC_BASE_URL: 'https://fantasy.example', SESSION_SECRET: TEST_SESSION_SECRET };
+  const secrets = { SESSION_SECRET: TEST_SESSION_SECRET, IDENTITY_HASH_SECRET: TEST_IDENTITY_HASH_SECRET };
+  const base = { PUBLIC_BASE_URL: 'https://fantasy.example', ...secrets };
 
   test('SESSION_SECRET is required and must be at least 32 bytes; the error never echoes it', () => {
-    assert.throws(() => loadAuthConfig({ PUBLIC_BASE_URL: 'http://localhost:3000' }), /SESSION_SECRET is required/);
+    assert.throws(
+      () => loadAuthConfig({ PUBLIC_BASE_URL: 'http://localhost:3000', IDENTITY_HASH_SECRET: TEST_IDENTITY_HASH_SECRET }),
+      /SESSION_SECRET is required/,
+    );
     const short = 'too-short-secret-value';
     assert.throws(
-      () => loadAuthConfig({ SESSION_SECRET: short }),
+      () => loadAuthConfig({ ...secrets, SESSION_SECRET: short }),
       (error: Error) => /at least 32 bytes/.test(error.message) && !error.message.includes(short),
     );
   });
 
+  test('IDENTITY_HASH_SECRET is required and must be at least 32 bytes; the error never echoes it', () => {
+    assert.throws(() => loadAuthConfig({ SESSION_SECRET: TEST_SESSION_SECRET }), /IDENTITY_HASH_SECRET is required/);
+    assert.throws(() => loadAuthConfig({ ...secrets, IDENTITY_HASH_SECRET: '   ' }), /IDENTITY_HASH_SECRET is required/);
+    const short = 'short-identity-secret';
+    assert.throws(
+      () => loadAuthConfig({ ...secrets, IDENTITY_HASH_SECRET: short }),
+      (error: Error) => /IDENTITY_HASH_SECRET must be at least 32 bytes/.test(error.message) && !error.message.includes(short),
+    );
+    assert.equal(loadAuthConfig(secrets).identityHashSecret, TEST_IDENTITY_HASH_SECRET);
+  });
+
   test('a provider without credentials is disabled; the app config is still valid', () => {
-    const config = loadAuthConfig({ SESSION_SECRET: TEST_SESSION_SECRET });
+    const config = loadAuthConfig(secrets);
     assert.deepEqual(config.providers, {});
     assert.equal(config.secureCookies, false);
   });
@@ -155,7 +170,7 @@ describe('auth configuration', () => {
 
   test('PUBLIC_BASE_URL is required with an enabled provider and must be http(s)', () => {
     assert.throws(
-      () => loadAuthConfig({ SESSION_SECRET: TEST_SESSION_SECRET, DISCORD_CLIENT_ID: 'id', DISCORD_CLIENT_SECRET: 's' }),
+      () => loadAuthConfig({ ...secrets, DISCORD_CLIENT_ID: 'id', DISCORD_CLIENT_SECRET: 's' }),
       /PUBLIC_BASE_URL/,
     );
     assert.throws(() => loadAuthConfig({ ...base, PUBLIC_BASE_URL: 'ftp://x' }), /PUBLIC_BASE_URL/);

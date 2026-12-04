@@ -1,6 +1,6 @@
 /* Fantasy Carry: small progressive enhancements. Every page works without this file: the server renders times in
-   UTC (or in the zone stored in the fc_tz cookie) and the remaining time at request time, and the lineup board is
-   a plain form of radio groups with every list open. */
+   UTC (or in the zone stored in the fc_tz cookie) and the remaining time at request time, the lineup board is
+   a plain form of radio groups with every list open, and items are equipped and removed with plain POST forms. */
 (() => {
   'use strict';
 
@@ -117,6 +117,14 @@
     if (slot && toggleOf(slot) && !toggleOf(slot).hidden && !slot.classList.contains('is-collapsed')) closeSlot(slot);
   });
 
+  // --- Item panel: after an equip or a remove the pressed button can be gone (the slot is full, the item moved).
+  // The server leaves that slot's panel open; the keyboard stays there instead of falling back to the page top.
+  function keepFocusInPanel() {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const summary = document.querySelector('.equip-slot[open] > summary');
+    if (summary) summary.focus();
+  }
+
   function refresh() {
     showLocalTimes();
     updateCountdowns();
@@ -125,5 +133,8 @@
 
   refresh();
   setInterval(updateCountdowns, 30000);
-  document.addEventListener('htmx:afterSettle', refresh);
+  document.addEventListener('htmx:afterSettle', () => {
+    refresh();
+    keepFocusInPanel();
+  });
 })();

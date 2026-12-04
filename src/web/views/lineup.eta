@@ -1,4 +1,5 @@
 <%~ include('competition-nav') %>
+<%~ include('rewards-banner') %>
     <p class="muted"><%= it.t('lineup.intro') %></p>
     <div class="status-region" id="lineup-status" role="status" aria-live="polite" aria-atomic="false">
 <%~ include('lineup-messages') %>

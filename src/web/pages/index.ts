@@ -8,14 +8,22 @@
  *
  * Product decisions that are proposals, not rules (see the task log): points are provisional until the week's last
  * match is more than {@link FINAL_AFTER_MS} old; the ranking needs a signed-in user but not a membership.
+ *
+ * The M3 pages live in their own modules and are registered from here: the collection (`collection.ts`), the packs
+ * and the daily card (`packs.ts`) and the lineup's item panel (`equip.ts`). `rewards.ts` grants the welcome and
+ * weekly packs lazily whenever a member loads a competition page.
  */
 import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isMember, joinCompetition } from '../../accounts/index.ts';
 import type { User } from '../../accounts/index.ts';
+import { getCardTiers } from '../../collection/index.ts';
+import type { CardRef } from '../../collection/index.ts';
 import type { Sql } from '../../db/client.ts';
 import { getCompetitionBySlug } from '../../esports/repository.ts';
 import type { Role } from '../../esports/types.ts';
+import { defaultConfig } from '../../game/config.ts';
+import type { Tier } from '../../game/config.ts';
 import { loadCoachSubtitles } from '../../game/staff/index.ts';
 import type { CoachSubtitle } from '../../game/staff/index.ts';
 import { findCurrentOrNextWeek, isLocked, loadCompetitionWeeks } from '../../game/weeks/index.ts';
@@ -28,7 +36,9 @@ import {
   saveLineup,
   scoreLineupForWeek,
 } from '../../lineups/index.ts';
-import type { LineupInput, SaveViolation, WeekLineup } from '../../lineups/index.ts';
+import { listInventory } from '../../items/index.ts';
+import type { InventoryItem } from '../../items/index.ts';
+import type { EquipViolation, LineupInput, SaveViolation, SlotName, WeekLineup, WeekRef } from '../../lineups/index.ts';
 import { LANGUAGES, translator } from '../i18n/index.ts';
 import type { Language } from '../i18n/index.ts';
 import { requireUser } from '../auth/index.ts';
@@ -49,14 +59,26 @@ import {
 } from './format.ts';
 import { DEFAULT_CHAMPIONS_DIR, loadCardArt, loadChampionManifest } from './art.ts';
 import type { CardArt } from './art.ts';
+import { cardSlots, ROLE_ICONS, tierNumber } from './card-views.ts';
+import type { CardView } from './card-views.ts';
+import { registerCollectionPages } from './collection.ts';
+import { equipPanels, registerEquipRoutes } from './equip.ts';
+import type { EquipOutcome } from './equip.ts';
+import { meterView } from './item-views.ts';
+import { waitingFor } from './kit.ts';
+import type { MemberContext, NavTab, PageKit } from './kit.ts';
 import { coachSubtitleText, violationMessage } from './messages.ts';
+import { registerPackPages } from './packs.ts';
 import { latestSeason, listCompetitions, loadCompetitionSummaries, loadNames, loadRoster, tournamentSeason } from './queries.ts';
 import type { RosterEntry } from './queries.ts';
+import { createRewards } from './rewards.ts';
 
 export { DEFAULT_SOURCE_URL, FINAL_AFTER_MS } from './format.ts';
 
 export interface PagesOptions {
   db: Sql;
+  /** Secret of the welcome-pack identity hashes (U11): `AuthConfig.identityHashSecret`. It must never rotate. */
+  identityHashSecret: string;
   /** Clock used for locks, countdowns and the provisional/final label (injectable for tests). */
   now?: () => Date;
   /** Source-code link for the footer; defaults to `SOURCE_URL`, then the project repository. */
@@ -84,37 +106,6 @@ function integer(value: unknown): number | null {
  * are our own: the acronym in our type inside a cut-corner shape, in colors of our palette. Never an official logo.
  */
 const COMPETITION_ACCENTS: Record<string, 'lec' | 'les'> = { lec: 'lec', les: 'les' };
-
-/** Sprite ids of the role glyphs (`views/icons.eta`). */
-const ROLE_ICONS: Record<Role | 'Coach', string> = {
-  Top: 'r-top',
-  Jungle: 'r-jgl',
-  Mid: 'r-mid',
-  Bot: 'r-adc',
-  Support: 'r-sup',
-  Coach: 'r-co',
-};
-
-/** What `views/card.eta` draws. Every card is gray in M2; the partial supports the five tiers. */
-interface CardView {
-  tier: 1 | 2 | 3 | 4 | 5;
-  role: Role | 'Coach';
-  coach: boolean;
-  /** Player name, or the team name on a coach card. */
-  name: string;
-  /** Team of a player card as neutral text; empty on a coach card. */
-  team: string;
-  /** Coach card only: head coach or coaching staff; empty when there is nothing to show. */
-  subtitle: string;
-  /** Signature champion; null shows the role glyph. */
-  art: CardArt | null;
-  /** Why the card needs attention or cannot be chosen; empty when there is nothing to say. */
-  note: string;
-  /** Id of the note element, named by the radio's `aria-describedby`. */
-  noteId: string;
-  /** True when the note is a flag on the chosen card (it blocks saving), false when it only explains a disabled card. */
-  flagged: boolean;
-}
 
 /** One radio of a slot's picker: a card, or the empty choice (`card` is null). */
 interface PickView {
@@ -159,6 +150,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   }
   const { db } = options;
   const now = options.now ?? (() => new Date());
+  const rewards = createRewards({ db, now, identityHashSecret: options.identityHashSecret });
   const sourceLink = safeUrl(options.sourceUrl ?? process.env.SOURCE_URL) ?? DEFAULT_SOURCE_URL;
   const eta = createEta();
   // Loaded once at startup: a missing or invalid manifest simply means no card art.
@@ -199,24 +191,32 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   const resultsHref = (slug: string, week: { tournamentId: number; weekLabel: string }) =>
     `/c/${slug}/weeks/${week.tournamentId}/${encodeURIComponent(week.weekLabel)}`;
 
-  /** The signed-in user (guaranteed by `requireUser`) and the competition, or null after answering 404 / redirect. */
+  /**
+   * The signed-in user (guaranteed by `requireUser`) and the competition, or null after answering 404 / redirect.
+   * A member is first granted what they are owed (the welcome pack, the packs of final weeks), so members from
+   * before M3 get theirs on the first competition page they load.
+   */
   async function memberContext(
     request: FastifyRequest,
     reply: FastifyReply,
     slug: string,
     rule: { requireMembership: boolean },
-  ) {
+  ): Promise<MemberContext | null> {
     const user = (await request.getUser()) as User;
     const competition = await getCompetitionBySlug(db, slug);
     if (!competition) {
       await reply.callNotFound();
       return null;
     }
-    if (rule.requireMembership && !(await isMember(db, user.id, slug))) {
+    const member = await isMember(db, user.id, competition.slug);
+    if (rule.requireMembership && !member) {
       await reply.header('cache-control', GET_ONLY_NO_STORE).redirect('/competitions', 303);
       return null;
     }
-    return { user, competition };
+    const { t } = request;
+    if (!member) return { user, competition, member, rewards: null, t };
+    await rewards.ensure(user.id, competition.slug);
+    return { user, competition, member, rewards: await rewards.summary(user.id, competition.slug), t };
   }
 
   async function currentWeek(slug: string): Promise<CompetitionWeek | null> {
@@ -224,15 +224,14 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     return season === null ? null : findCurrentOrNextWeek(db, slug, season, now());
   }
 
-  const navModel = (
-    slug: string,
-    current: 'lineup' | 'results' | 'ranking',
-    week: { tournamentId: number; weekLabel: string } | null,
-  ) => ({
-    slug,
-    current,
-    resultsHref: week ? resultsHref(slug, week) : null,
-  });
+  /** The competition tabs. Without `week`, the results tab points at the current week (none: no results tab). */
+  async function nav(context: MemberContext, current: NavTab, week?: WeekRef | null) {
+    const slug = context.competition.slug;
+    const target = week === undefined ? await currentWeek(slug) : week;
+    return { slug, current, resultsHref: target ? resultsHref(slug, target) : null, ...waitingFor(context.t, context.rewards) };
+  }
+
+  const kit: PageKit = { db, now, manifest, memberContext, nav, currentWeek, timeZoneOf };
 
   // --- Competitions and joining (F2) -------------------------------------------------------
 
@@ -286,6 +285,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       const context = await memberContext(request, reply, request.params.slug, { requireMembership: false });
       if (!context) return reply;
       await joinCompetition(db, context.user.id, context.competition.slug);
+      // The welcome pack arrives with the membership (U11: once per sign-in identity); the lineup page would grant it too.
+      await rewards.ensure(context.user.id, context.competition.slug);
       return reply.header('cache-control', GET_ONLY_NO_STORE).redirect(`/c/${context.competition.slug}/lineup`, 303);
     },
   );
@@ -295,6 +296,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   interface LineupScreen {
     request: FastifyRequest;
     reply: FastifyReply;
+    /** The member the screen is drawn for. */
+    context: MemberContext;
     slug: string;
     competitionName: string;
     week: CompetitionWeek;
@@ -306,6 +309,21 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     rejection?: string;
     saved?: boolean;
     draft?: boolean;
+    /** What an equip or a remove just did, said in the live region. */
+    notice?: string;
+    /** Why an equip or a remove was refused; with its heading, `rejection` is listed under it too. */
+    itemErrors?: EquipViolation[];
+    itemErrorsHeading?: string;
+    /** The item panel that stays open after acting on it. */
+    openSlot?: SlotName;
+  }
+
+  /** What the lineup screen needs from the M3 services: the member's tier of every card on it and their items. */
+  interface LineupExtras {
+    /** Collection tier by `player:<id>` or `coach:<team id>`; a card without an entry is gray. */
+    tiers: Map<string, Tier>;
+    /** Owned items (available and equipped); empty for a locked week, where nothing can be chosen. */
+    inventory: InventoryItem[];
   }
 
   /** The values chosen on the screen: what was submitted, else what is stored. */
@@ -347,6 +365,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     art: Map<number, CardArt>,
     subtitles: Map<number, CoachSubtitle>,
     offRoster: OffRoster,
+    extras: LineupExtras,
   ) {
     const { request, week, roster, lineup, slug } = screen;
     const { t, lang } = request;
@@ -356,6 +375,17 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     const locked = isLocked(week, clock);
     const selected = selections(screen);
 
+    /** The saved card of a slot as a form value; empty without one. */
+    const storedValue = (slot: SlotName) => String((slot === 'Coach' ? lineup?.coachTeamId : lineup?.slots[slot]) ?? '');
+    const collectionTier = (slot: SlotName, value: string): Tier =>
+      extras.tiers.get(`${slot === 'Coach' ? 'coach' : 'player'}:${value}`) ?? 'gray';
+    /**
+     * The tier a card is drawn at. While the week is open it is the collection's, which the next save or equip
+     * applies; once locked, the saved card keeps the tier frozen in the lineup.
+     */
+    const tierOf = (slot: SlotName, value: string): Tier =>
+      locked && value !== '' && value === storedValue(slot) ? (lineup?.slotTiers[slot] ?? 'gray') : collectionTier(slot, value);
+
     /** A slot's picker: the empty choice, the roster cards and, when chosen, a card that left the roster. */
     const slotView = (
       slot: Role | 'Coach',
@@ -364,7 +394,20 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       rosterCards: { value: string; teamId: number; card: Pick<CardView, 'name' | 'team' | 'subtitle' | 'art'> }[],
       offRosterName: string | undefined,
     ): SlotView => {
-      const base = { tier: 1 as const, role: slot, coach: slot === 'Coach' };
+      const onSlot = lineup?.items[slot] ?? [];
+      /** What the tier adds to a card's face: its frame, its cost (with the items on it) and its item slots. */
+      const face = (value: string) => {
+        const tier = tierOf(slot, value);
+        const stored = value === storedValue(slot);
+        const itemsCost = stored ? onSlot.reduce((sum, item) => sum + defaultConfig.itemCost[item.definition.tier], 0) : 0;
+        return {
+          tier: tierNumber(tier),
+          role: slot,
+          coach: slot === 'Coach',
+          cost: String(defaultConfig.cardCost[tier] + itemsCost),
+          slots: cardSlots(t, tier, stored ? onSlot.length : 0),
+        };
+      };
       const picks: PickView[] = rosterCards.map(({ value, teamId, card }) => {
         const id = `pick-${name}-${value}`;
         const notPlaying = !playing.has(teamId);
@@ -376,7 +419,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           // A chosen card is never disabled: a disabled checked radio is not submitted, which would silently drop it.
           disabled: notPlaying && !checked,
           card: {
-            ...base,
+            ...face(value),
             ...card,
             note: notPlaying ? t('lineup.notPlaying') : '',
             noteId: notPlaying ? `${id}-note` : '',
@@ -392,7 +435,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           checked: true,
           disabled: false,
           card: {
-            ...base,
+            ...face(chosenValue),
             name: offRosterName,
             team: '',
             subtitle: '',
@@ -461,7 +504,40 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     );
     const lockText = week.lockAt ? formatInstant(week.lockAt, lang, zone) : '';
     const messages = screen.errors.map((error) => violationMessage(t, error));
-    if (screen.rejection) messages.unshift(screen.rejection);
+    const itemMessages = (screen.itemErrors ?? []).map((error) => violationMessage(t, error));
+    // A rejection that is not a rule violation (LOCKED) is listed with whatever was refused: the save or the item.
+    if (screen.rejection) (screen.itemErrorsHeading ? itemMessages : messages).unshift(screen.rejection);
+
+    // The item panel works on the saved lineup, never on unsaved choices.
+    const savedCards = ([...ROLES, 'Coach'] as SlotName[]).map((slot) => {
+      const value = storedValue(slot);
+      const id = Number(value);
+      const name =
+        value === ''
+          ? ''
+          : slot === 'Coach'
+            ? (roster.find((entry) => entry.teamId === id)?.teamName ?? offRoster.teams.get(id) ?? '')
+            : (roster.find((entry) => entry.playerId === id && entry.role !== 'Coach')?.playerName ?? offRoster.players.get(id) ?? '');
+      return { slot, value, name, tier: tierOf(slot, value) };
+    });
+    const panels = equipPanels({
+      t,
+      language: lang,
+      lineup,
+      locked,
+      lockAt: week.lockAt,
+      inventory: extras.inventory,
+      slots: savedCards.map(({ slot, value, name, tier }) => ({
+        slot,
+        label: t(`slot.${slot}`),
+        icon: ROLE_ICONS[slot],
+        card: value === '' ? null : { name, tier },
+      })),
+      openSlot: screen.openSlot ?? null,
+    });
+    // A tier-up after the save: the cost below is still the saved one until the lineup is saved or an item equipped.
+    const staleTier =
+      !locked && lineup !== null && savedCards.some(({ slot, value }) => value !== '' && lineup.slotTiers[slot] !== collectionTier(slot, value));
     const remainingMs = week.lockAt && !locked ? week.lockAt.getTime() - clock.getTime() : null;
 
     return {
@@ -483,6 +559,12 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       errors: messages,
       saved: screen.saved === true,
       draft: screen.draft === true,
+      notice: screen.notice ?? '',
+      itemErrors: itemMessages,
+      itemErrorsHeading: screen.itemErrorsHeading ?? '',
+      meter: meterView(t('meter.cost'), lineup?.cost ?? 0, defaultConfig.lineupCap, { left: t('meter.left'), over: t('meter.over') }),
+      staleTier,
+      panels,
       csrfToken: screen.reply.csrfToken(),
       resultsHref: resultsHref(slug, week),
     };
@@ -506,7 +588,19 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       teamIds: screen.roster.map((entry) => entry.teamId),
       at: screen.week.lockAt ?? now(),
     });
-    const data = lineupData(screen, art, subtitles, offRoster);
+    // The member's tier of every card on the screen, and the items they can equip while the week is open.
+    const scope = { userId: screen.context.user.id, competitionSlug: screen.slug };
+    const refs = new Map<string, CardRef>();
+    for (const entry of screen.roster) {
+      if (entry.role !== 'Coach') refs.set(`player:${entry.playerId}`, { kind: 'player', playerId: entry.playerId });
+      refs.set(`coach:${entry.teamId}`, { kind: 'coach', teamId: entry.teamId });
+    }
+    for (const playerId of offRoster.players.keys()) refs.set(`player:${playerId}`, { kind: 'player', playerId });
+    for (const teamId of offRoster.teams.keys()) refs.set(`coach:${teamId}`, { kind: 'coach', teamId });
+    const owned = await getCardTiers(db, scope, [...refs.values()]);
+    const tiers = new Map([...refs.keys()].map((key, index) => [key, owned[index] ?? 'gray']));
+    const inventory = isLocked(screen.week, now()) ? [] : await listInventory(db, scope);
+    const data = lineupData(screen, art, subtitles, offRoster, { tiers, inventory });
     reply.code(status).header('cache-control', GET_ONLY_NO_STORE).header('vary', 'HX-Request');
     if (request.headers['hx-request'] === 'true') {
       return reply.type('text/html; charset=utf-8').send(eta.render('lineup-fragment', data));
@@ -515,7 +609,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       title: fill(request.t('lineup.documentTitle'), { name: screen.competitionName }),
       heading: fill(request.t('lineup.headingNoWeek'), { name: screen.competitionName }),
       subheading: screen.week.weekLabel,
-      nav: navModel(screen.slug, 'lineup', screen.week),
+      nav: await nav(screen.context, 'lineup', screen.week),
       ...data,
     });
   }
@@ -529,7 +623,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       return reply.header('cache-control', GET_ONLY_NO_STORE).page('lineup-empty.eta', {
         title: fill(request.t('lineup.documentTitle'), { name: competition.name }),
         heading: fill(request.t('lineup.headingNoWeek'), { name: competition.name }),
-        nav: navModel(competition.slug, 'lineup', null),
+        nav: await nav(context, 'lineup', null),
         slug: competition.slug,
         rankingLabel: fill(request.t('ranking.heading'), { name: competition.name }),
       });
@@ -539,6 +633,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       {
         request,
         reply,
+        context,
         slug: competition.slug,
         competitionName: competition.name,
         week,
@@ -549,6 +644,46 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       200,
     );
   });
+
+  /** The week of the competition's calendar named by a form, or undefined. */
+  async function findWeek(slug: string, ref: WeekRef): Promise<CompetitionWeek | undefined> {
+    const season = await tournamentSeason(db, ref.tournamentId);
+    return (season === null ? [] : await loadCompetitionWeeks(db, slug, season)).find(
+      (candidate) => candidate.tournamentId === ref.tournamentId && candidate.weekLabel === ref.weekLabel,
+    );
+  }
+
+  /** The lineup screen of a week after an equip or a remove, with what it did. */
+  async function showEquipOutcome(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    context: MemberContext,
+    weekRef: WeekRef,
+    outcome: EquipOutcome,
+  ): Promise<FastifyReply> {
+    const { user, competition } = context;
+    const week = await findWeek(competition.slug, weekRef);
+    if (!week) {
+      reply.callNotFound();
+      return reply;
+    }
+    const { status, ...said } = outcome;
+    return sendLineup(
+      {
+        request,
+        reply,
+        context,
+        slug: competition.slug,
+        competitionName: competition.name,
+        week,
+        roster: await loadRoster(db, weekRef.tournamentId),
+        lineup: await getLineupForWeek(db, user.id, competition.slug, weekRef, now()),
+        errors: [],
+        ...said,
+      },
+      status,
+    );
+  }
 
   app.post<{ Params: { slug: string }; Body: Record<string, unknown> | undefined }>(
     '/c/:slug/lineup',
@@ -586,14 +721,12 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         return reply.redirect('/competitions', 303);
       }
 
-      const season = await tournamentSeason(db, tournamentId);
-      const week = (season === null ? [] : await loadCompetitionWeeks(db, competition.slug, season)).find(
-        (candidate) => candidate.tournamentId === tournamentId && candidate.weekLabel === weekLabel,
-      );
+      const week = await findWeek(competition.slug, weekRef);
       if (!week) return reply.callNotFound();
       const screen: LineupScreen = {
         request,
         reply,
+        context,
         slug: competition.slug,
         competitionName: competition.name,
         week,
@@ -690,7 +823,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         title: fill(t('results.documentTitle'), { name: competition.name }),
         heading: fill(t('results.heading'), { name: competition.name }),
         subheading: week.weekLabel,
-        nav: navModel(competition.slug, 'results', week),
+        nav: await nav(context, 'results', week),
         final: isFinal(week.lastMatchAt, clock),
         incomplete,
         hasLineup: lineup !== null,
@@ -717,7 +850,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     return reply.header('cache-control', GET_ONLY_NO_STORE).page('ranking.eta', {
       title: fill(request.t('ranking.documentTitle'), { name: competition.name }),
       heading: fill(request.t('ranking.heading'), { name: competition.name }),
-      nav: navModel(competition.slug, 'ranking', await currentWeek(competition.slug)),
+      nav: await nav(context, 'ranking'),
       // The viewer's own line, repeated above the table; absent for a viewer who is not a member.
       mine: mine ? { rank: mine.rank, points: formatPoints(mine.total, request.lang) } : null,
       // Display names only (NFR-PRIV-6): no avatar, no ids.
@@ -729,6 +862,12 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       })),
     });
   });
+
+  // --- M3: collection, packs and the lineup's item panel (their own modules) ----------------
+
+  registerCollectionPages(app, kit);
+  registerPackPages(app, kit);
+  registerEquipRoutes(app, { kit, show: showEquipOutcome });
 
   // --- About (NFR-LEGAL-2) -----------------------------------------------------------------
 

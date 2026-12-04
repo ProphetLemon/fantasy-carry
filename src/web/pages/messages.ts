@@ -1,11 +1,11 @@
-/** Human messages for lineup rule violations (S5): service codes are mapped to catalog entries, never shown raw. */
+/** Human messages for lineup and item rule violations: service codes are mapped to catalog entries, never shown raw. */
 import { defaultConfig } from '../../game/config.ts';
 import type { CoachSubtitle } from '../../game/staff/index.ts';
-import type { SaveViolation } from '../../lineups/index.ts';
+import type { EquipViolation } from '../../lineups/index.ts';
 import type { MessageKey, Translate } from '../i18n/index.ts';
 import { fill } from './format.ts';
 
-type Code = SaveViolation['code'];
+type Code = EquipViolation['code'];
 
 const MESSAGE_KEYS: Record<Code, MessageKey> = {
   MISSING_ROLE: 'lineup.error.MISSING_ROLE',
@@ -18,6 +18,12 @@ const MESSAGE_KEYS: Record<Code, MessageKey> = {
   DUPLICATE_ITEM_ON_CARD: 'lineup.error.DUPLICATE_ITEM_ON_CARD',
   OVER_COST_CAP: 'lineup.error.OVER_COST_CAP',
   NOT_IN_ROSTER: 'lineup.error.NOT_IN_ROSTER',
+  EMPTY_SLOT: 'lineup.error.EMPTY_SLOT',
+  ITEM_NOT_FOUND: 'lineup.error.ITEM_NOT_FOUND',
+  ITEM_NOT_AVAILABLE: 'lineup.error.ITEM_NOT_AVAILABLE',
+  ITEM_EXPIRED: 'lineup.error.ITEM_EXPIRED',
+  ITEM_ROLE_MISMATCH: 'lineup.error.ITEM_ROLE_MISMATCH',
+  ITEM_NOT_EQUIPPED: 'lineup.error.ITEM_NOT_EQUIPPED',
 };
 
 /** The coach card's subtitle in the page language; empty when there is nothing to show (only the team name). */
@@ -27,9 +33,16 @@ export function coachSubtitleText(t: Translate, subtitle: CoachSubtitle | undefi
   return '';
 }
 
-/** The sentence for one violation in the page language; unknown codes fall back to a generic message. */
-export function violationMessage(t: Translate, violation: SaveViolation): string {
+/**
+ * The sentence for one violation of a save, an equip or a remove in the page language; unknown codes fall back to a
+ * generic message.
+ */
+export function violationMessage(t: Translate, violation: EquipViolation): string {
   const key = MESSAGE_KEYS[violation.code] ?? 'lineup.error.generic';
   const slot = violation.slot ? t(`slot.${violation.slot}`) : '';
-  return fill(t(key), { slot, max: String(defaultConfig.maxPlayersPerTeam.regular) });
+  return fill(t(key), {
+    slot,
+    max: String(defaultConfig.maxPlayersPerTeam.regular),
+    cap: String(defaultConfig.lineupCap),
+  });
 }
