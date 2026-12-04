@@ -42,6 +42,7 @@ The web app reads these environment variables (locally from `.env`; never commit
 |---|---|---|
 | `DATABASE_URL` | yes, for sign-in | PostgreSQL connection URL. Sessions and sign-in attempts are stored there (migration 004). |
 | `SESSION_SECRET` | yes | Random value of at least 32 bytes (`openssl rand -base64 48`); signs session and CSRF cookies. |
+| `IDENTITY_HASH_SECRET` | yes, in production | Random value of at least 32 bytes (`openssl rand -base64 48`), different from `SESSION_SECRET`. Keys the hash of each sign-in identity that already received a competition's welcome pack, so deleting and recreating an account gets no second one (U11); only the hash is stored. **Never rotate it:** a new value makes every identity look new and grants their welcome packs again. Read by `identityHashSecretFrom` (`src/packs`). |
 | `PUBLIC_BASE_URL` | with a provider | Origin users see, for example `https://fantasy.example`; builds the OAuth redirect URIs and makes cookies `Secure` when it is https. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | no | Enables "Sign in with Discord" (scope `identify`). Redirect URI: `<PUBLIC_BASE_URL>/auth/discord/callback`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enables "Sign in with Google" (scopes `openid profile`). Redirect URI: `<PUBLIC_BASE_URL>/auth/google/callback`. |
