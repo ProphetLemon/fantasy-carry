@@ -18,13 +18,14 @@ User decisions (verbatim): "dale" (ADR 0010 card art), "Aceptar todo como está"
 
 | ID | Specs | Route | Model | Status | Commit |
 |---|---|---|---|---|---|
-| M3-1 | S1, S2, S3 (data model + catalog generation + repositories) | delegated `gentle-ai-worker` (foundation for the rest) | opus #high | in progress | |
-| M3-2 | S4 (packs, rewards, tier-up) | delegated after M3-1, parallel with M3-3 (Risk: item 4 concurrency) | opus #high | pending | |
-| M3-3 | S5 (lineup integration) | delegated after M3-1, parallel with M3-2 | sonnet #high | pending | |
+| M3-1 | S1, S2, S3 (data model + catalog generation + repositories) | delegated `gentle-ai-worker` (foundation for the rest) | opus #high | done (30 new tests; suite 545/545) | see L3 |
+| M3-2 | S4 (packs, rewards, tier-up) | delegated after M3-1, parallel with M3-3 (Risk: item 4 concurrency) | opus #high | in progress | |
+| M3-3 | S5 (lineup integration) | delegated after M3-1, parallel with M3-2 | sonnet #high | in progress | |
 | M3-4 | S6 (UI) | delegated after the visual direction is chosen | sonnet #high | pending | |
 | M3-5 | S1–S6 | `gentle-ai-verify` independent verification (item 4 concurrency, item 1 persisted economy) | opus #high | pending | |
 
 ## Log
 
 - L1 (2026-12-04, user): "en el artifact diferencíame las 2 claramente. luego sigue con el bloqueo y luego m3"
+- L3: M3-1 done. Migration 007: `collection_cards` (copy counts per tier; gray implicit), `item_definitions` (threshold in the key; recalibration deactivates instead of mutating), `inventory_items` (documented status transitions; unique `refunded_from_id`), `lineup_slots` + `lineup_items` (an item in at most one lineup; the same definition not twice on one card), `welcome_pack_claims` (hash only, per competition, not tied to the account); `lineups.card_tier` deprecated. APIs in `src/collection` and `src/items` (`getCollection`, `getCardTiers`, `addCardCopies`, `tierUp` under an advisory lock, `hashProviderIdentity`, `hasWelcomeClaim`, `recordWelcomeClaim`, `buildItemCatalog`, `replaceItemCatalog`, `listItemDefinitions`, `addInventoryItems` with cap 15, `listInventory`, `expireInventoryItems`). `npm run items:generate`: LEC 135 definitions, LES 139 (29 player items per tier; coach items 5/5/3/6 LEC, 6/6/5/6 LES), matching calibration §4. Parent edited the privacy guard `test/accounts/accounts.test.ts:119` (two new user tables, both cascade; adjudicated as necessary). Suite 545/545, typecheck clean. Accepted worker choices: only the current (highest) tier can tier up; generic "any role" items only for deaths; Support kills/CS have no items; the new item itself may be the one discarded at the cap; equipped items count toward the cap and are never discarded or expired; welcome claims per competition; the identity hash needs a dedicated stable secret (not `SESSION_SECRET`), chosen in M3-2.
 - L2 (2026-12-04, user, question tool): M3 values and rules → "Aceptar todo como está (Recommended)"; migrate lock → "Sí, subilo a main" (pushed 8648aa0).
