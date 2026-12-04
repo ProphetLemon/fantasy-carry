@@ -74,3 +74,14 @@ export function isLocked(week: Pick<CompetitionWeek, "lockAt">, now: Date): bool
 export function teamPlaysInWeek(week: Pick<CompetitionWeek, "teamIds">, teamId: number): boolean {
   return week.teamIds.includes(teamId);
 }
+
+/**
+ * Points of a week become final this long after its last match (decided 2026-12-04, game-design §7).
+ * Single source of the rule for lineups (item settlement), packs (weekly grants) and pages.
+ */
+export const WEEK_FINAL_AFTER_MS = 48 * 60 * 60 * 1000;
+
+/** True once the week's last match is more than {@link WEEK_FINAL_AFTER_MS} old; never for a week without matches. */
+export function isWeekFinal(week: Pick<CompetitionWeek, "lastMatchAt">, now: Date): boolean {
+  return week.lastMatchAt !== null && now.getTime() - week.lastMatchAt.getTime() > WEEK_FINAL_AFTER_MS;
+}

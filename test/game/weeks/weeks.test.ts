@@ -102,3 +102,12 @@ test("teamPlaysInWeek reflects the teams of the week", () => {
   assert.equal(teamPlaysInWeek(week, 2), true);
   assert.equal(teamPlaysInWeek(week, 3), false);
 });
+
+test("isWeekFinal (single source of the 48 h rule): final strictly after 48 hours from the last match, never without one", async () => {
+    const { isWeekFinal, WEEK_FINAL_AFTER_MS } = await import("../../../src/game/weeks/index.ts");
+    const last = new Date("2027-01-18T18:00:00Z");
+    assert.equal(WEEK_FINAL_AFTER_MS, 48 * 60 * 60 * 1000);
+    assert.equal(isWeekFinal({ lastMatchAt: last }, new Date(last.getTime() + WEEK_FINAL_AFTER_MS)), false);
+    assert.equal(isWeekFinal({ lastMatchAt: last }, new Date(last.getTime() + WEEK_FINAL_AFTER_MS + 1)), true);
+    assert.equal(isWeekFinal({ lastMatchAt: null }, new Date("2030-01-01T00:00:00Z")), false);
+});

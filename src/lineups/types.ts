@@ -11,7 +11,7 @@ export const ROLES: readonly Role[] = ["Top", "Jungle", "Mid", "Bot", "Support"]
 export type SlotName = Role | "Coach";
 
 /** The week's points are final this long after its last match (game design §7; same value as the results pages). */
-export const WEEK_FINAL_AFTER_MS = 48 * 60 * 60 * 1000;
+export { WEEK_FINAL_AFTER_MS } from "../game/weeks/index.ts";
 
 /** A competition week: a tournament plus its `matches.week_label`. */
 export interface WeekRef {

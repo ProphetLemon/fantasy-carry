@@ -22,10 +22,9 @@ import { competitionIdOf } from "../collection/repository.ts";
 import type { CardRef, CollectionScope } from "../collection/types.ts";
 import type { Sql } from "../db/client.ts";
 import type { Db } from "../esports/repository.ts";
-import { loadCompetitionWeeks } from "../game/weeks/index.ts";
+import { isWeekFinal, loadCompetitionWeeks } from "../game/weeks/index.ts";
 import { addInventoryItems, listItemDefinitions } from "../items/index.ts";
 import { LineupWeekNotFoundError, materializeCarryOver, scoreLineupForWeek, type WeekRef } from "../lineups/index.ts";
-import { isFinal } from "../web/pages/format.ts";
 import { drawDailyCard, drawPack, drawWelcomePack, newPackSeed } from "./draw.ts";
 import type {
   ClaimDailyResult,
@@ -284,7 +283,7 @@ export async function grantWeeklyPacks(
       )
     : undefined;
   if (!week) throw new LineupWeekNotFoundError(competitionSlug, ref);
-  if (!isFinal(week.lastMatchAt, now)) return { status: "NOT_FINAL" };
+  if (!isWeekFinal(week, now)) return { status: "NOT_FINAL" };
 
   const markerOf = (sql: Db) => sql`
     select 1 from weekly_pack_grants
@@ -339,7 +338,7 @@ export async function grantFinalWeeklyPacks(
 ): Promise<{ week: WeekRef; result: Extract<GrantWeeklyResult, { status: "GRANTED" }> }[]> {
   const granted: { week: WeekRef; result: Extract<GrantWeeklyResult, { status: "GRANTED" }> }[] = [];
   for (const w of await loadCompetitionWeeks(db, options.competitionSlug, options.season)) {
-    if (!isFinal(w.lastMatchAt, options.now)) continue;
+    if (!isWeekFinal(w, options.now)) continue;
     const week = { tournamentId: w.tournamentId, weekLabel: w.weekLabel };
     const result = await grantWeeklyPacks(db, { ...options, week });
     if (result.status === "GRANTED") granted.push({ week, result });

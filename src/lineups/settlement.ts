@@ -15,9 +15,9 @@ import type { Sql } from "../db/client.ts";
 import type { Db } from "../esports/repository.ts";
 import { defaultConfig } from "../game/config.ts";
 import { loadWeekStats, scoreCard } from "../game/scoring/index.ts";
-import { isLocked, type CompetitionWeek } from "../game/weeks/index.ts";
+import { isLocked, isWeekFinal, type CompetitionWeek } from "../game/weeks/index.ts";
 import { addInventoryItems } from "../items/index.ts";
-import { WEEK_FINAL_AFTER_MS, type SlotName } from "./types.ts";
+import type { SlotName } from "./types.ts";
 
 export interface SettlementTarget {
   competitionId: number;
@@ -32,10 +32,8 @@ export interface SettlementResult {
   refunded: number;
 }
 
-/** True once the week's last match is more than WEEK_FINAL_AFTER_MS old; false for a week without scheduled matches. */
-export function isWeekFinal(week: Pick<CompetitionWeek, "lastMatchAt">, now: Date): boolean {
-  return week.lastMatchAt !== null && now.getTime() - week.lastMatchAt.getTime() > WEEK_FINAL_AFTER_MS;
-}
+/** Re-exported from the game domain (single source of the 48 h rule). */
+export { isWeekFinal };
 
 interface ConsumedRow {
   itemId: number;
