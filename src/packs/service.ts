@@ -110,20 +110,25 @@ export async function loadPackPool(db: Db, competitionSlug: string): Promise<Pac
 }
 
 /**
- * End of the split items expire at (§10b): the earliest end after `now` among the competition's tournaments, a
- * tournament ending at the later of the day after its end date and its last scheduled match. Off-season (no known
- * split ends after `now`): OFF_SEASON_ITEM_LIFETIME_MS after `now`.
+ * End of the split items expire at (§10b, decided 2026-12-04: the split INCLUDING its playoffs): the earliest end
+ * after `now` among the competition's splits. A tournament ends at the later of the day after its end date and its
+ * last scheduled match. A split groups a regular-season tournament with its playoffs: on Leaguepedia they share the
+ * overview page up to a trailing "Season", "Split" or "Playoffs" ("Winter Season" ↔ "Winter Playoffs", "Spring
+ * Split" ↔ "Spring Playoffs"); any other tournament (e.g. "Kick-off Tournament") is a split of its own.
+ * Off-season (no known split ends after `now`): OFF_SEASON_ITEM_LIFETIME_MS after `now`.
  */
 async function splitEnd(db: Db, competitionId: number, now: Date): Promise<Date> {
   const [row] = await db<{ endAt: Date }[]>`
-    select end_at as "endAt" from (
-      select greatest(((t.end_date + 1)::timestamp at time zone 'UTC'), max(m.scheduled_at)) as end_at
+    select max(end_at) as "endAt" from (
+      select regexp_replace(t.overview_page, ' (Season|Split|Playoffs)$', '') as split_key,
+             greatest(((t.end_date + 1)::timestamp at time zone 'UTC'), max(m.scheduled_at)) as end_at
       from tournaments t left join matches m on m.tournament_id = t.id
       where t.competition_id = ${competitionId}
       group by t.id
     ) ends
-    where end_at > ${now}
-    order by end_at
+    group by split_key
+    having max(end_at) > ${now}
+    order by max(end_at)
     limit 1`;
   return row?.endAt ?? new Date(now.getTime() + OFF_SEASON_ITEM_LIFETIME_MS);
 }
