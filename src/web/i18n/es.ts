@@ -26,6 +26,11 @@ export const es: Record<MessageKey, string> = {
   'auth.failed': 'No se pudo iniciar sesión. Inténtalo de nuevo.',
   'auth.cancelled': 'Se canceló el inicio de sesión. No se guardó nada.',
   'auth.backHome': 'Volver a la página de inicio',
+  'auth.inviteTitle': 'Se necesita una invitación',
+  'auth.inviteRequired':
+    'Necesitas un código de invitación para crear una cuenta durante la alfa cerrada. No se guardó nada.',
+  'home.inviteLabel': 'Código de invitación',
+  'home.inviteHint': 'Solo hace falta para crear tu cuenta. Si ya tienes una, déjalo vacío.',
   'account.documentTitle': 'Tu cuenta · Fantasy Carry',
   'account.heading': 'Tu cuenta',
   'account.displayName': 'Nombre',
@@ -138,4 +143,7 @@ export const es: Record<MessageKey, string> = {
   'notFound.heading': 'Página no encontrada',
   'notFound.text': 'Esta página no existe o se ha movido.',
   'notFound.back': 'Ir a la página de inicio',
+  'error.documentTitle': 'Algo ha fallado · Fantasy Carry',
+  'error.heading': 'Algo ha fallado',
+  'error.text': 'Algo ha fallado por nuestra parte. Vuelve a intentarlo en un momento.',
 };

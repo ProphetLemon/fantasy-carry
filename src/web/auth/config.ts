@@ -17,6 +17,11 @@ export interface AuthConfig {
   sessionSecret: Buffer;
   /** Only providers with both credentials are enabled. */
   providers: Partial<Record<Provider, ProviderCredentials>>;
+  /**
+   * `ALPHA_INVITE_CODE` (roadmap M2, invited users only): when set, creating a new account requires
+   * this code; existing accounts sign in without it. Unset or blank = open sign-up (development).
+   */
+  inviteCode?: string;
 }
 
 export const MIN_SESSION_SECRET_BYTES = 32;
@@ -31,7 +36,7 @@ function value(env: Env, name: string): string | undefined {
 
 /**
  * Reads `PUBLIC_BASE_URL`, `SESSION_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET` and
- * `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`. Throws on a missing or short session secret, on a
+ * `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, and the optional `ALPHA_INVITE_CODE`. Throws on a missing or short session secret, on a
  * provider with only one of its two credentials, and on a missing or non-http(s) base URL while a
  * provider is enabled. Error messages name the variable, never its value.
  */
@@ -69,10 +74,12 @@ export function loadAuthConfig(env: Env): AuthConfig {
     throw new Error('PUBLIC_BASE_URL must be an absolute http(s) URL.');
   }
 
+  const inviteCode = value(env, 'ALPHA_INVITE_CODE');
   return {
     publicBaseUrl: baseUrl.origin,
     secureCookies: baseUrl.protocol === 'https:',
     sessionSecret,
     providers,
+    ...(inviteCode ? { inviteCode } : {}),
   };
 }

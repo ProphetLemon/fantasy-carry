@@ -51,13 +51,16 @@ jobs:
   ingest:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # DATABASE_URL is set only on the steps that need it, so `npm ci` (and any
+    # dependency install script) never sees it.
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Scheduled runs have no inputs: they ingest every competition for 2027.
       COMPETITION: ${{ github.event_name == 'workflow_dispatch' && inputs.competition || 'all' }}
       SEASON: ${{ github.event_name == 'workflow_dispatch' && inputs.season || '2027' }}
     steps:
       - name: Check DATABASE_URL secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
             echo "::error title=DATABASE_URL secret is missing::Add the DATABASE_URL repository secret (Settings > Secrets and variables > Actions) before running ingestion."
@@ -71,10 +74,17 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm run db:migrate
+      - name: Migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:migrate
       - name: Ingest LEC
         if: env.COMPETITION == 'lec' || env.COMPETITION == 'all'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npm run ingest -- --competition lec --season "$SEASON"
       - name: Ingest LES
         if: env.COMPETITION == 'les' || env.COMPETITION == 'all'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npm run ingest -- --competition les --season "$SEASON"

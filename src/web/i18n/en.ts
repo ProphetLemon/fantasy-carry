@@ -23,6 +23,10 @@ export const en = {
   'auth.failed': 'Sign-in failed, try again.',
   'auth.cancelled': 'Sign-in was cancelled. Nothing was stored.',
   'auth.backHome': 'Back to the home page',
+  'auth.inviteTitle': 'Invite required',
+  'auth.inviteRequired': 'An invite code is required to create an account during the closed alpha. Nothing was stored.',
+  'home.inviteLabel': 'Invite code',
+  'home.inviteHint': 'Only needed to create your account. Already have one? Leave it empty.',
   'account.documentTitle': 'Your account · Fantasy Carry',
   'account.heading': 'Your account',
   'account.displayName': 'Name',
@@ -133,6 +137,9 @@ export const en = {
   'notFound.heading': 'Page not found',
   'notFound.text': 'This page does not exist or has moved.',
   'notFound.back': 'Go to the home page',
+  'error.documentTitle': 'Something went wrong · Fantasy Carry',
+  'error.heading': 'Something went wrong',
+  'error.text': 'Something went wrong on our side. Try again in a moment.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -109,6 +109,14 @@ async function findLineup(db: Db, userId: number, competitionId: number, week: W
 
 // --- Cards from the tournament roster ---------------------------------------------------
 
+/** Largest Postgres `integer` (int4), the type of player and team ids. */
+const MAX_INT4 = 2_147_483_647;
+
+/** A possible player or team id: an integer in 1..2147483647. Anything else can never be in a roster. */
+function isRowId(id: number): boolean {
+  return Number.isInteger(id) && id >= 1 && id <= MAX_INT4;
+}
+
 interface Cards {
   /** Resolved player cards by slot; absent when the slot is empty or the player is not in the roster. */
   players: Partial<Record<Role, PlayerCard>>;
@@ -119,7 +127,8 @@ interface Cards {
 /**
  * Resolves each player's card from the week's tournament roster: the roster entry for the slot's role if there is
  * one (else another of their roles, which then fails ROLE_MISMATCH), preferring a team that plays that week, then
- * the lowest team id. The coach slot's team must be in the same roster.
+ * the lowest team id. The coach slot's team must be in the same roster. Ids outside 1..2147483647 (not an int4 id)
+ * are NOT_IN_ROSTER without reaching the database.
  */
 async function resolveCards(
   db: Db,
@@ -132,11 +141,11 @@ async function resolveCards(
   for (const role of ROLES) {
     const playerId = slots[role];
     if (playerId === null || playerId === undefined) continue;
-    if (Number.isSafeInteger(playerId)) wanted.push([role, playerId]);
+    if (isRowId(playerId)) wanted.push([role, playerId]);
     else notInRoster.push(role);
   }
   const playerIds = [...new Set(wanted.map(([, id]) => id))];
-  const coachId = coachTeamId !== null && Number.isSafeInteger(coachTeamId) ? coachTeamId : null;
+  const coachId = coachTeamId !== null && isRowId(coachTeamId) ? coachTeamId : null;
 
   const roster =
     playerIds.length > 0 || coachId !== null

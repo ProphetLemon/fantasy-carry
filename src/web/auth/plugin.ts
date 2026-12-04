@@ -21,6 +21,10 @@
  *   A token was chosen over an Origin check because the NFR requires a token and it keeps working
  *   behind proxies that rewrite or drop Origin.
  * - Keys for cookie signing and CSRF are derived from SESSION_SECRET with HKDF, one per purpose.
+ * - Invite-only alpha (roadmap M2): with `ALPHA_INVITE_CODE` set, `/auth/:provider?invite=…` compares the code in
+ *   constant time and stores only the verdict with the attempt (`oauth_states.invited`, migration 005). The callback
+ *   creates a new account only for an invited attempt (else 403, nothing stored); existing accounts sign in without
+ *   it. The code is never stored, sent to the provider or logged (the request log drops the query string).
  */
 import { createHash, hkdfSync, timingSafeEqual } from 'node:crypto';
 import fastifyCookie from '@fastify/cookie';
@@ -87,6 +91,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** Providers with credentials configured, in display order. */
     enabledProviders: readonly Provider[];
+    /** True when `ALPHA_INVITE_CODE` is set: new accounts need the invite code. */
+    inviteRequired: boolean;
   }
   interface FastifyRequest {
     /** User id of a valid server-side session (signed cookie, known id, not revoked, not expired). */
@@ -114,6 +120,18 @@ function safeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a);
   const right = Buffer.from(b);
   return left.length === right.length && timingSafeEqual(left, right);
+}
+
+/**
+ * True when `candidate` (a query value, so possibly missing or repeated) is the invite code, ignoring surrounding
+ * whitespace. Both sides are hashed to equal-length SHA-256 digests and compared with `timingSafeEqual`, so the time
+ * taken reveals neither the code's characters nor its length.
+ */
+export function inviteCodeMatches(candidate: unknown, code: string): boolean {
+  if (typeof candidate !== 'string') return false;
+  const left = createHash('sha256').update(candidate.trim(), 'utf8').digest();
+  const right = createHash('sha256').update(code, 'utf8').digest();
+  return timingSafeEqual(left, right);
 }
 
 /** Requires a signed-in user; others are sent to the landing page to sign in (F1). */
@@ -171,6 +189,7 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
   });
 
   app.decorate('enabledProviders', enabled);
+  app.decorate('inviteRequired', config.inviteCode !== undefined);
   app.decorateRequest('sessionUserId', null);
   app.decorateRequest('sessionProvider', null);
 
@@ -225,14 +244,21 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
     reply.clearCookie(CSRF_COOKIE, { path: '/', httpOnly: true, sameSite: 'strict', secure });
   };
 
-  const failure = (request: FastifyRequest, reply: FastifyReply, status: number, messageKey: 'auth.failed' | 'auth.cancelled') =>
-    reply.code(status).header('cache-control', 'no-store').page('auth-error.eta', {
-      title: request.t('auth.failedTitle'),
-      heading: request.t('auth.failedTitle'),
+  const failure = (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    status: number,
+    messageKey: 'auth.failed' | 'auth.cancelled' | 'auth.inviteRequired',
+  ) => {
+    const title = request.t(messageKey === 'auth.inviteRequired' ? 'auth.inviteTitle' : 'auth.failedTitle');
+    return reply.code(status).header('cache-control', 'no-store').page('auth-error.eta', {
+      title,
+      heading: title,
       message: request.t(messageKey),
     });
+  };
 
-  app.get<{ Params: { provider: string } }>('/auth/:provider', authLimit, async (request, reply) => {
+  app.get<{ Params: { provider: string }; Querystring: { invite?: unknown } }>('/auth/:provider', authLimit, async (request, reply) => {
     const provider = request.params.provider;
     const credentials = isProvider(provider) ? config.providers[provider] : undefined;
     if (!isProvider(provider) || !credentials) return reply.callNotFound();
@@ -244,8 +270,17 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
     const state = randomToken();
     const verifier = randomToken();
     const at = now();
+    // Invite-only alpha: only the verdict travels with the attempt, never the code. A wrong code is not reported here
+    // (existing users may type anything); the callback decides once it knows whether the account exists.
+    const invited = config.inviteCode !== undefined && inviteCodeMatches(request.query.invite, config.inviteCode);
     await deleteExpiredOAuthStates(db, at);
-    await saveOAuthState(db, { state, provider, codeVerifier: verifier, expiresAt: new Date(at.getTime() + STATE_MAX_AGE_SECONDS * 1000) });
+    await saveOAuthState(db, {
+      state,
+      provider,
+      codeVerifier: verifier,
+      expiresAt: new Date(at.getTime() + STATE_MAX_AGE_SECONDS * 1000),
+      invited,
+    });
     // The cookie binds the attempt to this browser; it holds the state's hash, never the state.
     reply.setCookie(STATE_COOKIE, tokenHash(state).toString('base64url'), {
       path: '/auth',
@@ -307,7 +342,7 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
         return failure(request, reply, 400, 'auth.failed');
       }
 
-      let user: User;
+      let user: User | null;
       try {
         const profile = await fetchIdentity({
           provider,
@@ -319,11 +354,16 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
           fetch: fetchFn,
           timeoutMs,
         });
-        user = await findOrCreateUserByIdentity(db, profile);
+        // Invite-only alpha: a new account needs a valid invite code; existing accounts always sign in.
+        user = await findOrCreateUserByIdentity(db, profile, { allowCreate: config.inviteCode === undefined || pending.invited });
       } catch (error) {
         if (!(error instanceof ProviderError)) throw error;
         request.log.warn({ provider }, error.message);
         return failure(request, reply, 502, 'auth.failed');
+      }
+      if (!user) {
+        request.log.warn({ provider }, 'sign-in rejected: new account without a valid invite code');
+        return failure(request, reply, 403, 'auth.inviteRequired');
       }
       await startSession(request, reply, user, provider);
       request.log.info({ userId: user.id, provider }, 'signed in');

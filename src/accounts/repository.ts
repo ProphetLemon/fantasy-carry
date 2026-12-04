@@ -10,8 +10,21 @@ import type { IdentityProfile, Membership, User } from "./types.ts";
  * Returns the account of a provider identity, creating it on the first sign-in. The display name and avatar are
  * refreshed on every sign-in. One identity maps to exactly one account (NFR-FAIR-4); concurrent first sign-ins of
  * the same identity are serialized so they never create two accounts.
+ *
+ * With `{ allowCreate: false }` (invite-only alpha, no valid invite code) an unknown identity creates nothing and the
+ * result is null; existing accounts are returned (and refreshed) as usual.
  */
-export async function findOrCreateUserByIdentity(db: Db, profile: IdentityProfile): Promise<User> {
+export async function findOrCreateUserByIdentity(db: Db, profile: IdentityProfile): Promise<User>;
+export async function findOrCreateUserByIdentity(
+  db: Db,
+  profile: IdentityProfile,
+  options: { allowCreate: boolean },
+): Promise<User | null>;
+export async function findOrCreateUserByIdentity(
+  db: Db,
+  profile: IdentityProfile,
+  options: { allowCreate: boolean } = { allowCreate: true },
+): Promise<User | null> {
   const { provider, subject, displayName, avatarUrl } = profile;
   return (await (db as Sql).begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtextextended(${`user_identity:${provider}:${subject}`}, 0))`;
@@ -24,12 +37,13 @@ export async function findOrCreateUserByIdentity(db: Db, profile: IdentityProfil
         returning id, created_at as "createdAt", display_name as "displayName", avatar_url as "avatarUrl"`;
       return user;
     }
+    if (!options.allowCreate) return null;
     const [user] = await tx<User[]>`
       insert into users (display_name, avatar_url) values (${displayName}, ${avatarUrl})
       returning id, created_at as "createdAt", display_name as "displayName", avatar_url as "avatarUrl"`;
     await tx`insert into user_identities (provider, subject, user_id) values (${provider}, ${subject}, ${user.id})`;
     return user;
-  })) as User;
+  })) as User | null;
 }
 
 export async function getUser(db: Db, userId: number): Promise<User | null> {

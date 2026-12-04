@@ -12,6 +12,26 @@
         </li>
       </ul>
     </section>
+<% } else if (it.inviteRequired) { %>
+    <section aria-labelledby="sign-in-heading">
+      <h2 id="sign-in-heading"><%= it.t('home.signInHeading') %></h2>
+      <form class="sign-in" method="get">
+        <p>
+          <label for="invite"><%= it.t('home.inviteLabel') %></label>
+          <input id="invite" name="invite" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="invite-hint">
+        </p>
+        <p id="invite-hint"><%= it.t('home.inviteHint') %></p>
+        <ul class="actions">
+<% for (const provider of it.providers ?? []) { %>
+<% if (provider.enabled) { %>
+          <li><button class="button button-<%= provider.id %>" type="submit" formaction="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %></button></li>
+<% } else { %>
+          <li><span class="button" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
+<% } %>
+<% } %>
+        </ul>
+      </form>
+    </section>
 <% } else { %>
     <section aria-labelledby="sign-in-heading">
       <h2 id="sign-in-heading"><%= it.t('home.signInHeading') %></h2>

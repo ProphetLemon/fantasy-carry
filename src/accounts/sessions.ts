@@ -85,14 +85,17 @@ export async function deleteStaleSessions(db: Db, now: Date): Promise<number> {
   return rows.length;
 }
 
-/** Records a sign-in attempt; only the hash of `state` is stored. */
+/**
+ * Records a sign-in attempt; only the hash of `state` is stored. `invited` is whether the browser presented a valid
+ * invite code (migration 005); the code itself is never stored. Default false.
+ */
 export async function saveOAuthState(
   db: Db,
-  input: { state: string; provider: Provider; codeVerifier: string; expiresAt: Date },
+  input: { state: string; provider: Provider; codeVerifier: string; expiresAt: Date; invited?: boolean },
 ): Promise<void> {
   await db`
-    insert into oauth_states (state_hash, provider, code_verifier, expires_at)
-    values (${tokenHash(input.state)}, ${input.provider}, ${input.codeVerifier}, ${input.expiresAt})`;
+    insert into oauth_states (state_hash, provider, code_verifier, expires_at, invited)
+    values (${tokenHash(input.state)}, ${input.provider}, ${input.codeVerifier}, ${input.expiresAt}, ${input.invited ?? false})`;
 }
 
 /**
@@ -104,12 +107,12 @@ export async function consumeOAuthState(
   db: Db,
   state: string,
   now: Date,
-): Promise<{ provider: Provider; codeVerifier: string } | null> {
-  const [row] = await db<{ provider: Provider; codeVerifier: string; expiresAt: Date }[]>`
+): Promise<{ provider: Provider; codeVerifier: string; invited: boolean } | null> {
+  const [row] = await db<{ provider: Provider; codeVerifier: string; expiresAt: Date; invited: boolean }[]>`
     delete from oauth_states where state_hash = ${tokenHash(state)}
-    returning provider, code_verifier as "codeVerifier", expires_at as "expiresAt"`;
+    returning provider, code_verifier as "codeVerifier", expires_at as "expiresAt", invited`;
   if (!row || row.expiresAt.getTime() <= now.getTime()) return null;
-  return { provider: row.provider, codeVerifier: row.codeVerifier };
+  return { provider: row.provider, codeVerifier: row.codeVerifier, invited: row.invited };
 }
 
 /** Deletes abandoned sign-in attempts (called opportunistically). */

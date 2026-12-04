@@ -1,5 +1,6 @@
+import { STATUS_CODES } from 'node:http';
 import Fastify from 'fastify';
-import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyServerOptions } from 'fastify';
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest, FastifyServerOptions } from 'fastify';
 import fastifyCompress from '@fastify/compress';
 import fastifyFormbody from '@fastify/formbody';
 import fastifyHelmet from '@fastify/helmet';
@@ -159,6 +160,26 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     });
   });
 
+  // Unexpected errors (status 5xx or none) answer a generic page or JSON: internal messages, such as database errors,
+  // never reach the client. They are logged with name, code, message and stack only (postgres.js errors also carry
+  // the query parameters, which are left out). Client errors (4xx: CSRF, rate limits, bad requests) are passed on to
+  // Fastify's default handler unchanged.
+  app.setErrorHandler(async function errorHandler(error: FastifyError, request, reply) {
+    const status = typeof error.statusCode === 'number' && error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500;
+    if (status < 500) throw error;
+    request.log.error(
+      { err: { type: error.name, code: error.code, message: error.message, stack: error.stack } },
+      'request failed with an unexpected error',
+    );
+    reply.code(status).header('cache-control', 'no-store');
+    const accept = request.headers.accept ?? '';
+    if (accept.includes('text/html') || request.headers['hx-request'] === 'true') {
+      return reply.page('error.eta', { title: request.t('error.documentTitle'), heading: request.t('error.heading') });
+    }
+    const name = STATUS_CODES[status] ?? 'Internal Server Error';
+    return reply.type('application/json; charset=utf-8').send({ statusCode: status, error: name, message: name });
+  });
+
   app.get('/health', async () => ({ status: 'ok' }));
 
   app.register(authPlugin, { ...options.auth, rateLimits: options.auth.rateLimits ?? rateLimits });
@@ -175,6 +196,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       heading: request.t('home.heading'),
       user,
       csrfToken: user ? reply.csrfToken() : '',
+      inviteRequired: app.inviteRequired,
       providers: PROVIDERS.map((id) => ({
         id,
         enabled: app.enabledProviders.includes(id),

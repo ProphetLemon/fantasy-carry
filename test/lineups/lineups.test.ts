@@ -222,6 +222,15 @@ test("a player or coach team outside the tournament roster blocks saving with NO
   await assertBlocked(input, seed.week1, before1, ["NOT_IN_ROSTER:Top"]);
 });
 
+test("ids outside 1..2147483647 (not an int4 id) are NOT_IN_ROSTER, not a database error", async () => {
+  for (const id of [2_147_483_648, 999_999_999_999, 0, -1, 1.5]) {
+    const input = fullWeek1();
+    input.slots.Mid = id;
+    input.coachTeamId = id;
+    await assertBlocked(input, seed.week1, before1, ["NOT_IN_ROSTER:Coach", "NOT_IN_ROSTER:Mid"]);
+  }
+});
+
 // --- Carry-over (U4) ------------------------------------------------------------------
 
 test("the previous week's lineup is copied to the next week unchanged, with non-playing teams flagged (U4)", async () => {

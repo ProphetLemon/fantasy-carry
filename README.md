@@ -43,6 +43,7 @@ The web app reads these environment variables (locally from `.env`; never commit
 | `PUBLIC_BASE_URL` | with a provider | Origin users see, for example `https://fantasy.example`; builds the OAuth redirect URIs and makes cookies `Secure` when it is https. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | no | Enables "Sign in with Discord" (scope `identify`). Redirect URI: `<PUBLIC_BASE_URL>/auth/discord/callback`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enables "Sign in with Google" (scopes `openid profile`). Redirect URI: `<PUBLIC_BASE_URL>/auth/google/callback`. |
+| `ALPHA_INVITE_CODE` | for the closed alpha | Shared invite code. When set, creating a new account requires it (an "Invite code" field on the home page); existing accounts sign in without it. A missing or wrong code answers 403 and stores nothing. Only the match result is stored with the sign-in attempt (migration 005), never the code. Unset: open sign-up (development). |
 | `PORT`, `HOST` | no | Listen address (defaults `3000` and `0.0.0.0`). |
 | `SOURCE_URL` | no | Source-code link in the footer (AGPL). Default: `https://github.com/ProphetLemon/fantasy-carry`. |
 | `TRUST_PROXY` | behind a proxy | Number of reverse-proxy hops whose `X-Forwarded-For` is trusted (`1` on Render), so per-IP rate limits see the client address. Unset: direct connections. |
