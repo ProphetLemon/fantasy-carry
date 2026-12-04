@@ -167,6 +167,32 @@ Stack decisions are recorded as ADRs in [docs/adr](adr/README.md); all of them a
 2. **Next:** team-card competitions (women's leagues with results only), player-card women's competitions where scoreboards exist, recycling and forging, private leagues.
 3. **Later:** international events, Discord bot (match alerts, rankings).
 
+## 10b. M3 starting values and rules (✅ decided 2026-12-04)
+
+The user accepted the calibrated proposals and the rules below as M3's starting point ("Aceptar todo como está"); the numbers are recalibrated with 2027 data.
+
+| Area | Value |
+|---|---|
+| Card cost by tier (gray / green / blue / purple / gold) | 2 / 3 / 5 / 8 / 12 |
+| Item cost by tier (green / blue / purple / gold) | 1 / 2 / 3 / 4 |
+| Lineup cost cap | 48 |
+| Pack | 5 cards, 35% items / 65% players, rarity weights 45 / 28 / 16 / 8 / 3 (items ignore gray) |
+| Daily login card | 50% item / 50% player |
+| Item bonus by tier | +3 / +5 / +9 / +25 (goals hit ~60 / 40 / 25 / 10% of weeks) |
+| Welcome pack | 1 blue + 2 green players + 1 green item |
+| Tier-up | 3 duplicates at the current tier |
+| Inventory | max 15 items; items expire at the end of the split |
+
+Rules:
+
+- **U5** Role-specific items can only be equipped on a card of that role.
+- **U6** An equipped item can be removed before the lock and goes back to the inventory; it is consumed when the week locks (refined reading of "consumed on equip"). The 0-games refund still applies after the week.
+- **U7** Leaguepedia corrections after points become final (48 h after the week's last match) do not change final points.
+- **U8** "Daily" is the UTC day; a login streak tolerates one missed day.
+- **U9** The weekly "above average" extra pack compares against the members of the competition who had a lineup that week.
+- **U10** When the inventory is full, the lowest-tier item is discarded.
+- **U11** An identity that deletes its account and signs up again gets no second welcome pack; only a hash of the provider identity is kept for this purpose (documented in the privacy policy).
+
 ## 11. Open questions (summary)
 
 1. Data coverage: NA women's, other ERLs, rest of the 2027 calendar (LEC Winter 2027 is published; see docs/roadmap.md) (§8).
