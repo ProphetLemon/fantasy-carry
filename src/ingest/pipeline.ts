@@ -154,6 +154,8 @@ interface TournamentData {
   games: ParsedGame[];
   stats: (ParsedPlayerStat & { teamName: string })[];
   roster: ParsedRosterEntry[];
+  /** Every GameId Leaguepedia returned for the tournament, including rows skipped as unmappable. */
+  upstreamGameIds: string[];
 }
 
 async function fetchTournamentData(run: Run, overviewPage: string): Promise<TournamentData> {
@@ -247,7 +249,8 @@ async function fetchTournamentData(run: Run, overviewPage: string): Promise<Tour
     for (const reason of skipped) run.warn(`${overviewPage}: ${reason}`);
   }
 
-  return { matches, games, stats, roster };
+  const upstreamGameIds = gameRows.map((row) => row.GameId).filter((id) => id !== "");
+  return { matches, games, stats, roster, upstreamGameIds };
 }
 
 export async function ingestCompetitionSeason(options: IngestOptions): Promise<IngestResult> {
@@ -369,11 +372,11 @@ export async function ingestCompetitionSeason(options: IngestOptions): Promise<I
           playerGameStats += new Set(rows.map((r) => r.playerId)).size;
         }
         // Mirror upstream: a game renamed or removed within an ingested match must not linger.
-        await deleteStaleGames(
-          tx,
-          [...matchIds.values()],
-          data.games.map((g) => g.leaguepediaGameId),
-        );
+        // Keep every GameId still present upstream, even if its row was skipped this run, and
+        // never prune when Leaguepedia returned no games at all for the tournament.
+        if (data.upstreamGameIds.length > 0) {
+          await deleteStaleGames(tx, [...matchIds.values()], data.upstreamGameIds);
+        }
         return {
           matches: matchIds.size,
           games: data.games.length,

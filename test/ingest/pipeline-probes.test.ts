@@ -190,6 +190,25 @@ describe("S4 idempotency and corrections", () => {
     assert.equal((await db.sql`select count(*)::int as n from player_game_stats`)[0].n, 30);
     assert.equal(counts.games, 3);
   });
+
+  it("keeps a stored game that is still upstream but skipped this run (unmappable row)", async () => {
+    await run();
+    data.ScoreboardGames[2].Team2 = "";
+    const { counts } = await run();
+    const games = await db.sql`select leaguepedia_game_id as id from games order by 1`;
+    assert.deepEqual(games.map((g) => g.id), ["G1", "G2", "G3"]);
+    assert.equal((await db.sql`select count(*)::int as n from player_game_stats`)[0].n, 30);
+    assert.ok(counts.warnings >= 1);
+  });
+
+  it("does not prune any game when Leaguepedia returns no games for the tournament", async () => {
+    await run();
+    data.ScoreboardGames = [];
+    data.ScoreboardPlayers = [];
+    await run();
+    assert.equal((await db.sql`select count(*)::int as n from games`)[0].n, 3);
+    assert.equal((await db.sql`select count(*)::int as n from player_game_stats`)[0].n, 30);
+  });
 });
 
 describe("S5 run records and transactional writes", () => {
