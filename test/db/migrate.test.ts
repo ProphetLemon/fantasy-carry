@@ -2,11 +2,33 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createTestDb } from "../helpers/db.ts";
 import { migrate } from "../../src/db/migrate.ts";
+import { createSql } from "../../src/db/client.ts";
 
 const okDir = new URL("../fixtures/migrations/", import.meta.url);
 const brokenDir = new URL("../fixtures/migrations-broken/", import.meta.url);
+const slowDir = new URL("../fixtures/migrations-slow/", import.meta.url);
 
 describe("migrate", () => {
+  it("two concurrent runs on the same schema apply each file exactly once and both succeed", async () => {
+    // Render's start command and the scheduled ingest workflow both run migrations; they may overlap.
+    const db = await createTestDb();
+    const other = createSql({ url: process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL, schema: db.schema });
+    try {
+      const [first, second] = await Promise.all([
+        migrate(db.sql, { dir: slowDir }),
+        migrate(other, { dir: slowDir }),
+      ]);
+      assert.deepEqual([...first, ...second].sort(), ["001_slow.sql", "002_after.sql"]);
+      const rows = await db.sql<{ name: string }[]>`select name from schema_migrations order by name`;
+      assert.deepEqual(rows.map((row) => row.name), ["001_slow.sql", "002_after.sql"]);
+      const [{ n }] = await db.sql<{ n: number }[]>`select count(*)::int as n from slow_a`;
+      assert.equal(n, 1);
+    } finally {
+      await other.end();
+      await db.cleanup();
+    }
+  });
+
   it("applies pending files in name order and records them", async () => {
     const db = await createTestDb();
     try {

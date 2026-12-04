@@ -7,7 +7,7 @@
 
 Ingestion pulls results from Leaguepedia into our database (ADR 0005). It must run on a schedule. An in-process scheduler inside the web service would stop when Render's free service spins down (ADR 0002). Render cron jobs are paid.
 
-`src/db/migrate.ts` takes no advisory lock, so two migration runs at the same time can conflict.
+`src/db/migrate.ts` originally took no advisory lock, so two migration runs at the same time could conflict. Since 2026-12-04 each migration runs under a per-schema transaction-level advisory lock and is re-checked inside it, so Render's start command and this workflow can migrate concurrently.
 
 ## Decision
 
