@@ -28,6 +28,7 @@ npm run db:migrate     # apply SQL migrations in db/migrations/
 npm test               # node:test, against the local database
 npm run typecheck      # tsc --noEmit
 npm run ingest -- --competition les --season 2026   # ingest a Leaguepedia season (lec | les)
+npm run items:generate -- --competition lec --season 2026   # generate the item catalog from that season's data
 npm run assets:champions   # download champion card art from Data Dragon into public/champions/ (idempotent)
 npm run dev            # web app with auto-restart on http://localhost:3000 (PORT, HOST)
 npm start              # web app, no watcher (what production runs)
@@ -56,6 +57,8 @@ Sessions are server-side: the cookie holds a random id, the database only its ha
 Card art (each player's signature champion, [ADR 0010](docs/adr/0010-card-art-signature-champion.md)) comes from Riot's Data Dragon. `npm run assets:champions` downloads the latest square icons and a `manifest.json` into `public/champions/` (git-ignored build artifacts; a re-run for the same version downloads nothing). Deployment: the Render build command must be `npm ci && npm run assets:champions`, which needs network access to `ddragon.leagueoflegends.com` during the build.
 
 `ingest` is idempotent: re-running it for the same competition and season overwrites stored values with Leaguepedia's current data and records each run in `ingestion_runs`. Requests are throttled, so a season takes several minutes (about 7 for LES).
+
+`items:generate` builds a competition's item definitions from an ingested season: it reads the stats in a read-only transaction, picks the goal thresholds per role, stat and tier with the scoring calibration ([docs/calibration/scoring-2026.md](docs/calibration/scoring-2026.md) §4: hit about 60 / 40 / 25 / 10% of weeks for green / blue / purple / gold), and replaces that competition + season's catalog. It is idempotent. A definition's threshold is part of its key, so a recalibration adds new definitions and deactivates the old ones; items users already own keep their goal.
 
 ## License
 

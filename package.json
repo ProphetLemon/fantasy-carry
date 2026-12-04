@@ -15,6 +15,7 @@
     "ingest": "node --env-file-if-exists=.env src/ingest/cli.ts",
     "calibrate:economy": "node src/calibration/economy/report.ts",
     "calibrate:scoring": "node --env-file-if-exists=.env src/calibration/scoring/report.ts",
+    "items:generate": "node --env-file-if-exists=.env scripts/generate-item-catalog.ts",
     "start": "node src/web/server.ts",
     "dev": "node --watch --env-file-if-exists=.env src/web/server.ts",
     "assets:champions": "node scripts/fetch-champion-assets.ts",
