@@ -19,10 +19,11 @@ User (verbatim): "ahora se ve bastante simple"; "hazme un artifact con todas las
 | ID | Specs | Route | Model | Status | Commit |
 |---|---|---|---|---|---|
 | V1 | S1–S5 | delegated `gentle-ai-worker` in the worktree | fable #high | done (535/535; 429 page pending) | 236fdb8 |
-| V2 | S6 | same worker session (knows the design system) | fable #high | in progress | |
+| V2 | S6 | same worker session (knows the design system) | fable #high | done (544/544) | see L4 |
 
 ## Log
 
 - L1 (2026-12-04, user): "me mola el A" → ADR 0011 accepted.
 - L2: V1 done (236fdb8): direction A on every alpha screen, radio-card pickers that work without JS, lineup 29.7 KB gzip, JS 18.6 KB gzip, 0 inline styles, 34 screenshots. Deviations accepted for now: inline expanding picker instead of a bottom sheet; no opponent/season average on cards (no query); generic role cards on the landing strip; 429 page not restyled (outside the surface). Behaviour changes: a chosen card that left the roster is shown checked and flagged; copied/flag banners hidden once locked.
 - L3 (2026-12-04, user, on the screenshots): "en competiciónes pondría tarjetas con el logo de la competición. ahora mismo es soso" → parent explained that official logos are forbidden; user chose "Emblema propio + info (Recommended)" → S6, task V2.
+- L4: V2 done: CSS-only emblem (acronym on a cut-corner plate, `aria-hidden`, no image), one query for all competitions (`loadCompetitionSummaries`), split = first dated tournament not ended on today's UTC date (regular split, then its playoffs), name without the repeated competition name ("2027 Winter"), teams from roster plus schedule (real LEC 2027 Winter: 5 in roster, 10 with matches), participants as a count only. Accents from the neutral palette only (ADR 0011 reserves hue for tiers): lec #8A90D0, les #F4F1E8, fallback #BFC2E2, all ≥ 5:1. RED (import, then 7/9) → GREEN 9/9; suite 544/544; /competitions 2,145 → 2,342 B gzip; CSS 6,897 → 7,426 B gzip.

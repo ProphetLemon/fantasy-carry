@@ -14,6 +14,70 @@ export async function listCompetitions(db: Db): Promise<CompetitionRow[]> {
   return db<CompetitionRow[]>`select slug, name from competitions order by id`;
 }
 
+export interface CompetitionSplit {
+  tournamentId: number;
+  /** Tournament name as published ("LEC 2027 Winter"). */
+  name: string;
+  /** Calendar dates "YYYY-MM-DD"; either may be unknown. */
+  startDate: string | null;
+  endDate: string | null;
+  /** Distinct teams in the tournament's roster or schedule; 0 while neither names a team. */
+  teams: number;
+}
+
+export interface CompetitionSummary {
+  /** How many users joined the competition. An aggregate only: never names (NFR-PRIV-6). */
+  participants: number;
+  /** The current or next split; null when no tournament with dates is running or upcoming. */
+  split: CompetitionSplit | null;
+}
+
+/**
+ * The figures of every competition card, by slug, in one query.
+ *
+ * The split is the first tournament, by start date, that has not ended on the calendar day of `now` (UTC). A
+ * split and its playoffs are separate tournaments on Leaguepedia, so this is the regular split until its last
+ * day and the playoffs after it. Tournaments without dates are never chosen: their order is unknown. Teams are
+ * counted from the roster and the schedule together, because rosters are published team by team.
+ */
+export async function loadCompetitionSummaries(db: Db, now: Date): Promise<Map<string, CompetitionSummary>> {
+  const today = now.toISOString().slice(0, 10);
+  const rows = await db<
+    { slug: string; participants: number; tournamentId: number | null; name: string | null; startDate: string | null; endDate: string | null; teams: number | null }[]
+  >`
+    select c.slug,
+           (select count(*)::int from competition_members m where m.competition_id = c.id) as participants,
+           s.id as "tournamentId", s.name, s.start_date::text as "startDate", s.end_date::text as "endDate", s.teams
+    from competitions c
+    left join lateral (
+      select t.id, t.name, t.start_date, t.end_date,
+             (select count(*)::int from (
+                select r.team_id from tournament_roster r where r.tournament_id = t.id
+                union
+                select m.team1_id from matches m where m.tournament_id = t.id and m.team1_id is not null
+                union
+                select m.team2_id from matches m where m.tournament_id = t.id and m.team2_id is not null
+              ) as team) as teams
+      from tournaments t
+      where t.competition_id = c.id and coalesce(t.end_date, t.start_date) >= ${today}::date
+      order by t.start_date nulls last, t.id
+      limit 1
+    ) s on true
+    order by c.id`;
+  return new Map(
+    rows.map((row) => [
+      row.slug,
+      {
+        participants: row.participants,
+        split:
+          row.tournamentId === null || row.name === null
+            ? null
+            : { tournamentId: row.tournamentId, name: row.name, startDate: row.startDate, endDate: row.endDate, teams: row.teams ?? 0 },
+      },
+    ]),
+  );
+}
+
 /** The newest season with a tournament in the competition, or null when nothing was ingested yet. */
 export async function latestSeason(db: Db, competitionSlug: string): Promise<number | null> {
   const [row] = await db<{ season: number | null }[]>`

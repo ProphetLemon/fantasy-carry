@@ -36,6 +36,7 @@ import { createEta } from '../view.ts';
 import {
   DEFAULT_SOURCE_URL,
   fill,
+  formatDateRange,
   formatInstant,
   formatPoints,
   formatRemaining,
@@ -49,7 +50,7 @@ import {
 import { DEFAULT_CHAMPIONS_DIR, loadCardArt, loadChampionManifest } from './art.ts';
 import type { CardArt } from './art.ts';
 import { coachSubtitleText, violationMessage } from './messages.ts';
-import { latestSeason, listCompetitions, loadNames, loadRoster, tournamentSeason } from './queries.ts';
+import { latestSeason, listCompetitions, loadCompetitionSummaries, loadNames, loadRoster, tournamentSeason } from './queries.ts';
 import type { RosterEntry } from './queries.ts';
 
 export { DEFAULT_SOURCE_URL, FINAL_AFTER_MS } from './format.ts';
@@ -77,6 +78,12 @@ function languageOf(value: string | undefined): Language | undefined {
 function integer(value: unknown): number | null {
   return typeof value === 'string' && /^\d{1,9}$/.test(value.trim()) ? Number(value.trim()) : null;
 }
+
+/**
+ * Accent of a competition's emblem and card, keyed by slug (`.competition-<key>` in the stylesheet). The emblems
+ * are our own: the acronym in our type inside a cut-corner shape, in colors of our palette. Never an official logo.
+ */
+const COMPETITION_ACCENTS: Record<string, 'lec' | 'les'> = { lec: 'lec', les: 'les' };
 
 /** Sprite ids of the role glyphs (`views/icons.eta`). */
 const ROLE_ICONS: Record<Role | 'Coach', string> = {
@@ -232,14 +239,33 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   app.get('/competitions', { preHandler: requireUser }, async (request, reply) => {
     const user = (await request.getUser()) as User;
     const zone = timeZoneOf(request);
+    const clock = now();
+    const summaries = await loadCompetitionSummaries(db, clock);
     const rows = [];
     for (const competition of await listCompetitions(db)) {
       const season = await latestSeason(db, competition.slug);
       const weeks = season === null ? [] : await loadCompetitionWeeks(db, competition.slug, season);
-      const nextLock = weeks.find((week) => week.lockAt !== null && week.lockAt.getTime() > now().getTime())?.lockAt ?? null;
+      const nextLock = weeks.find((week) => week.lockAt !== null && week.lockAt.getTime() > clock.getTime())?.lockAt ?? null;
+      const summary = summaries.get(competition.slug);
+      const split = summary?.split ?? null;
+      const prefix = `${competition.name} `;
       rows.push({
         ...competition,
+        accent: COMPETITION_ACCENTS[competition.slug] ?? 'other',
+        // Emblem text: the competition's acronym, which is its slug ("lec" -> "LEC").
+        acronym: competition.slug.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 4),
         member: await isMember(db, user.id, competition.slug),
+        participants: summary?.participants ?? 0,
+        split: split
+          ? {
+              // As published, minus the competition name the card already shows ("LEC 2027 Winter" -> "2027 Winter").
+              name: split.name.startsWith(prefix) ? split.name.slice(prefix.length) : split.name,
+              startDate: split.startDate,
+              endDate: split.endDate,
+              dates: formatDateRange(split.startDate, split.endDate, request.lang),
+              teams: split.teams,
+            }
+          : null,
         nextLock: nextLock
           ? { iso: nextLock.toISOString(), text: formatInstant(nextLock, request.lang, zone) }
           : null,

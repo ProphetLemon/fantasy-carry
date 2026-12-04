@@ -1286,6 +1286,116 @@ main > p,
   font-weight: 700;
 }
 
+/* ---------- Competition cards ---------- */
+.competitions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-3);
+}
+
+/* Each competition has an accent of its own, taken from the neutral part of the palette: hue stays with the
+   card tiers and coral with the lock. The shape of the emblem changes with it, so color is never the only cue. */
+.competition {
+  --accent: var(--muted);
+  display: flex;
+  flex-direction: column;
+  border-left: 6px solid var(--accent);
+}
+
+.competition-lec {
+  --accent: var(--line-strong);
+  --emblem-tr: var(--cut);
+  --emblem-bl: var(--cut);
+}
+
+.competition-les {
+  --accent: var(--chalk);
+  --emblem-tl: var(--cut);
+  --emblem-br: var(--cut);
+}
+
+.competition-other {
+  --accent: var(--muted);
+  --emblem-tr: var(--cut);
+}
+
+.competition > :last-child {
+  margin-top: auto;
+}
+
+.competition-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.competition h2 {
+  font-size: 1.625rem;
+  line-height: 1.1;
+}
+
+.competition-split {
+  font: 700 1.125rem / 1.25 var(--font-display);
+}
+
+/* Our own emblem, never a league logo: the acronym in the display face on a cut-corner plate with a keyline.
+   Decorative: the name next to it is the real text. */
+.emblem {
+  --plate: polygon(var(--emblem-tl, 0px) 0, calc(100% - var(--emblem-tr, 0px)) 0, 100% var(--emblem-tr, 0px), 100% calc(100% - var(--emblem-br, 0px)), calc(100% - var(--emblem-br, 0px)) 100%, var(--emblem-bl, 0px) 100%, 0 calc(100% - var(--emblem-bl, 0px)), 0 var(--emblem-tl, 0px));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  background: var(--accent);
+  clip-path: var(--plate);
+  color: var(--stage);
+  font: 700 1.5rem / 1 var(--font-display);
+  font-stretch: 75%;
+  letter-spacing: 0.02em;
+}
+
+.emblem::before,
+.emblem::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--plate);
+}
+
+.emblem::before {
+  inset: 3px;
+  z-index: -2;
+  background: var(--stage);
+}
+
+.emblem::after {
+  inset: 5px;
+  z-index: -1;
+  background: var(--accent);
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.figures dd {
+  font: 700 1.75rem / 1.05 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Account ---------- */
 .profile {
   display: grid;
@@ -1453,6 +1563,11 @@ main > p,
 
   .button-primary {
     border: 2px solid ButtonText;
+  }
+
+  .emblem {
+    border: 2px solid CanvasText;
+    color: CanvasText;
   }
 
   .slot:not(.is-collapsed) .pick-input:checked + .pick-face {
