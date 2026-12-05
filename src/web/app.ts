@@ -67,10 +67,29 @@ function requestLogFields(request: FastifyRequest) {
   const path = request.url.split('?')[0] ?? '';
   return {
     method: request.method,
-    url: path.startsWith(INVITE_PATH) ? `${INVITE_PATH}[code]` : path,
+    url: loggablePath(request, path),
     host: request.host,
     remoteAddress: request.ip,
   };
+}
+
+/**
+ * The path as logged, never with an invite code (M4-4 advisory A1): the router also matches percent-encoded and
+ * other unusual spellings of `/leagues/join/<code>`, so the raw prefix is not enough. A request routed to the invite
+ * route logs the route template; any other request whose normalized path (decoded, lower-cased, without repeated
+ * slashes) looks like an invite link logs the redacted form.
+ */
+function loggablePath(request: FastifyRequest, path: string): string {
+  const routed = request.routeOptions?.url;
+  if (routed?.startsWith(INVITE_PATH)) return routed;
+  let decoded = path;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    // A malformed escape cannot be decoded; normalize the raw path instead.
+  }
+  const normalized = decoded.toLowerCase().replace(/\/{2,}/g, '/');
+  return normalized.includes(INVITE_PATH) ? `${INVITE_PATH}[code]` : path;
 }
 
 function loggerOptions(logger: FastifyServerOptions['logger']): FastifyServerOptions['logger'] {

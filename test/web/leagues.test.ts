@@ -567,6 +567,36 @@ describe('invite link (L2, L3, L5, L8)', () => {
       await logged.close();
     }
   });
+
+  test('unusual spellings of the invite URL never log the code either (M4-4 advisory A1)', async () => {
+    const lines: string[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(String(chunk));
+        done();
+      },
+    });
+    const logged = await startApp(db.sql, clock, {}, { logger: { level: 'trace', stream } });
+    try {
+      const owner = await person('Spelling Owner');
+      const mine = await league(owner, 'Spelling league');
+      const code = mine.inviteCode ?? 'x';
+      const browser = await signIn(logged, 'Spelling Guest');
+      for (const url of [
+        `/leagues/%6Aoin/${code}`,
+        `/%6Ceagues/join/${code}`,
+        `//leagues/join/${code}`,
+        `/leagues//join/${code}`,
+        `/LEAGUES/join/${code}`,
+        `/leagues%2Fjoin%2F${code}`,
+      ]) {
+        await browser.get(url);
+      }
+      assert.ok(!lines.join('').includes(code), 'no spelling of the invite URL logs the code');
+    } finally {
+      await logged.close();
+    }
+  });
 });
 
 describe('leagues in the data export (S3)', () => {

@@ -344,7 +344,7 @@ export const en = {
   'privacy.data.hash':
     'A welcome-pack marker: for each competition, a one-way keyed hash (HMAC-SHA-256) of your provider and your id there, stored when you receive your welcome pack. It is not linked to your account and it is not removed when you delete your account, so that a deleted and recreated account cannot get a second welcome pack. Without a secret key that only the server has, it cannot be turned back into your identity.',
   'privacy.data.logs':
-    'Server logs: the time, IP address, method, path (without the query string) and status of each request, plus your internal user id when you are signed in. Logs never contain your name, tokens or sign-in codes. Rate limits also count requests by IP address, in memory only.',
+    'Server logs: the time, IP address, method, path (without the query string) and status of each request. Your internal user id appears only on a few events (signing in, deleting your account, and errors while granting rewards). Logs never contain your name, tokens, sign-in codes or invite codes. Rate limits also count requests by IP address, in memory only.',
   'privacy.data.attempts':
     'Sign-in attempts: random one-time values used to complete a sign-in. They identify nobody and expire after 10 minutes.',
   'privacy.purposeHeading': 'Why we use it, and the legal basis',

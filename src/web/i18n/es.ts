@@ -350,7 +350,7 @@ export const es: Record<MessageKey, string> = {
   'privacy.data.hash':
     'Una marca del sobre de bienvenida: por cada competición, una huella (hash) unidireccional con clave (HMAC-SHA-256) de tu proveedor y tu identificador en él, que se guarda cuando recibes tu sobre de bienvenida. No está vinculada a tu cuenta y no se elimina cuando borras tu cuenta, para que una cuenta borrada y creada de nuevo no pueda conseguir un segundo sobre de bienvenida. Sin una clave secreta que solo tiene el servidor, no se puede convertir de nuevo en tu identidad.',
   'privacy.data.logs':
-    'Registros del servidor: la hora, la dirección IP, el método, la ruta (sin la cadena de consulta) y el estado de cada petición, además de tu identificador interno de usuario cuando has iniciado sesión. Los registros nunca contienen tu nombre, tokens ni códigos de inicio de sesión. Los límites de uso también cuentan las peticiones por dirección IP, solo en memoria.',
+    'Registros del servidor: la hora, la dirección IP, el método, la ruta (sin la cadena de consulta) y el estado de cada petición. Tu identificador interno de usuario solo aparece en algunos eventos (iniciar sesión, borrar tu cuenta y errores al entregar recompensas). Los registros nunca contienen tu nombre, tokens, códigos de inicio de sesión ni códigos de invitación. Los límites de uso también cuentan las peticiones por dirección IP, solo en memoria.',
   'privacy.data.attempts':
     'Intentos de inicio de sesión: valores aleatorios de un solo uso para completar el inicio de sesión. No identifican a nadie y caducan a los 10 minutos.',
   'privacy.purposeHeading': 'Para qué los usamos y su base legal',
