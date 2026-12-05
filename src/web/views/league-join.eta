@@ -1,0 +1,21 @@
+<% if (it.state === 'signedOut') { %>
+    <section class="panel panel-narrow">
+      <p><%= it.t('join.signIn') %></p>
+      <a class="button button-primary" href="/"><%= it.t('join.signInButton') %></a>
+    </section>
+<% } else if (it.state === 'confirm') { %>
+    <section class="panel panel-narrow">
+      <p><%= it.text %></p>
+<% if (it.also) { %>
+<%~ include('notice', { icon: 'n-i', text: it.also }) %>
+<% } %>
+      <p class="muted small"><%= it.t('join.private') %></p>
+      <form method="post" action="<%= it.action %>">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <button class="button button-primary button-block" type="submit"><%= it.t('join.button') %></button>
+      </form>
+    </section>
+<% } else { %>
+    <div class="notice notice-error" role="alert"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('leagues.errorTitle') %></p><p><%= it.error %></p></div></div>
+    <p><a class="button" href="/competitions"><%= it.t('join.toCompetitions') %></a></p>
+<% } %>

@@ -1,4 +1,7 @@
 <%~ include('competition-nav') %>
+<% if (it.member) { %>
+<%~ include('ranking-switch', { t: it.t, slug: it.nav.slug, view: 'general' }) %>
+<% } %>
 <% if (it.entries.length === 0) { %>
 <%~ include('notice', { icon: 'n-i', text: it.t('ranking.empty') }) %>
 <% } else { %>

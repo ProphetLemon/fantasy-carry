@@ -23,6 +23,7 @@ const PROVIDER_FORM_ORIGINS = [
   ...new Set(Object.values(DEFAULT_ENDPOINTS).map((endpoints) => new URL(endpoints.authorize).origin)),
 ];
 import { pagesPlugin, type PagesOptions } from './pages/index.ts';
+import { INVITE_PATH } from './pages/leagues.ts';
 import type { AuthOptions, RateLimits } from './auth/index.ts';
 import { PROVIDERS } from '../accounts/index.ts';
 
@@ -59,12 +60,14 @@ export interface BuildAppOptions {
 
 /**
  * Request log serializer without the query string: OAuth callbacks carry the authorization code and
- * `state` in the URL, and they must never reach the logs.
+ * `state` in the URL, and they must never reach the logs. A league invite link carries its code in the
+ * path (it is the secret that lets anyone join), so the code is replaced too.
  */
 function requestLogFields(request: FastifyRequest) {
+  const path = request.url.split('?')[0] ?? '';
   return {
     method: request.method,
-    url: request.url.split('?')[0],
+    url: path.startsWith(INVITE_PATH) ? `${INVITE_PATH}[code]` : path,
     host: request.host,
     remoteAddress: request.ip,
   };
@@ -236,6 +239,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     app.register(pagesPlugin, {
       sourceUrl: options.sourceUrl,
       identityHashSecret: options.auth.config.identityHashSecret,
+      publicBaseUrl: options.auth.config.publicBaseUrl,
       ...options.pages,
       db: options.auth.db,
     });

@@ -1,7 +1,7 @@
 /**
  * Data export (odd/tasks/m4-public-beta.md S3; NFR-PRIV-4): `GET /account/export.json` downloads everything the
  * signed-in user owns as one JSON file: profile, linked identities, competitions with their cards, items, packs,
- * lineups and weekly scores.
+ * lineups and weekly scores, and their private league memberships.
  *
  * - Only the requester's rows are read: every query filters by the user id, and nothing the file names points at
  *   another user (cards are public game data, identified by their Leaguepedia page or team name).
@@ -10,7 +10,7 @@
  * - The welcome-pack identity hashes (`welcome_pack_claims`) are not the user's rows (they reference no user, on
  *   purpose: U11); the privacy policy explains them instead. Pack seeds are not exported: they are server-side
  *   randomness, not data about the user.
- * - The file is a list of sections. Adding data (leagues in M4-3) is one function in `EXPORT_SECTIONS`.
+ * - The file is a list of sections. Adding data is one function in `EXPORT_SECTIONS`.
  */
 import type { FastifyInstance } from 'fastify';
 import type { User } from '../../accounts/index.ts';
@@ -24,6 +24,7 @@ import { ROLES, scoreLineupForWeek } from '../../lineups/index.ts';
 import type { SlotName, StoredLineup } from '../../lineups/index.ts';
 import { selectLineups } from '../../lineups/service.ts';
 import { groupItems, loadLineupItems, loadSlotTiers, SLOT_NAMES } from '../../lineups/slots.ts';
+import { listMyLeagues } from '../../leagues/index.ts';
 import { listPacks } from '../../packs/index.ts';
 import type { Pack, PackCard, PackContents } from '../../packs/index.ts';
 import { RATE_LIMITS, rateLimitKey, requireUser, routeLimit } from '../auth/index.ts';
@@ -274,10 +275,31 @@ async function competitionsSection(context: ExportContext) {
   return result;
 }
 
+/**
+ * The private leagues the user is in (S1): the league, its competition, when they joined and whether they own it.
+ * Nothing about the other members: no names, no ids, no count. The invite code is not exported either: it is the
+ * league's shared secret, not data about the user.
+ */
+async function leaguesSection({ db, user }: ExportContext) {
+  const leagues = await listMyLeagues(db, { userId: user.id });
+  if (leagues.length === 0) return [];
+  const joined = await db<{ leagueId: number; joinedAt: Date }[]>`
+    select league_id as "leagueId", joined_at as "joinedAt" from league_members where user_id = ${user.id}`;
+  const joinedAt = new Map(joined.map((row) => [row.leagueId, row.joinedAt]));
+  return leagues.map((league) => ({
+    id: league.id,
+    name: league.name,
+    competition: league.competitionSlug,
+    joinedAt: joinedAt.get(league.id) ?? null,
+    isOwner: league.isOwner,
+  }));
+}
+
 /** The sections of the file, in order. To export more of the user's data, add one function here. */
 export const EXPORT_SECTIONS: Record<string, ExportSection> = {
   profile: profileSection,
   competitions: competitionsSection,
+  leagues: leaguesSection,
 };
 
 /** The whole file for `user`, as plain data (dates are serialized by `JSON.stringify`). */

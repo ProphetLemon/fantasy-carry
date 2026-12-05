@@ -321,7 +321,7 @@ export const en = {
   'home.privacyLink': 'Read the privacy policy',
   'account.exportHeading': 'Download my data',
   'account.exportText':
-    'Get everything we store about you (profile, linked sign-ins, cards, items, packs, lineups and scores) as a JSON file.',
+    'Get everything we store about you (profile, linked sign-ins, cards, items, packs, lineups, scores and your private leagues) as a JSON file.',
   'account.exportButton': 'Download my data (JSON)',
   'privacy.documentTitle': 'Privacy policy · Fantasy Carry',
   'privacy.heading': 'Privacy policy',
@@ -339,6 +339,8 @@ export const en = {
     'Your sessions: one record for each browser where you are signed in (provider, creation and expiry time). Your cookie holds a random value and the database keeps only its hash.',
   'privacy.data.game':
     'Your game data: the competitions you joined and when, your weekly lineups and the points they score, your cards, items and packs (including what each opened pack gave you), and your daily card claims and streak.',
+  'privacy.data.leagues':
+    'Your private leagues: the leagues you created or joined in each competition and when you joined. A league also stores its name and its invite code.',
   'privacy.data.hash':
     'A welcome-pack marker: for each competition, a one-way keyed hash (HMAC-SHA-256) of your provider and your id there, stored when you receive your welcome pack. It is not linked to your account and it is not removed when you delete your account, so that a deleted and recreated account cannot get a second welcome pack. Without a secret key that only the server has, it cannot be turned back into your identity.',
   'privacy.data.logs':
@@ -352,7 +354,7 @@ export const en = {
     'To keep the service secure and fair (security logs, rate limits, and the welcome-pack marker that stops one person from getting a second welcome pack): our legitimate interest, GDPR article 6(1)(f).',
   'privacy.retentionHeading': 'How long we keep it',
   'privacy.retention.account':
-    'Account and game data: until you delete your account. Deleting it removes your profile, sign-in identities, sessions, competition memberships, lineups, cards, items and packs, and takes you out of the rankings.',
+    'Account and game data: until you delete your account. Deleting it removes your profile, sign-in identities, sessions, competition memberships, league memberships, lineups, cards, items and packs, and takes you out of the rankings. A league you owned passes to its oldest member, or is deleted when you were its only member.',
   'privacy.retention.sessions': 'Sessions: at most {days} days, or until you sign out or delete your account.',
   'privacy.retention.logs': 'Server logs: at most 30 days.',
   'privacy.retention.hash':
@@ -360,6 +362,8 @@ export const en = {
   'privacy.processorsHeading': 'Who helps us run it',
   'privacy.processors.render': 'Render hosts the website and its server, in its Frankfurt region.',
   'privacy.processors.neon': 'Neon hosts the PostgreSQL database where the data above is stored.',
+  'privacy.processors.eu':
+    'The website (Render, Frankfurt) and the database (Neon) are both hosted in the European Union.',
   'privacy.processors.providers':
     'Discord and Google handle the sign-in. They receive your sign-in request and tell us your id, display name and avatar. Their own privacy policies apply to what they do.',
   'privacy.processors.avatar':
@@ -367,6 +371,8 @@ export const en = {
   'privacy.publicHeading': 'What other players can see',
   'privacy.public.text':
     'Your display name appears in the competition rankings, which every signed-in player can see. Your avatar, ids and the rest of your data are not shown to others.',
+  'privacy.public.leagues':
+    'In a private league, the league name and the display names of its members are visible only to the members of that league. Anyone who has the invite link can join it, so share the link only with people you want in.',
   'privacy.cookiesHeading': 'Cookies',
   'privacy.cookies.necessary':
     'Strictly necessary cookies: your session, protection against forged requests (CSRF) and the sign-in attempt in progress.',
@@ -389,6 +395,74 @@ export const en = {
   'privacy.contact.text': 'For any request about your data, write to:',
   'privacy.contactPending':
     'The contact address for privacy requests is pending: it will be published here before public sign-up opens.',
+  'leagues.documentTitle': '{name} leagues · Fantasy Carry',
+  'leagues.heading': '{name} leagues',
+  'leagues.intro':
+    'A private league ranks you against your friends with the same points as the general ranking. Leagues give no extra rewards.',
+  'leagues.switch.label': 'Ranking view',
+  'leagues.switch.general': 'General',
+  'leagues.switch.leagues': 'Leagues',
+  'leagues.mine': 'Your leagues',
+  'leagues.none': 'You are not in any league yet. Create one, or open the invite link a friend sent you.',
+  'leagues.members': '{count} of {max} members',
+  'leagues.owner': 'Owner',
+  'leagues.createHeading': 'Create a league',
+  'leagues.nameLabel': 'League name',
+  'leagues.nameHint': '3 to 40 characters. Only the members of the league see it.',
+  'leagues.createButton': 'Create league',
+  'leagues.capReached':
+    'You are in {max} leagues of this competition, the maximum. Leave one to create or join another.',
+  'leagues.left': 'You left the league.',
+  'leagues.errorTitle': 'That did not work',
+  'leagues.error.INVALID_NAME': 'The league name must have 3 to 40 characters.',
+  'leagues.error.TOO_MANY_LEAGUES':
+    'You are already in {max} leagues of this competition, the maximum. Leave one first.',
+  'leagues.error.FULL': 'This league is full: it already has {max} members.',
+  'leagues.error.INVALID_CODE':
+    'This invite link is not valid. The league owner may have replaced it: ask them for the new link.',
+  'leagues.error.NOT_OWNER': 'Only the league owner can do that.',
+  'leagues.error.CANNOT_REMOVE_SELF': 'You cannot remove yourself. Use "Leave league" instead.',
+  'leagues.error.NOT_MEMBER': 'That person is not in the league.',
+  'leagues.error.CONFIRM': 'Tick the box to confirm that the current link will stop working. Nothing was changed.',
+  'league.documentTitle': '{league} · {name} leagues · Fantasy Carry',
+  'league.back': 'All your leagues',
+  'league.rankingHeading': 'Ranking',
+  'league.scope.label': 'Points of',
+  'league.scope.season': 'Season',
+  'league.caption.season': 'League ranking by season points',
+  'league.caption.week': 'League ranking by points of {week}',
+  'league.note': 'Same points as the general ranking. Players with the same points share a rank.',
+  'league.noSeason': 'There are no points yet.',
+  'league.membersHeading': 'Members',
+  'league.remove': 'Remove',
+  'league.removeLabel': 'Remove {name} from the league',
+  'league.removed': 'The member was removed from the league.',
+  'league.ownerHeading': 'Manage the league',
+  'league.inviteLabel': 'Invite link',
+  'league.inviteHint':
+    'Anyone with this link can join while the league has fewer than {max} members. Send it only to the people you want in.',
+  'league.copy': 'Copy link',
+  'league.copied': 'Link copied',
+  'league.regenerateHeading': 'Replace the invite link',
+  'league.regenerateConfirm': 'I understand that the current link will stop working.',
+  'league.regenerateButton': 'Replace the link',
+  'league.regenerated': 'The invite link was replaced. The old link no longer works.',
+  'league.renameHeading': 'Rename the league',
+  'league.renameButton': 'Rename',
+  'league.renamed': 'The league was renamed.',
+  'league.leaveHeading': 'Leave the league',
+  'league.leaveText':
+    'You can come back with the invite link while there is room. If the owner leaves, the member who joined first becomes the owner. If the last member leaves, the league is deleted.',
+  'league.leaveButton': 'Leave league',
+  'join.documentTitle': 'Join a private league · Fantasy Carry',
+  'join.heading': 'Join a private league',
+  'join.text': 'You were invited to a private league of {name}.',
+  'join.alsoCompetition': 'You are not in {name} yet: joining the league also joins that competition.',
+  'join.private': 'You will see the league name and its members once you join.',
+  'join.button': 'Join the league',
+  'join.signIn': 'Sign in, then open the invite link again.',
+  'join.signInButton': 'Go to sign in',
+  'join.toCompetitions': 'Go to competitions',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -12,6 +12,7 @@
           <li><%= it.t('privacy.data.identity') %></li>
           <li><%= it.t('privacy.data.sessions') %></li>
           <li><%= it.t('privacy.data.game') %></li>
+          <li><%= it.t('privacy.data.leagues') %></li>
           <li><%= it.t('privacy.data.hash') %></li>
           <li><%= it.t('privacy.data.logs') %></li>
           <li><%= it.t('privacy.data.attempts') %></li>
@@ -38,6 +39,7 @@
         <ul class="bullets">
           <li><%= it.t('privacy.processors.render') %></li>
           <li><%= it.t('privacy.processors.neon') %></li>
+          <li><%= it.t('privacy.processors.eu') %></li>
           <li><%= it.t('privacy.processors.providers') %></li>
           <li><%= it.t('privacy.processors.avatar') %></li>
         </ul>
@@ -45,6 +47,7 @@
       <section aria-labelledby="privacy-public">
         <h2 id="privacy-public"><%= it.t('privacy.publicHeading') %></h2>
         <p><%= it.t('privacy.public.text') %></p>
+        <p><%= it.t('privacy.public.leagues') %></p>
       </section>
       <section aria-labelledby="privacy-cookies">
         <h2 id="privacy-cookies"><%= it.t('privacy.cookiesHeading') %></h2>

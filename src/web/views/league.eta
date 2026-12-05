@@ -1,0 +1,98 @@
+<%~ include('competition-nav') %>
+<%~ include('ranking-switch') %>
+<% if (it.error) { %>
+    <div class="notice notice-error" role="alert" id="league-error"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('leagues.errorTitle') %></p><p><%= it.error %></p></div></div>
+<% } %>
+<% if (it.notice) { %>
+    <div role="status">
+<%~ include('notice', { icon: 'n-ok', text: it.notice }) %>
+    </div>
+<% } %>
+    <section class="stack" aria-labelledby="league-ranking-heading">
+      <h2 id="league-ranking-heading"><%= it.t('league.rankingHeading') %></h2>
+<% if (it.entries.length === 0) { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('league.noSeason') }) %>
+<% } else { %>
+<% if (it.scopes.length > 1) { %>
+      <nav aria-label="<%= it.t('league.scope.label') %>">
+        <ul class="chips">
+<% for (const scope of it.scopes) { %>
+          <li><a href="<%= scope.href %>"<% if (scope.current) { %> aria-current="true"<% } %>><%= scope.label %></a></li>
+<% } %>
+        </ul>
+      </nav>
+<% } %>
+      <table class="table table-rank">
+        <caption><%= it.caption %></caption>
+        <thead>
+          <tr><th scope="col"><%= it.t('ranking.rank') %></th><th scope="col"><%= it.t('ranking.player') %></th><th scope="col" class="num"><%= it.t('ranking.points') %></th></tr>
+        </thead>
+        <tbody>
+<% for (const entry of it.entries) { %>
+          <tr<% if (entry.you) { %> class="is-you"<% } %>>
+            <th scope="row"><%= entry.rank %></th>
+            <td><%= entry.name %><% if (entry.you) { %> <%= it.t('ranking.you') %><% } %></td>
+            <td class="num"><%= entry.points %></td>
+          </tr>
+<% } %>
+        </tbody>
+      </table>
+      <p class="muted small"><%= it.t('league.note') %></p>
+<% } %>
+    </section>
+    <section class="stack" aria-labelledby="league-members-heading">
+      <h2 id="league-members-heading"><%= it.t('league.membersHeading') %> <small class="muted"><%= it.memberCount %></small></h2>
+      <ul class="member-list">
+<% for (const member of it.members) { %>
+        <li>
+          <span class="member-name"><b><%= member.name %></b><% if (member.you) { %> <%= it.t('ranking.you') %><% } %><% if (member.isOwner) { %> <span class="tag"><%~ include('icon', { id: 'n-ok' }) %><%= it.t('leagues.owner') %></span><% } %></span>
+<% if (member.removeId !== null) { %>
+          <form method="post" action="<%= it.base %>/remove">
+            <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+            <input type="hidden" name="member" value="<%= member.removeId %>">
+            <button class="button button-small" type="submit" aria-label="<%= member.removeLabel %>"><%= it.t('league.remove') %></button>
+          </form>
+<% } %>
+        </li>
+<% } %>
+      </ul>
+    </section>
+<% if (it.isOwner) { %>
+    <section class="panel" aria-labelledby="league-owner-heading">
+      <h2 id="league-owner-heading"><%= it.t('league.ownerHeading') %></h2>
+      <div class="stack">
+        <div class="field">
+          <label for="invite-link"><%= it.t('league.inviteLabel') %></label>
+          <input class="input" id="invite-link" type="text" value="<%= it.inviteUrl %>" readonly aria-describedby="invite-hint">
+        </div>
+        <p class="hint" id="invite-hint"><%= it.inviteHint %></p>
+        <button class="button" type="button" data-copy="invite-link" data-copied="<%= it.t('league.copied') %>" hidden><%= it.t('league.copy') %></button>
+        <span class="visually-hidden" role="status" data-copy-status></span>
+      </div>
+      <form class="stack" method="post" action="<%= it.base %>/invite">
+        <h3><%= it.t('league.regenerateHeading') %></h3>
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <label class="check"><input type="checkbox" name="confirm" value="yes" required> <span><%= it.t('league.regenerateConfirm') %></span></label>
+        <button class="button" type="submit"><%= it.t('league.regenerateButton') %></button>
+      </form>
+      <form class="stack" method="post" action="<%= it.base %>/rename">
+        <h3><%= it.t('league.renameHeading') %></h3>
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <div class="field">
+          <label for="league-name"><%= it.t('leagues.nameLabel') %></label>
+          <input class="input" id="league-name" name="name" type="text" value="<%= it.renameValue %>" required minlength="<%= it.nameLimits.min %>" maxlength="<%= it.nameLimits.max %>" autocomplete="off" aria-describedby="league-name-hint<% if (it.renameInvalid) { %> league-error<% } %>"<% if (it.renameInvalid) { %> aria-invalid="true"<% } %>>
+        </div>
+        <p class="hint" id="league-name-hint"><%= it.t('leagues.nameHint') %></p>
+        <button class="button" type="submit"><%= it.t('league.renameButton') %></button>
+      </form>
+    </section>
+<% } %>
+    <section class="panel" aria-labelledby="league-leave-heading">
+      <h2 id="league-leave-heading"><%= it.t('league.leaveHeading') %></h2>
+      <p class="small"><%= it.t('league.leaveText') %></p>
+      <form method="post" action="<%= it.base %>/leave">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <button class="button button-danger" type="submit"><%= it.t('league.leaveButton') %></button>
+      </form>
+    </section>
+    <p><a href="/c/<%= it.slug %>/leagues"><%= it.t('league.back') %></a></p>

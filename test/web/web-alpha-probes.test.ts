@@ -6,6 +6,8 @@ import { after, before, describe, test } from 'node:test';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/web/app.ts';
 import { DEFAULT_ENDPOINTS } from '../../src/web/auth/index.ts';
+import { joinCompetition } from '../../src/accounts/index.ts';
+import { createLeague, joinLeagueByCode } from '../../src/leagues/index.ts';
 import { createTestDb, type TestDb } from '../helpers/db.ts';
 import { seedLec, WEEK1_LOCK, WEEK2_LOCK, type Seed } from '../lineups/seed.ts';
 import { Browser, signIn, startApp, textOf, type Clock } from './pages/helpers.ts';
@@ -62,27 +64,45 @@ describe('verifier probes: web alpha', () => {
 
   test('item 2: every POST route rejects a missing or foreign CSRF token with 403 and no side effect', async () => {
     clock.now = BEFORE_W1;
-    // The whole mutation surface, enumerated from the router: the four M2 routes plus the six of M3 (cards, packs, items).
+    // The whole mutation surface, enumerated from the router: the four M2 routes, the six of M3 (cards, packs, items)
+    // and the six of M4 (private leagues).
     const posts = postRoutes(app);
     assert.deepEqual(posts, [
       '/account/delete',
       '/auth/sign-out',
       '/c/:slug/cards/tier-up/:kind/:id',
+      '/c/:slug/leagues',
+      '/c/:slug/leagues/:id/invite',
+      '/c/:slug/leagues/:id/leave',
+      '/c/:slug/leagues/:id/remove',
+      '/c/:slug/leagues/:id/rename',
       '/c/:slug/lineup',
       '/c/:slug/lineup/equip',
       '/c/:slug/lineup/unequip',
       '/c/:slug/packs/:id/open',
       '/c/:slug/packs/daily',
       '/competitions/:slug/join',
+      '/leagues/join/:code',
     ]);
     const alice = await signIn(app, 'Alice');
     const mallory = await signIn(app, 'Mallory');
     const foreign = await mallory.csrfToken();
     await alice.csrfToken(); // alice has her own _csrf cookie
-    const tables = ['users', 'sessions', 'competition_members', 'lineups', 'packs', 'collection_cards', 'inventory_items', 'lineup_items'];
+    // League actions that would change something without the CSRF check: Olga owns a league with Mallory in it, and
+    // Alice (not a member of the competition, so the join case above keeps its effect) holds a valid invite code.
+    const olga = await signIn(app, 'Olga');
+    await olga.csrfToken();
+    const idOf = async (name: string) => (await db.sql<{ id: number }[]>`select id from users where display_name = ${name}`)[0]!.id;
+    const [olgaId, malloryId] = [await idOf('Olga'), await idOf('Mallory')];
+    await joinCompetition(db.sql, olgaId, 'lec');
+    const owned = await createLeague(db.sql, { userId: olgaId, competitionSlug: 'lec', name: 'Olga league', now: clock.now });
+    assert.ok(owned.ok);
+    const code = owned.league.inviteCode ?? '';
+    assert.ok((await joinLeagueByCode(db.sql, { userId: malloryId, code, now: clock.now })).ok);
+    const tables = ['users', 'sessions', 'competition_members', 'lineups', 'packs', 'collection_cards', 'inventory_items', 'lineup_items', 'leagues', 'league_members'];
     const before = await Promise.all(tables.map((t) => digest(db, t)));
     for (const csrf of [false, foreign, 'garbage'] as const) {
-      const cases: [string, Record<string, string>][] = [
+      const cases: [string, Record<string, string>, Browser?][] = [
         ['/competitions/lec/join', {}],
         ['/c/lec/lineup', week1(fullLineup(seed))],
         ['/account/delete', { confirmation: 'DELETE' }],
@@ -92,9 +112,15 @@ describe('verifier probes: web alpha', () => {
         [`/c/lec/cards/tier-up/player/${seed.player('Alpha', 'Top')}`, {}],
         ['/c/lec/lineup/equip', { tournamentId: String(seed.tournamentId), weekLabel: 'Week 1', slot: 'Top', itemId: '1' }],
         ['/c/lec/lineup/unequip', { tournamentId: String(seed.tournamentId), weekLabel: 'Week 1', itemId: '1' }],
+        ['/c/lec/leagues', { name: 'Forged league' }, olga],
+        [`/c/lec/leagues/${owned.league.id}/rename`, { name: 'Forged name' }, olga],
+        [`/c/lec/leagues/${owned.league.id}/invite`, { confirm: 'yes' }, olga],
+        [`/c/lec/leagues/${owned.league.id}/remove`, { member: String(malloryId) }, olga],
+        [`/c/lec/leagues/${owned.league.id}/leave`, {}, olga],
+        [`/leagues/join/${code}`, {}],
       ];
-      for (const [url, form] of cases) {
-        const res = await alice.post(url, form, { csrf });
+      for (const [url, form, browser = alice] of cases) {
+        const res = await browser.post(url, form, { csrf });
         assert.equal(res.statusCode, 403, `${url} csrf=${String(csrf)} -> ${res.statusCode}`);
       }
     }

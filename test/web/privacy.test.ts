@@ -114,6 +114,32 @@ describe('GET /privacy (S2)', () => {
     assert.ok(text.includes(en['privacy.public.text']));
   });
 
+  test('lists league memberships and says league names and member names are visible to that league only (en/es)', async () => {
+    const english = textOf((await policy(app, 'en')).body);
+    assert.ok(english.includes(en['privacy.data.leagues']));
+    assert.ok(english.includes(en['privacy.public.leagues']));
+    assert.match(en['privacy.data.leagues'], /league/i);
+    assert.match(en['privacy.public.leagues'], /only/i);
+    const spanish = textOf((await policy(app, 'es')).body);
+    assert.ok(spanish.includes(es['privacy.data.leagues']));
+    assert.ok(spanish.includes(es['privacy.public.leagues']));
+    assert.match(es['privacy.data.leagues'], /liga/i);
+    assert.match(es['privacy.public.leagues'], /solo/i);
+  });
+
+  test('says the hosting (Render, Frankfurt) and the database (Neon) are both in the European Union (en/es)', async () => {
+    const english = textOf((await policy(app, 'en')).body);
+    assert.ok(english.includes(en['privacy.processors.eu']));
+    assert.match(en['privacy.processors.eu'], /Render.*Neon.*European Union|Neon.*Render.*European Union/);
+    const spanish = textOf((await policy(app, 'es')).body);
+    assert.ok(spanish.includes(es['privacy.processors.eu']));
+    assert.match(es['privacy.processors.eu'], /Unión Europea/);
+    // No region more specific than "EU" is claimed for the database.
+    for (const text of [en['privacy.processors.neon'], es['privacy.processors.neon'], en['privacy.processors.eu'], es['privacy.processors.eu']]) {
+      assert.doesNotMatch(text.replace(/Render[^.)]*(Frankfurt|Fráncfort)/, ''), /Frankfurt|Fráncfort|eu-central|aws/i);
+    }
+  });
+
   test('shows the contact address as a mailto link when PRIVACY_CONTACT_EMAIL is set', async () => {
     for (const lang of ['en', 'es'] as const) {
       const res = await policy(withContact, lang);

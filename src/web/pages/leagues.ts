@@ -1,0 +1,355 @@
+/**
+ * Private league pages (odd/tasks/m4-public-beta.md S1, rules L1–L8): the leagues of a competition with the create
+ * form, one league (ranking, members, owner controls) and the invite link.
+ *
+ * - Every rule lives in `src/leagues`; these routes only translate its typed reasons into pages.
+ * - L8: a league the reader is not in answers the app's 404, exactly like a league that does not exist, on every
+ *   route. The invite page never shows the league's name, id or members: only the competition.
+ * - L4: the ranking is `leagueRanking`, the competition ranking restricted to the members. Per-week points are
+ *   offered for locked weeks only, like the results of a week.
+ * - Signed-out visitors of an invite link are told to sign in and open the link again: the sign-in flow has no
+ *   return path, and none is added here (no redirect target ever comes from the URL).
+ * - Members are named by display name only, as in the rankings (NFR-PRIV-6). The owner's remove form carries the
+ *   member's internal user id, which the owner alone receives.
+ */
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { isMember } from '../../accounts/index.ts';
+import type { User } from '../../accounts/index.ts';
+import { isLocked, loadCompetitionWeeks } from '../../game/weeks/index.ts';
+import type { CompetitionWeek } from '../../game/weeks/index.ts';
+import {
+  createLeague,
+  getLeague,
+  joinLeagueByCode,
+  LEAGUE_MAX_MEMBERS,
+  LEAGUE_NAME_MAX_LENGTH,
+  LEAGUE_NAME_MIN_LENGTH,
+  leagueRanking,
+  LEAGUES_PER_USER_PER_COMPETITION,
+  leaveLeague,
+  listMyLeagues,
+  regenerateInviteCode,
+  removeMember,
+  renameLeague,
+} from '../../leagues/index.ts';
+import type { League, LeagueRankingScope } from '../../leagues/index.ts';
+import { requireUser } from '../auth/index.ts';
+import type { MessageKey } from '../i18n/index.ts';
+import { fill, formatPoints } from './format.ts';
+import { NO_STORE } from './kit.ts';
+import type { MemberContext, PageKit } from './kit.ts';
+import { latestSeason } from './queries.ts';
+
+export interface LeaguePagesOptions {
+  /** Origin of the invite links the owner copies: `AuthConfig.publicBaseUrl` (never taken from the request). */
+  publicBaseUrl: string;
+}
+
+/** Path of the invite link; the request log replaces what follows it (the code) with a placeholder. */
+export const INVITE_PATH = '/leagues/join/';
+/** Invite codes are 16 base64url characters (`src/leagues`); anything else is not looked up at all. */
+const INVITE_CODE = /^[A-Za-z0-9_-]{16}$/;
+
+type LeagueError = 'INVALID_NAME' | 'TOO_MANY_LEAGUES' | 'FULL' | 'INVALID_CODE' | 'NOT_OWNER' | 'CANNOT_REMOVE_SELF' | 'NOT_MEMBER' | 'CONFIRM';
+/** Status of a refused action: 403 not allowed, 404 nothing there, 409 a cap, 422 a value to correct. */
+const ERROR_STATUS: Record<LeagueError, number> = {
+  INVALID_NAME: 422,
+  TOO_MANY_LEAGUES: 409,
+  FULL: 409,
+  INVALID_CODE: 404,
+  NOT_OWNER: 403,
+  CANNOT_REMOVE_SELF: 422,
+  NOT_MEMBER: 422,
+  CONFIRM: 422,
+};
+/** What the league page says after an action redirected back to it (`?renamed=1`). */
+const NOTICES = { renamed: 'league.renamed', regenerated: 'league.regenerated', removed: 'league.removed' } as const;
+
+type Body = Record<string, unknown> | undefined;
+type SlugParams = { Params: { slug: string }; Body: Body };
+type LeagueParams = { Params: { slug: string; id: string }; Body: Body };
+type CodeParams = { Params: { code: string }; Body: Body };
+
+const lastOf = (value: unknown): string => {
+  const single = Array.isArray(value) ? value.at(-1) : value;
+  return typeof single === 'string' ? single : '';
+};
+/** Digits only: ids in URLs and forms are never parsed leniently. */
+const idOf = (value: unknown): number | null => (typeof value === 'string' && /^\d{1,9}$/.test(value) ? Number(value) : null);
+/** A submitted name, cut well above the limit so an oversized value is refused, not stored or echoed whole. */
+const nameOf = (body: Body): string => (typeof body?.name === 'string' ? body.name.slice(0, 200) : '');
+
+export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options: LeaguePagesOptions): void {
+  const { db, now } = kit;
+  const caps = { max: String(LEAGUE_MAX_MEMBERS), leagues: String(LEAGUES_PER_USER_PER_COMPETITION) };
+  const nameLimits = { min: LEAGUE_NAME_MIN_LENGTH, max: LEAGUE_NAME_MAX_LENGTH };
+
+  function errorText(request: FastifyRequest, reason: LeagueError): string {
+    const max = reason === 'TOO_MANY_LEAGUES' ? caps.leagues : caps.max;
+    return fill(request.t(`leagues.error.${reason}` as MessageKey), { max });
+  }
+
+  // --- The leagues of a competition ------------------------------------------------------------------------
+
+  async function sendLeagues(
+    context: MemberContext,
+    request: FastifyRequest,
+    reply: FastifyReply,
+    refused?: { reason: LeagueError; name: string },
+  ): Promise<FastifyReply> {
+    const { competition, user } = context;
+    const { t } = request;
+    const leagues = await listMyLeagues(db, { userId: user.id, competitionSlug: competition.slug });
+    const query = request.query as Record<string, unknown>;
+    return reply
+      .code(refused ? ERROR_STATUS[refused.reason] : 200)
+      .header('cache-control', NO_STORE)
+      .page('leagues.eta', {
+        title: fill(t('leagues.documentTitle'), { name: competition.name }),
+        heading: fill(t('leagues.heading'), { name: competition.name }),
+        nav: await kit.nav(context, 'ranking'),
+        slug: competition.slug,
+        view: 'leagues',
+        leagues: leagues.map((league) => ({
+          name: league.name,
+          href: `/c/${competition.slug}/leagues/${league.id}`,
+          members: fill(t('leagues.members'), { count: String(league.memberCount), max: caps.max }),
+          isOwner: league.isOwner,
+        })),
+        atCap: leagues.length >= LEAGUES_PER_USER_PER_COMPETITION,
+        capText: fill(t('leagues.capReached'), { max: caps.leagues }),
+        left: !refused && lastOf(query.left) === '1',
+        error: refused ? errorText(request, refused.reason) : '',
+        name: refused?.name ?? '',
+        nameLimits,
+        csrfToken: reply.csrfToken(),
+      });
+  }
+
+  app.get<SlugParams>('/c/:slug/leagues', { preHandler: requireUser }, async (request, reply) => {
+    const context = await kit.memberContext(request, reply, request.params.slug, { requireMembership: true });
+    if (!context) return reply;
+    return sendLeagues(context, request, reply);
+  });
+
+  app.post<SlugParams>('/c/:slug/leagues', { preHandler: [app.csrfProtection, requireUser] }, async (request, reply) => {
+    const context = await kit.memberContext(request, reply, request.params.slug, { requireMembership: true });
+    if (!context) return reply;
+    const { user, competition } = context;
+    const name = nameOf(request.body);
+    const result = await createLeague(db, { userId: user.id, competitionSlug: competition.slug, name, now: now() });
+    if (result.ok) return reply.header('cache-control', NO_STORE).redirect(`/c/${competition.slug}/leagues/${result.league.id}`, 303);
+    // The membership was checked just above; losing it meanwhile sends the user where a non-member goes.
+    if (result.reason === 'NOT_MEMBER') return reply.header('cache-control', NO_STORE).redirect('/competitions', 303);
+    return sendLeagues(context, request, reply, { reason: result.reason, name });
+  });
+
+  // --- One league --------------------------------------------------------------------------------------------
+
+  /** The member's league named by the URL, or null after answering: the 404 for anything they cannot read (L8). */
+  async function leagueContext(request: FastifyRequest<LeagueParams>, reply: FastifyReply) {
+    const context = await kit.memberContext(request, reply, request.params.slug, { requireMembership: true });
+    if (!context) return null;
+    const leagueId = idOf(request.params.id);
+    const found = leagueId === null ? null : await getLeague(db, { userId: context.user.id, leagueId });
+    if (!found?.ok || found.league.competitionSlug !== context.competition.slug) {
+      await reply.callNotFound();
+      return null;
+    }
+    return { context, league: found.league };
+  }
+
+  /** The points the page ranks by: the season, or one locked week named by `?t=<tournament id>&w=<week label>`. */
+  function scopeOf(request: FastifyRequest, season: number, weeks: readonly CompetitionWeek[]) {
+    const query = request.query as Record<string, unknown>;
+    if (query.t === undefined && query.w === undefined) return { scope: { kind: 'season', season } as LeagueRankingScope, week: null };
+    const tournamentId = idOf(lastOf(query.t));
+    const label = lastOf(query.w);
+    const week = weeks.find((candidate) => candidate.tournamentId === tournamentId && candidate.weekLabel === label);
+    return week ? { scope: { kind: 'week', week } as LeagueRankingScope, week } : null;
+  }
+
+  async function sendLeague(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    context: MemberContext,
+    league: League,
+    refused?: { reason: LeagueError; name?: string },
+  ): Promise<FastifyReply> {
+    const { competition, user } = context;
+    const { t, lang } = request;
+    const base = `/c/${competition.slug}/leagues/${league.id}`;
+    const clock = now();
+    const season = await latestSeason(db, competition.slug);
+    const weeks = season === null ? [] : (await loadCompetitionWeeks(db, competition.slug, season)).filter((week) => isLocked(week, clock));
+    // A refused action redraws the page with the season ranking; only a plain view reads the week from the URL.
+    const chosen = season === null ? null : refused ? { scope: { kind: 'season', season } as LeagueRankingScope, week: null } : scopeOf(request, season, weeks);
+    const ranking = chosen ? await leagueRanking(db, { userId: user.id, leagueId: league.id, scope: chosen.scope, now: clock }) : null;
+    // An unknown or open week, or a league or week that went away between the two reads.
+    if ((season !== null && !chosen) || (ranking && !ranking.ok)) {
+      await reply.callNotFound();
+      return reply;
+    }
+
+    const query = request.query as Record<string, unknown>;
+    const noticeKey = refused ? undefined : (Object.keys(NOTICES) as (keyof typeof NOTICES)[]).find((key) => lastOf(query[key]) === '1');
+    const weekHref = (week: CompetitionWeek) => `${base}?t=${week.tournamentId}&w=${encodeURIComponent(week.weekLabel)}`;
+    return reply
+      .code(refused ? ERROR_STATUS[refused.reason] : 200)
+      .header('cache-control', NO_STORE)
+      .page('league.eta', {
+        title: fill(t('league.documentTitle'), { league: league.name, name: competition.name }),
+        heading: league.name,
+        subheading: competition.name,
+        nav: await kit.nav(context, 'ranking'),
+        slug: competition.slug,
+        view: 'leagues',
+        base,
+        isOwner: league.isOwner,
+        error: refused ? errorText(request, refused.reason) : '',
+        notice: noticeKey ? t(NOTICES[noticeKey]) : '',
+        caption: chosen?.week ? fill(t('league.caption.week'), { week: chosen.week.weekLabel }) : t('league.caption.season'),
+        scopes: [
+          { label: t('league.scope.season'), href: base, current: !chosen?.week },
+          ...weeks.map((week) => ({ label: week.weekLabel, href: weekHref(week), current: week === chosen?.week })),
+        ],
+        // Display names only (NFR-PRIV-6): no avatar, no ids.
+        entries: (ranking?.entries ?? []).map((entry) => ({
+          rank: entry.rank,
+          name: entry.displayName,
+          you: entry.userId === user.id,
+          points: formatPoints(entry.total, lang),
+        })),
+        memberCount: fill(t('leagues.members'), { count: String(league.members.length), max: caps.max }),
+        members: league.members.map((member) => ({
+          name: member.displayName,
+          isOwner: member.isOwner,
+          you: member.userId === user.id,
+          // Only the owner gets a remove form, and never for themselves.
+          removeId: league.isOwner && member.userId !== user.id ? member.userId : null,
+          removeLabel: fill(t('league.removeLabel'), { name: member.displayName }),
+        })),
+        inviteUrl: league.inviteCode ? `${options.publicBaseUrl}${INVITE_PATH}${league.inviteCode}` : '',
+        inviteHint: fill(t('league.inviteHint'), { max: caps.max }),
+        renameValue: refused?.name ?? league.name,
+        renameInvalid: refused?.reason === 'INVALID_NAME',
+        nameLimits,
+        csrfToken: reply.csrfToken(),
+      });
+  }
+
+  app.get<LeagueParams>('/c/:slug/leagues/:id', { preHandler: requireUser }, async (request, reply) => {
+    const found = await leagueContext(request, reply);
+    if (!found) return reply;
+    return sendLeague(request, reply, found.context, found.league);
+  });
+
+  /**
+   * One action on a league: `act` runs the service; NOT_FOUND (the league went away, or the user left it meanwhile)
+   * is the same 404, any other refusal redraws the league with the reason, success redirects.
+   */
+  function action(
+    path: string,
+    act: (
+      request: FastifyRequest<LeagueParams>,
+      league: League,
+      user: User,
+    ) => Promise<{ ok: true; to: string } | { ok: false; reason: LeagueError | 'NOT_FOUND'; name?: string }>,
+  ): void {
+    app.post<LeagueParams>(`/c/:slug/leagues/:id/${path}`, { preHandler: [app.csrfProtection, requireUser] }, async (request, reply) => {
+      const found = await leagueContext(request, reply);
+      if (!found) return reply;
+      const { context, league } = found;
+      const result = await act(request, league, context.user);
+      if (result.ok) return reply.header('cache-control', NO_STORE).redirect(result.to, 303);
+      if (result.reason === 'NOT_FOUND') return reply.callNotFound();
+      return sendLeague(request, reply, context, league, { reason: result.reason, name: result.name });
+    });
+  }
+
+  const pageOf = (league: League) => `/c/${league.competitionSlug}/leagues/${league.id}`;
+
+  action('rename', async (request, league, user) => {
+    const name = nameOf(request.body);
+    const result = await renameLeague(db, { userId: user.id, leagueId: league.id, name });
+    return result.ok ? { ok: true, to: `${pageOf(league)}?renamed=1` } : { ok: false, reason: result.reason, name };
+  });
+
+  action('invite', async (request, league, user) => {
+    // The confirm step: the owner states that the old link stops working (L2). Asked of the owner only.
+    if (league.isOwner && lastOf(request.body?.confirm) !== 'yes') return { ok: false, reason: 'CONFIRM' };
+    const result = await regenerateInviteCode(db, { userId: user.id, leagueId: league.id });
+    return result.ok ? { ok: true, to: `${pageOf(league)}?regenerated=1` } : result;
+  });
+
+  action('remove', async (request, league, user) => {
+    // A malformed id names nobody: the service answers NOT_MEMBER for it (after its owner check).
+    const memberId = idOf(lastOf(request.body?.member)) ?? 0;
+    const result = await removeMember(db, { userId: user.id, leagueId: league.id, memberId });
+    return result.ok ? { ok: true, to: `${pageOf(league)}?removed=1` } : result;
+  });
+
+  action('leave', async (_request, league, user) => {
+    const result = await leaveLeague(db, { userId: user.id, leagueId: league.id });
+    return result.ok ? { ok: true, to: `/c/${league.competitionSlug}/leagues?left=1` } : result;
+  });
+
+  // --- Invite link (L2) --------------------------------------------------------------------------------------
+
+  /** The competition and league of a code; null for an unknown, replaced or malformed one. Never sent to the page. */
+  async function inviteTarget(code: string): Promise<{ leagueId: number; slug: string; name: string } | null> {
+    if (!INVITE_CODE.test(code)) return null;
+    const [target] = await db<{ leagueId: number; slug: string; name: string }[]>`
+      select l.id as "leagueId", c.slug, c.name
+      from leagues l
+      join competitions c on c.id = l.competition_id
+      where l.invite_code = ${code}`;
+    return target ?? null;
+  }
+
+  function sendJoin(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    data: { state: 'signedOut' } | { state: 'confirm'; action: string; text: string; also: string } | { state: 'refused'; reason: LeagueError },
+  ): Promise<FastifyReply> {
+    const { t } = request;
+    return reply
+      .code(data.state === 'refused' ? ERROR_STATUS[data.reason] : 200)
+      .header('cache-control', NO_STORE)
+      .page('league-join.eta', {
+        title: t('join.documentTitle'),
+        heading: t('join.heading'),
+        ...data,
+        error: data.state === 'refused' ? errorText(request, data.reason) : '',
+        csrfToken: data.state === 'confirm' ? reply.csrfToken() : '',
+      });
+  }
+
+  app.get<CodeParams>(`${INVITE_PATH}:code`, async (request, reply) => {
+    const user = await request.getUser();
+    // Signed out: the same page for every code, read from nothing.
+    if (!user) return sendJoin(request, reply, { state: 'signedOut' });
+    const { code } = request.params;
+    const target = await inviteTarget(code);
+    if (!target) return sendJoin(request, reply, { state: 'refused', reason: 'INVALID_CODE' });
+    // A member opening their own league's link goes to the league.
+    if ((await getLeague(db, { userId: user.id, leagueId: target.leagueId })).ok) {
+      return reply.header('cache-control', NO_STORE).redirect(`/c/${target.slug}/leagues/${target.leagueId}`, 303);
+    }
+    const member = await isMember(db, user.id, target.slug);
+    return sendJoin(request, reply, {
+      state: 'confirm',
+      action: `${INVITE_PATH}${code}`,
+      text: fill(request.t('join.text'), { name: target.name }),
+      also: member ? '' : fill(request.t('join.alsoCompetition'), { name: target.name }),
+    });
+  });
+
+  app.post<CodeParams>(`${INVITE_PATH}:code`, { preHandler: [app.csrfProtection, requireUser] }, async (request, reply) => {
+    const user = (await request.getUser()) as User;
+    const result = await joinLeagueByCode(db, { userId: user.id, code: request.params.code, now: now() });
+    if (!result.ok) return sendJoin(request, reply, { state: 'refused', reason: result.reason });
+    // The league page grants what a new competition member is owed (the welcome pack), like every competition page.
+    return reply.header('cache-control', NO_STORE).redirect(`/c/${result.competitionSlug}/leagues/${result.leagueId}`, 303);
+  });
+}

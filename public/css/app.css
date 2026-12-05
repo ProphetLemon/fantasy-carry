@@ -1793,6 +1793,74 @@ h3 {
   gap: var(--space-2);
 }
 
+/* ---------- Private leagues ---------- */
+.league-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-3);
+}
+
+.league-row {
+  gap: var(--space-1);
+  min-height: 100%;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.league-row:hover {
+  border-color: var(--line-strong);
+}
+
+.league-row b {
+  font: 700 var(--text-head) / 1.2 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.member-list {
+  border-top: 1px solid var(--line);
+}
+
+.member-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: 3.25rem;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.member-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding-top: var(--space-2);
+}
+
+.check input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 2px 0 0;
+  accent-color: var(--chalk);
+}
+
+.panel > form + form {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
 /* A face-down card: a neutral back that gives no hint of the tier. */
 .card-back {
   display: grid;

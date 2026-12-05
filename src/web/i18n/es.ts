@@ -327,7 +327,7 @@ export const es: Record<MessageKey, string> = {
   'home.privacyLink': 'Leer la política de privacidad',
   'account.exportHeading': 'Descargar mis datos',
   'account.exportText':
-    'Obtén todo lo que guardamos sobre ti (perfil, inicios de sesión vinculados, cartas, objetos, sobres, alineaciones y puntos) en un archivo JSON.',
+    'Obtén todo lo que guardamos sobre ti (perfil, inicios de sesión vinculados, cartas, objetos, sobres, alineaciones, puntos y tus ligas privadas) en un archivo JSON.',
   'account.exportButton': 'Descargar mis datos (JSON)',
   'privacy.documentTitle': 'Política de privacidad · Fantasy Carry',
   'privacy.heading': 'Política de privacidad',
@@ -345,6 +345,8 @@ export const es: Record<MessageKey, string> = {
     'Tus sesiones: un registro por cada navegador en el que has iniciado sesión (proveedor, fecha de creación y de caducidad). Tu cookie contiene un valor aleatorio y la base de datos solo guarda su huella (hash).',
   'privacy.data.game':
     'Tus datos de juego: las competiciones a las que te has unido y cuándo, tus alineaciones semanales y los puntos que suman, tus cartas, objetos y sobres (incluido lo que te dio cada sobre abierto), y tus cartas diarias reclamadas y tu racha.',
+  'privacy.data.leagues':
+    'Tus ligas privadas: las ligas que has creado o a las que te has unido en cada competición y cuándo te uniste. Una liga guarda además su nombre y su código de invitación.',
   'privacy.data.hash':
     'Una marca del sobre de bienvenida: por cada competición, una huella (hash) unidireccional con clave (HMAC-SHA-256) de tu proveedor y tu identificador en él, que se guarda cuando recibes tu sobre de bienvenida. No está vinculada a tu cuenta y no se elimina cuando borras tu cuenta, para que una cuenta borrada y creada de nuevo no pueda conseguir un segundo sobre de bienvenida. Sin una clave secreta que solo tiene el servidor, no se puede convertir de nuevo en tu identidad.',
   'privacy.data.logs':
@@ -358,7 +360,7 @@ export const es: Record<MessageKey, string> = {
     'Para mantener el servicio seguro y justo (registros de seguridad, límites de uso y la marca del sobre de bienvenida que evita que una misma persona consiga un segundo sobre de bienvenida): nuestro interés legítimo, artículo 6(1)(f) del RGPD.',
   'privacy.retentionHeading': 'Cuánto tiempo los guardamos',
   'privacy.retention.account':
-    'Datos de la cuenta y del juego: hasta que borres tu cuenta. Al borrarla se eliminan tu perfil, identidades de inicio de sesión, sesiones, inscripciones en competiciones, alineaciones, cartas, objetos y sobres, y desapareces de las clasificaciones.',
+    'Datos de la cuenta y del juego: hasta que borres tu cuenta. Al borrarla se eliminan tu perfil, identidades de inicio de sesión, sesiones, inscripciones en competiciones, pertenencias a ligas, alineaciones, cartas, objetos y sobres, y desapareces de las clasificaciones. Una liga de la que eras dueño pasa a su miembro más antiguo, o se borra si eras su único miembro.',
   'privacy.retention.sessions': 'Sesiones: como máximo {days} días, o hasta que cierres sesión o borres tu cuenta.',
   'privacy.retention.logs': 'Registros del servidor: como máximo 30 días.',
   'privacy.retention.hash':
@@ -366,6 +368,8 @@ export const es: Record<MessageKey, string> = {
   'privacy.processorsHeading': 'Quién nos ayuda a mantenerlo',
   'privacy.processors.render': 'Render aloja el sitio web y su servidor, en su región de Fráncfort.',
   'privacy.processors.neon': 'Neon aloja la base de datos PostgreSQL donde se guardan los datos anteriores.',
+  'privacy.processors.eu':
+    'El sitio web (Render, Fráncfort) y la base de datos (Neon) están alojados en la Unión Europea.',
   'privacy.processors.providers':
     'Discord y Google gestionan el inicio de sesión. Reciben tu solicitud de inicio de sesión y nos comunican tu identificador, nombre visible y avatar. Se aplican sus propias políticas de privacidad a lo que ellos hacen.',
   'privacy.processors.avatar':
@@ -373,6 +377,8 @@ export const es: Record<MessageKey, string> = {
   'privacy.publicHeading': 'Qué ven los demás jugadores',
   'privacy.public.text':
     'Tu nombre visible aparece en las clasificaciones de las competiciones, que puede ver cualquier jugador con sesión iniciada. Tu avatar, tus identificadores y el resto de tus datos no se muestran a los demás.',
+  'privacy.public.leagues':
+    'En una liga privada, el nombre de la liga y los nombres visibles de sus miembros solo los ven los miembros de esa liga. Cualquiera que tenga el enlace de invitación puede unirse, así que compártelo solo con quien quieras dentro.',
   'privacy.cookiesHeading': 'Cookies',
   'privacy.cookies.necessary':
     'Cookies estrictamente necesarias: tu sesión, la protección contra peticiones falsificadas (CSRF) y el intento de inicio de sesión en curso.',
@@ -395,4 +401,72 @@ export const es: Record<MessageKey, string> = {
   'privacy.contact.text': 'Para cualquier solicitud sobre tus datos, escribe a:',
   'privacy.contactPending':
     'La dirección de contacto para solicitudes de privacidad está pendiente: se publicará aquí antes de que se abra el registro público.',
+  'leagues.documentTitle': 'Ligas de {name} · Fantasy Carry',
+  'leagues.heading': 'Ligas de {name}',
+  'leagues.intro':
+    'Una liga privada te clasifica frente a tus amigos con los mismos puntos que la clasificación general. Las ligas no dan recompensas extra.',
+  'leagues.switch.label': 'Vista de la clasificación',
+  'leagues.switch.general': 'General',
+  'leagues.switch.leagues': 'Ligas',
+  'leagues.mine': 'Tus ligas',
+  'leagues.none': 'Todavía no estás en ninguna liga. Crea una o abre el enlace de invitación que te haya enviado un amigo.',
+  'leagues.members': '{count} de {max} miembros',
+  'leagues.owner': 'Dueño',
+  'leagues.createHeading': 'Crear una liga',
+  'leagues.nameLabel': 'Nombre de la liga',
+  'leagues.nameHint': 'De 3 a 40 caracteres. Solo lo ven los miembros de la liga.',
+  'leagues.createButton': 'Crear liga',
+  'leagues.capReached':
+    'Estás en {max} ligas de esta competición, el máximo. Sal de una para crear otra o unirte a otra.',
+  'leagues.left': 'Has salido de la liga.',
+  'leagues.errorTitle': 'No ha funcionado',
+  'leagues.error.INVALID_NAME': 'El nombre de la liga debe tener de 3 a 40 caracteres.',
+  'leagues.error.TOO_MANY_LEAGUES':
+    'Ya estás en {max} ligas de esta competición, el máximo. Sal antes de una.',
+  'leagues.error.FULL': 'Esta liga está llena: ya tiene {max} miembros.',
+  'leagues.error.INVALID_CODE':
+    'Este enlace de invitación no es válido. Puede que el dueño de la liga lo haya reemplazado: pídele el enlace nuevo.',
+  'leagues.error.NOT_OWNER': 'Solo el dueño de la liga puede hacer eso.',
+  'leagues.error.CANNOT_REMOVE_SELF': 'No puedes expulsarte a ti mismo. Usa «Salir de la liga».',
+  'leagues.error.NOT_MEMBER': 'Esa persona no está en la liga.',
+  'leagues.error.CONFIRM': 'Marca la casilla para confirmar que el enlace actual dejará de funcionar. No se ha cambiado nada.',
+  'league.documentTitle': '{league} · Ligas de {name} · Fantasy Carry',
+  'league.back': 'Todas tus ligas',
+  'league.rankingHeading': 'Clasificación',
+  'league.scope.label': 'Puntos de',
+  'league.scope.season': 'Temporada',
+  'league.caption.season': 'Clasificación de la liga por puntos de la temporada',
+  'league.caption.week': 'Clasificación de la liga por puntos de {week}',
+  'league.note': 'Los mismos puntos que la clasificación general. Los jugadores con los mismos puntos comparten puesto.',
+  'league.noSeason': 'Todavía no hay puntos.',
+  'league.membersHeading': 'Miembros',
+  'league.remove': 'Expulsar',
+  'league.removeLabel': 'Expulsar a {name} de la liga',
+  'league.removed': 'El miembro ha sido expulsado de la liga.',
+  'league.ownerHeading': 'Gestionar la liga',
+  'league.inviteLabel': 'Enlace de invitación',
+  'league.inviteHint':
+    'Cualquiera que tenga este enlace puede unirse mientras la liga tenga menos de {max} miembros. Envíalo solo a quien quieras dentro.',
+  'league.copy': 'Copiar enlace',
+  'league.copied': 'Enlace copiado',
+  'league.regenerateHeading': 'Reemplazar el enlace de invitación',
+  'league.regenerateConfirm': 'Entiendo que el enlace actual dejará de funcionar.',
+  'league.regenerateButton': 'Reemplazar el enlace',
+  'league.regenerated': 'El enlace de invitación se ha reemplazado. El enlace anterior ya no funciona.',
+  'league.renameHeading': 'Cambiar el nombre de la liga',
+  'league.renameButton': 'Cambiar nombre',
+  'league.renamed': 'Se ha cambiado el nombre de la liga.',
+  'league.leaveHeading': 'Salir de la liga',
+  'league.leaveText':
+    'Puedes volver con el enlace de invitación mientras haya sitio. Si el dueño sale, la liga pasa al miembro que se unió primero. Si sale el último miembro, la liga se borra.',
+  'league.leaveButton': 'Salir de la liga',
+  'join.documentTitle': 'Unirse a una liga privada · Fantasy Carry',
+  'join.heading': 'Unirse a una liga privada',
+  'join.text': 'Te han invitado a una liga privada de {name}.',
+  'join.alsoCompetition': 'Todavía no estás en {name}: al unirte a la liga también te unes a esa competición.',
+  'join.private': 'Verás el nombre de la liga y sus miembros cuando te unas.',
+  'join.button': 'Unirme a la liga',
+  'join.signIn': 'Inicia sesión y después abre de nuevo el enlace de invitación.',
+  'join.signInButton': 'Ir a iniciar sesión',
+  'join.toCompetitions': 'Ir a las competiciones',
 };

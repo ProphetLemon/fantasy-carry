@@ -1,6 +1,7 @@
 /* Fantasy Carry: small progressive enhancements. Every page works without this file: the server renders times in
    UTC (or in the zone stored in the fc_tz cookie) and the remaining time at request time, the lineup board is
-   a plain form of radio groups with every list open, and items are equipped and removed with plain POST forms. */
+   a plain form of radio groups with every list open, items are equipped and removed with plain POST forms, and a
+   league's invite link is a read-only text field that can be selected and copied by hand. */
 (() => {
   'use strict';
 
@@ -125,10 +126,32 @@
     if (summary) summary.focus();
   }
 
+  // --- Copy buttons (the league invite link): the text stays a selectable field without this file. ----------
+  function showCopyButtons() {
+    if (!navigator.clipboard) return;
+    for (const button of document.querySelectorAll('[data-copy][hidden]')) button.hidden = false;
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element && event.target.closest('[data-copy]');
+    const field = button && document.getElementById(button.getAttribute('data-copy'));
+    if (!field) return;
+    navigator.clipboard.writeText(field.value).then(() => {
+      const status = button.parentElement.querySelector('[data-copy-status]');
+      if (status) status.textContent = button.getAttribute('data-copied');
+      button.textContent = button.getAttribute('data-copied');
+    }, () => field.select());
+  });
+
+  document.addEventListener('focusin', (event) => {
+    if (event.target instanceof HTMLInputElement && event.target.readOnly) event.target.select();
+  });
+
   function refresh() {
     showLocalTimes();
     updateCountdowns();
     foldSlots();
+    showCopyButtons();
   }
 
   refresh();

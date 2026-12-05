@@ -66,6 +66,7 @@ import { equipPanels, registerEquipRoutes } from './equip.ts';
 import type { EquipOutcome } from './equip.ts';
 import { meterView } from './item-views.ts';
 import { waitingFor } from './kit.ts';
+import { registerLeaguePages } from './leagues.ts';
 import type { MemberContext, NavTab, PageKit } from './kit.ts';
 import { coachSubtitleText, violationMessage } from './messages.ts';
 import { registerPackPages } from './packs.ts';
@@ -88,6 +89,8 @@ export interface PagesOptions {
   championsDir?: string;
   /** Reward wiring; defaults to `createRewards` on `db` (injectable for tests). */
   rewards?: Rewards;
+  /** Origin of the league invite links (`AuthConfig.publicBaseUrl`); defaults to the development origin. */
+  publicBaseUrl?: string;
 }
 
 const GET_ONLY_NO_STORE = 'no-store';
@@ -872,6 +875,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       title: fill(request.t('ranking.documentTitle'), { name: competition.name }),
       heading: fill(request.t('ranking.heading'), { name: competition.name }),
       nav: await nav(context, 'ranking'),
+      // Private leagues are for members: only they get the switch to them.
+      member: context.member,
       // The viewer's own line, repeated above the table; absent for a viewer who is not a member.
       mine: mine ? { rank: mine.rank, points: formatPoints(mine.total, request.lang) } : null,
       // Display names only (NFR-PRIV-6): no avatar, no ids.
@@ -889,6 +894,10 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   registerCollectionPages(app, kit);
   registerPackPages(app, kit);
   registerEquipRoutes(app, { kit, show: showEquipOutcome });
+
+  // --- M4: private leagues ------------------------------------------------------------------
+
+  registerLeaguePages(app, kit, { publicBaseUrl: options.publicBaseUrl ?? 'http://localhost:3000' });
 
   // --- About (NFR-LEGAL-2) -----------------------------------------------------------------
 

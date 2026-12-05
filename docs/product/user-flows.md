@@ -15,6 +15,7 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 | F5 | Follow the week (provisional → final points) | Competition home → Results |
 | F6 | Daily card and end-of-week packs | Competition home → Packs |
 | F7 | Account and privacy | Footer / avatar menu → Account |
+| F8 | Private leagues | Competition home → Ranking → Leagues; an invite link |
 
 ---
 
@@ -208,7 +209,7 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 
 **Happy path — export data**
 1. User opens Account → **Download my data**.
-2. Server builds a JSON file (profile, per-competition cards/items/packs/lineups/scores) and returns it as a download (NFR-PRIV-4).
+2. Server builds a JSON file (profile, per-competition cards/items/packs/lineups/scores, and the user's own private league memberships, never the other members) and returns it as a download (NFR-PRIV-4).
 
 **Happy path — delete account**
 1. User opens Account → **Delete my account**.
@@ -224,6 +225,47 @@ Rule status markers follow game-design: ✅ decided · 🟡 proposed · ❓ open
 - Delete then re-join to obtain another welcome pack (F2) → possible abuse; handling not decided ([U11](#u11)).
 - Language/timezone preferences are first-party cookies and are not part of the stored profile (NFR-I18N-3, NFR-PRIV-5).
 - Privacy policy page is public and available in English and Spanish (NFR-PRIV-2).
+
+---
+
+## F8 — Private leagues
+
+**Entry:** Competition home → **Ranking** → **Leagues** (a switch next to the general ranking, members of the competition only); or an invite link (`/leagues/join/<code>`) sent by a friend.
+**Enforces:** league rules L1–L8 (accepted 2026-12-05, `odd/tasks/m4-public-beta.md` S1); display names only (NFR-PRIV-6); CSRF and rate limits on every action (NFR-SEC-3/4).
+
+**Rules applied (all in `src/leagues`, validated server-side)**
+- A league belongs to one competition; any member of it can create one and is its owner (L1).
+- At most 20 members per league and 5 leagues per person and competition (L3).
+- Same points as the general ranking, filtered to the members, by season and by locked week; no extra rewards (L4).
+- The name has 3 to 40 characters, is plain text and only the members see it; the owner can change it (L5).
+- A member can leave and the owner can remove a member. When the owner leaves, the member who joined first owns the league; when the last member leaves, the league is deleted (L6, and L7 on account deletion).
+- Only the members can open a league's pages; everyone else gets the same "Page not found" as for a league that does not exist (L8).
+
+**Happy path — create and invite**
+1. User opens Ranking → **Leagues**: the list of their leagues in that competition and a **Create a league** form.
+2. User types a name and submits. Server creates the league and shows its page.
+3. The owner's page shows the **invite link** as a read-only field with a **Copy link** button (the button needs JavaScript; the field can always be selected by hand).
+4. The owner sends the link to friends outside the app. Nothing is sent by the app itself.
+
+**Happy path — join with a link**
+1. A signed-in user opens the link. The confirmation page names only the competition; it never shows the league's name or its members.
+2. If the user is not in that competition, the page says that joining the league also joins the competition (L2).
+3. User selects **Join the league**. Server joins them (and the competition, with its welcome pack, F2) and shows the league page.
+4. A member who opens their own league's link goes straight to the league.
+
+**League page**
+- Ranking of the members: **Season**, or one locked week, with the viewer's row highlighted.
+- Members by join order, the owner marked; **Leave league** for everyone.
+- Owner only: the invite link, **Replace the link** (a checkbox confirms that the old link stops working), **Rename**, and **Remove** next to each other member.
+
+**Edge cases**
+- Signed-out user opens an invite link → a page says to sign in and open the link again. The sign-in flow has no return path and none was added (no open redirect). New accounts still need the alpha invite code while it is set.
+- Link replaced by the owner, mistyped or of a deleted league → "This invite link is not valid", for every such case alike.
+- League full, or the user is already in 5 leagues of that competition → refused with the reason; the user is not added to the competition either.
+- Name too short or too long → refused with the reason; nothing is stored and the typed value stays in the field.
+- A member (not the owner) posts an owner action → 403 with "Only the league owner can do that"; a non-member → the 404.
+- Removed member → the league disappears from their list and its pages answer the 404; they can come back with the current link.
+- Double submit of Join → idempotent, one membership.
 
 ---
 
@@ -372,6 +414,9 @@ Routes are proposals unless a row says what was built; navigation on mobile is a
 | Pack opening | `/c/:competition/packs/:id` (`POST …/open`) | Open a pack, reveal results, name discarded items | F2, F6 |
 | Weekly results | `/c/:competition/week/:n` | Points per card, provisional/final | F5 |
 | Ranking | `/c/:competition/ranking` | Per-competition ranking, paginated | F5 |
+| Leagues | `/c/:competition/leagues` (`POST` creates one) | The user's private leagues in the competition, create form | F8 |
+| League | `/c/:competition/leagues/:id` (`?t=<tournament id>&w=<week>`; `POST …/rename`, `/invite`, `/remove`, `/leave`) | Members-only ranking and member list; owner controls | F8 |
+| League invite | `/leagues/join/:code` (`POST` joins) | Confirm joining a league, and its competition, from an invite link | F8 |
 | Drop rates | `/drop-rates` | Published pack odds | F6 |
 | Account | `/account` | Preferences, export, delete | F7 |
 | Delete account | `/account/delete` | Confirmation for irreversible deletion | F7 |

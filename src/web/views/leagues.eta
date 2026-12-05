@@ -1,0 +1,39 @@
+<%~ include('competition-nav') %>
+<%~ include('ranking-switch') %>
+<% if (it.error) { %>
+    <div class="notice notice-error" role="alert" id="league-error"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('leagues.errorTitle') %></p><p><%= it.error %></p></div></div>
+<% } %>
+<% if (it.left) { %>
+    <div role="status">
+<%~ include('notice', { icon: 'n-ok', text: it.t('leagues.left') }) %>
+    </div>
+<% } %>
+    <p class="muted"><%= it.t('leagues.intro') %></p>
+    <section class="stack" aria-labelledby="my-leagues-heading">
+      <h2 id="my-leagues-heading"><%= it.t('leagues.mine') %></h2>
+<% if (it.leagues.length === 0) { %>
+      <p class="muted"><%= it.t('leagues.none') %></p>
+<% } else { %>
+      <ul class="league-list">
+<% for (const league of it.leagues) { %>
+        <li><a class="panel league-row" href="<%= league.href %>"><b><%= league.name %></b><span class="muted small"><%= league.members %></span><% if (league.isOwner) { %><span class="tag"><%~ include('icon', { id: 'n-ok' }) %><%= it.t('leagues.owner') %></span><% } %></a></li>
+<% } %>
+      </ul>
+<% } %>
+    </section>
+    <section class="panel panel-narrow" aria-labelledby="create-league-heading">
+      <h2 id="create-league-heading"><%= it.t('leagues.createHeading') %></h2>
+<% if (it.atCap) { %>
+      <p><%= it.capText %></p>
+<% } else { %>
+      <form class="stack" method="post" action="/c/<%= it.slug %>/leagues">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <div class="field">
+          <label for="league-name"><%= it.t('leagues.nameLabel') %></label>
+          <input class="input" id="league-name" name="name" type="text" value="<%= it.name %>" required minlength="<%= it.nameLimits.min %>" maxlength="<%= it.nameLimits.max %>" autocomplete="off" aria-describedby="league-name-hint<% if (it.error) { %> league-error<% } %>"<% if (it.error) { %> aria-invalid="true"<% } %>>
+        </div>
+        <p class="hint" id="league-name-hint"><%= it.t('leagues.nameHint') %></p>
+        <button class="button button-primary" type="submit"><%= it.t('leagues.createButton') %></button>
+      </form>
+<% } %>
+    </section>
