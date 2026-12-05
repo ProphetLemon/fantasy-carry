@@ -353,10 +353,11 @@ main > p,
   text-overflow: ellipsis;
 }
 
+/* On the phone bar the current tab is marked by color and the top rule, not bold: bold widens "Clasificación"
+   past its fifth of a 390 px screen. The desktop tabs (below) keep the bold weight. */
 .tabs a[aria-current] {
   border-top-color: var(--chalk);
   color: var(--chalk);
-  font-weight: 700;
 }
 
 .tabs a:focus-visible {
@@ -2123,6 +2124,7 @@ h3 {
 
   .tabs a[aria-current] {
     border-bottom-color: var(--chalk);
+    font-weight: 700;
   }
 
   .tabs .icon {
