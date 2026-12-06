@@ -1,7 +1,38 @@
 <% if (it.state === 'signedOut') { %>
-    <section class="panel panel-narrow">
+    <section class="panel panel-narrow sign-in">
       <p><%= it.t('join.signIn') %></p>
-      <a class="button button-primary" href="/"><%= it.t('join.signInButton') %></a>
+<% if (it.inviteRequired) { %>
+      <form class="stack" method="get">
+<% if (it.returnPath) { %>
+        <input type="hidden" name="return" value="<%= it.returnPath %>">
+<% } %>
+        <div class="field">
+          <label for="invite"><%= it.t('home.inviteLabel') %></label>
+          <input class="input" id="invite" name="invite" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="invite-hint">
+        </div>
+        <p class="hint" id="invite-hint"><%= it.t('home.inviteHint') %></p>
+        <ul class="actions">
+<% for (const provider of it.providers ?? []) { %>
+<% if (provider.enabled) { %>
+          <li><button class="button button-primary" type="submit" formaction="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %></button></li>
+<% } else { %>
+          <li><span class="button" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
+<% } %>
+<% } %>
+        </ul>
+      </form>
+<% } else { %>
+      <ul class="actions">
+<% for (const provider of it.providers ?? []) { %>
+<% if (provider.enabled) { %>
+        <li><a class="button button-primary" href="/auth/<%= provider.id %><%= it.returnPath ? '?return=' + encodeURIComponent(it.returnPath) : '' %>"><%= it.t(provider.labelKey) %></a></li>
+<% } else { %>
+        <li><span class="button" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
+<% } %>
+<% } %>
+      </ul>
+<% } %>
+      <p class="small"><a href="/privacy"><%= it.t('home.privacyLink') %></a></p>
     </section>
 <% } else if (it.state === 'confirm') { %>
     <section class="panel panel-narrow">

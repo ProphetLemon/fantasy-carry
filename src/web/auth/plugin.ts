@@ -25,6 +25,11 @@
  *   constant time and stores only the verdict with the attempt (`oauth_states.invited`, migration 005). The callback
  *   creates a new account only for an invited attempt (else 403, nothing stored); existing accounts sign in without
  *   it. The code is never stored, sent to the provider or logged (the request log drops the query string).
+ * - Return path (M4 S6(a), rule L2): `/auth/:provider?return=/leagues/join/<code>` (nothing else is accepted, see
+ *   `return.ts`) makes the callback redirect there instead of `/`. Only the validated invite code travels, inside the
+ *   signed state cookie after the state's hash, so it cannot be changed or forged, is consumed with the attempt and is
+ *   replaced by the next attempt. The callback re-validates it and never reads a target from its own request; a
+ *   refused sign-up (gate) or a failed callback follows no target.
  */
 import { createHash, hkdfSync, timingSafeEqual } from 'node:crypto';
 import fastifyCookie from '@fastify/cookie';
@@ -54,6 +59,7 @@ import { clientIpKey, RATE_LIMITS, rateLimitKey, routeLimit } from './limits.ts'
 import type { RateLimitRule, RateLimits } from './limits.ts';
 import { authorizeUrl, DEFAULT_ENDPOINTS, fetchIdentity, ProviderError } from './providers.ts';
 import type { ProviderEndpoints } from './providers.ts';
+import { inviteCodeOfReturn, inviteReturnPath } from './return.ts';
 
 export interface AuthOptions {
   config: AuthConfig;
@@ -245,7 +251,7 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
     });
   };
 
-  app.get<{ Params: { provider: string }; Querystring: { invite?: unknown } }>('/auth/:provider', authLimit, async (request, reply) => {
+  app.get<{ Params: { provider: string }; Querystring: { invite?: unknown; return?: unknown } }>('/auth/:provider', authLimit, async (request, reply) => {
     const provider = request.params.provider;
     const credentials = isProvider(provider) ? config.providers[provider] : undefined;
     if (!isProvider(provider) || !credentials) return reply.callNotFound();
@@ -268,8 +274,12 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
       expiresAt: new Date(at.getTime() + STATE_MAX_AGE_SECONDS * 1000),
       invited,
     });
-    // The cookie binds the attempt to this browser; it holds the state's hash, never the state.
-    reply.setCookie(STATE_COOKIE, tokenHash(state).toString('base64url'), {
+    // The cookie binds the attempt to this browser; it holds the state's hash, never the state. A valid invite
+    // return target (S6(a)) rides in it after a dot (base64url has none), so it is signed with the attempt and each
+    // new attempt replaces the previous one's target. Anything else in `return` is ignored.
+    const returnCode = inviteCodeOfReturn(request.query.return);
+    const bound = tokenHash(state).toString('base64url');
+    reply.setCookie(STATE_COOKIE, returnCode ? `${bound}.${returnCode}` : bound, {
       path: '/auth',
       httpOnly: true,
       sameSite: 'lax',
@@ -308,7 +318,10 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
       }
 
       const unsigned = rawPending ? request.unsignCookie(rawPending) : null;
-      const boundHash = unsigned?.valid && unsigned.value ? unsigned.value : null;
+      const signedValue = unsigned?.valid && unsigned.value ? unsigned.value : null;
+      // `<state hash>` or `<state hash>.<invite code>`; the target is checked again here, never read from the query.
+      const [boundHash = null, boundReturn] = signedValue === null ? [] : signedValue.split('.', 2);
+      const returnPath = inviteReturnPath(boundReturn);
       const state = query.state;
       const code = query.code;
       const iss = query.iss;
@@ -354,7 +367,8 @@ async function authPlugin(app: FastifyInstance, options: AuthOptions): Promise<v
       }
       await startSession(request, reply, user, provider);
       request.log.info({ userId: user.id, provider }, 'signed in');
-      return reply.header('cache-control', 'no-store').redirect('/', 303);
+      // Only a target validated at the start and again here; the gate above has already dropped it for a refused sign-up.
+      return reply.header('cache-control', 'no-store').redirect(returnPath ?? '/', 303);
     },
   );
 

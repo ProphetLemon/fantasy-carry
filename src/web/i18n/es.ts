@@ -466,7 +466,6 @@ export const es: Record<MessageKey, string> = {
   'join.alsoCompetition': 'Todavía no estás en {name}: al unirte a la liga también te unes a esa competición.',
   'join.private': 'Verás el nombre de la liga y sus miembros cuando te unas.',
   'join.button': 'Unirme a la liga',
-  'join.signIn': 'Inicia sesión y después abre de nuevo el enlace de invitación.',
-  'join.signInButton': 'Ir a iniciar sesión',
+  'join.signIn': 'Inicia sesión para aceptar la invitación. Volverás a esta página para confirmar.',
   'join.toCompetitions': 'Ir a las competiciones',
 };

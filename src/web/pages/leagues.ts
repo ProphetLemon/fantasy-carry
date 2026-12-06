@@ -7,13 +7,14 @@
  *   route. The invite page never shows the league's name, id or members: only the competition.
  * - L4: the ranking is `leagueRanking`, the competition ranking restricted to the members. Per-week points are
  *   offered for locked weeks only, like the results of a week.
- * - Signed-out visitors of an invite link are told to sign in and open the link again: the sign-in flow has no
- *   return path, and none is added here (no redirect target ever comes from the URL).
+ * - Signed-out visitors of an invite link get the sign-in buttons carrying `return=<this invite path>`; the sign-in flow
+ *   validates it against a strict allowlist and brings them back here (`auth/return.ts`, S6(a)). The page is the same
+ *   for every well-formed code (nothing is read from the database) and nothing from the request URL is echoed.
  * - Members are named by display name only, as in the rankings (NFR-PRIV-6). The owner's remove form carries the
  *   member's internal user id, which the owner alone receives.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isMember } from '../../accounts/index.ts';
+import { isMember, PROVIDERS } from '../../accounts/index.ts';
 import type { User } from '../../accounts/index.ts';
 import { isLocked, loadCompetitionWeeks } from '../../game/weeks/index.ts';
 import type { CompetitionWeek } from '../../game/weeks/index.ts';
@@ -33,7 +34,7 @@ import {
   renameLeague,
 } from '../../leagues/index.ts';
 import type { League, LeagueRankingScope } from '../../leagues/index.ts';
-import { requireUser } from '../auth/index.ts';
+import { INVITE_CODE, INVITE_PATH, inviteReturnPath, requireUser } from '../auth/index.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import { fill, formatPoints } from './format.ts';
 import { NO_STORE } from './kit.ts';
@@ -45,10 +46,8 @@ export interface LeaguePagesOptions {
   publicBaseUrl: string;
 }
 
-/** Path of the invite link; the request log replaces what follows it (the code) with a placeholder. */
-export const INVITE_PATH = '/leagues/join/';
-/** Invite codes are 16 base64url characters (`src/leagues`); anything else is not looked up at all. */
-const INVITE_CODE = /^[A-Za-z0-9_-]{16}$/;
+// The invite path and the code alphabet are shared with the sign-in return allowlist (`auth/return.ts`).
+export { INVITE_PATH };
 
 type LeagueError = 'INVALID_NAME' | 'TOO_MANY_LEAGUES' | 'FULL' | 'INVALID_CODE' | 'NOT_OWNER' | 'CANNOT_REMOVE_SELF' | 'NOT_MEMBER' | 'CONFIRM';
 /** Status of a refused action: 403 not allowed, 404 nothing there, 409 a cap, 422 a value to correct. */
@@ -310,7 +309,7 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
   function sendJoin(
     request: FastifyRequest,
     reply: FastifyReply,
-    data: { state: 'signedOut' } | { state: 'confirm'; action: string; text: string; also: string } | { state: 'refused'; reason: LeagueError },
+    data: { state: 'signedOut'; returnPath: string | null } | { state: 'confirm'; action: string; text: string; also: string } | { state: 'refused'; reason: LeagueError },
   ): Promise<FastifyReply> {
     const { t } = request;
     return reply
@@ -320,6 +319,12 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         title: t('join.documentTitle'),
         heading: t('join.heading'),
         ...data,
+        inviteRequired: app.inviteRequired,
+        providers: PROVIDERS.map((id) => ({
+          id,
+          enabled: app.enabledProviders.includes(id),
+          labelKey: id === 'discord' ? 'home.signInDiscord' : 'home.signInGoogle',
+        })),
         error: data.state === 'refused' ? errorText(request, data.reason) : '',
         csrfToken: data.state === 'confirm' ? reply.csrfToken() : '',
       });
@@ -327,9 +332,9 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
 
   app.get<CodeParams>(`${INVITE_PATH}:code`, async (request, reply) => {
     const user = await request.getUser();
-    // Signed out: the same page for every code, read from nothing.
-    if (!user) return sendJoin(request, reply, { state: 'signedOut' });
     const { code } = request.params;
+    // Signed out: the same page for every code, read from nothing; the sign-in returns here only for a well-formed code.
+    if (!user) return sendJoin(request, reply, { state: 'signedOut', returnPath: inviteReturnPath(code) });
     const target = await inviteTarget(code);
     if (!target) return sendJoin(request, reply, { state: 'refused', reason: 'INVALID_CODE' });
     // A member opening their own league's link goes to the league.

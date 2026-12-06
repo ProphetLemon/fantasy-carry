@@ -460,8 +460,7 @@ export const en = {
   'join.alsoCompetition': 'You are not in {name} yet: joining the league also joins that competition.',
   'join.private': 'You will see the league name and its members once you join.',
   'join.button': 'Join the league',
-  'join.signIn': 'Sign in, then open the invite link again.',
-  'join.signInButton': 'Go to sign in',
+  'join.signIn': 'Sign in to accept the invitation. You will come back to this page to confirm.',
   'join.toCompetitions': 'Go to competitions',
 } as const;
 

@@ -521,7 +521,7 @@ describe('invite link (L2, L3, L5, L8)', () => {
     }
   });
 
-  test('a signed-out visitor is told to sign in and open the link again; nothing about the league, no redirect target', async () => {
+  test('a signed-out visitor is offered the sign-in buttons that return here; nothing about the league (S6a replaced "open the link again")', async () => {
     const owner = await person('Anon Owner');
     const mine = await league(owner, 'Anon league');
     for (const code of [mine.inviteCode ?? '', 'AAAAAAAAAAAAAAAA']) {
@@ -531,7 +531,7 @@ describe('invite link (L2, L3, L5, L8)', () => {
       assert.ok(text.includes(en['join.signIn']));
       assert.ok(!text.includes('Anon league') && !text.includes('LEC'));
       assert.doesNotMatch(res.body, /<form[^>]*action="\/leagues\/join/);
-      assert.match(res.body, /<a class="button[^"]*" href="\/">/);
+      assert.match(res.body, new RegExp(`<a class="button[^"]*" href="/auth/discord\\?return=${encodeURIComponent(`/leagues/join/${code}`)}">`));
     }
     const spanish = await app.inject({ method: 'GET', url: `/leagues/join/${mine.inviteCode}?lang=es` });
     assert.ok(textOf(spanish.body).includes(es['join.signIn']));
