@@ -95,7 +95,7 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 - [x] Private leagues deployed and verified (S1) — independent verification with no blockers (odd/tasks/m4-public-beta.md L5), deployed 2026-12-06.
 - [ ] LEC Spring and LES 2027 tournaments, dates and rosters on Leaguepedia, ingested; item catalog generated for both (workflow "Item catalog").
 - [x] Web service on a paid compute plan (decided 2026-12-05; switched by the maintainer the same day).
-- [ ] Footer shows the Riot legal notice and the Leaguepedia attribution (already true; re-check after the last deploy).
+- [x] Footer shows the Riot legal notice and the Leaguepedia attribution — re-checked on production 2026-12-06 after the M4 deploy (notice complete, Leaguepedia + CC BY-SA present). Re-check after later deploys that touch the layout.
 **Goal:** open the game to the public for the Spring splits.
 
 | | |
@@ -129,5 +129,5 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 ## Decisions needed from the user
 
 - [x] Confirm the M2 alpha scope and date (Winter, gray tier only, invited friends) — confirmed 2026-12-04, with the 2027-01-10 fallback.
-- [ ] Confirm the M4 target (public beta on Spring splits) and that M3 may slip to Spring if needed.
+- [x] Confirm the M4 target (public beta on Spring splits) and that M3 may slip to Spring if needed — confirmed 2026-12-05 ("Confirmar M4 tal cual"); M3 shipped on 2026-12-04, so no slip.
 - [x] Decide who hosts and pays the Render Starter plan (~7 USD/month) for the season — decided 2026-12-05: the maintainer moves the web service to Render's smallest paid compute plan for the alpha (before 2027-01-15). Facts checked on https://render.com/docs/free the same day: Free web services spin down after 15 min idle (~1 min to wake), run on 0.1 CPU / 512 MB, may restart at any time, get 750 instance hours per workspace per month, and Render says not to use them for production.
