@@ -91,8 +91,8 @@ Source: Leaguepedia Cargo API, checked 2026-12-04. "OverviewPage" is the Leaguep
 **Public-launch checklist** (public sign-up = removing `ALPHA_INVITE_CODE` in Render; do it only when every box is ticked):
 
 - [ ] Riot approved the product (Developer Portal App ID 917712; "Pending Review" since 2026-12-04).
-- [ ] Privacy policy live with the contact address and the data export working (S2, S3). `PRIVACY_CONTACT_EMAIL` set in Render by the maintainer on 2026-12-05; the page itself is not deployed yet.
-- [ ] Private leagues deployed and verified (S1).
+- [x] Privacy policy live with the contact address and the data export working (S2, S3) — deployed 2026-12-06 (main 5f1442d): `/privacy` shows one `mailto:` contact and no pending notice; `/account/export.json` requires sign-in.
+- [x] Private leagues deployed and verified (S1) — independent verification with no blockers (odd/tasks/m4-public-beta.md L5), deployed 2026-12-06.
 - [ ] LEC Spring and LES 2027 tournaments, dates and rosters on Leaguepedia, ingested; item catalog generated for both (workflow "Item catalog").
 - [x] Web service on a paid compute plan (decided 2026-12-05; switched by the maintainer the same day).
 - [ ] Footer shows the Riot legal notice and the Leaguepedia attribution (already true; re-check after the last deploy).
