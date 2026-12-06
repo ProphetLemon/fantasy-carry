@@ -1,0 +1,479 @@
+/**
+ * The element registry of the visual harness: what is captured, where and how. Declarative on purpose: designers
+ * change `src/web` markup and then adjust a selector or add an entry here; nothing else needs touching.
+ *
+ * Vocabulary
+ *   Visit   one page load (URL, who is signed in, clock, language) followed by any number of shots of it.
+ *   Shot    one PNG: the full page, the viewport, or the clip of an element (`clip`: CSS selector or a list of
+ *           fallbacks, first one that matches wins; `nth` picks among several matches).
+ *   Motion  a frame sequence assembled into a contact sheet (see `Motion`).
+ *   Action  something done to the page before a shot: click, hover, move the pointer, scroll, press a key, wait or
+ *           run a script. Actions of a visit run once after the load; actions of a shot run just before its photo.
+ *
+ * Every visit runs at the viewports it lists (default both: 390 px @ DPR 3 and 1400 px @ DPR 2). Files:
+ *   <out>/<element>/<shot>@<width>.png        <out>/<element>/<motion>-frames@<width>.png
+ *
+ * A shot whose selector matches nothing falls back to the full page and says so in the manifest
+ * (`clipMissing`), so a renamed class shows up as a warning, never as a silent hole.
+ */
+import type { World } from './seed.ts';
+
+export type ViewportName = 'mobile' | 'desktop';
+
+export interface Viewport {
+  name: ViewportName;
+  width: number;
+  height: number;
+  dpr: number;
+  mobile: boolean;
+}
+
+export const VIEWPORTS: Record<ViewportName, Viewport> = {
+  mobile: { name: 'mobile', width: 390, height: 844, dpr: 3, mobile: true },
+  desktop: { name: 'desktop', width: 1400, height: 900, dpr: 2, mobile: false },
+};
+
+/** Who looks at the page. `main`: the rich fixture user; `casual`: a newcomer with a draft; `anon`: signed out. */
+export type Persona = 'main' | 'casual' | 'anon';
+
+export type Action =
+  | { do: 'click'; selector: string; nth?: number }
+  /** Moves the pointer onto the element (`at`: where inside it, as fractions of its box; default the centre). */
+  | { do: 'hover'; selector: string; nth?: number; at?: [number, number] }
+  /** Moves the pointer to viewport coordinates. */
+  | { do: 'move'; x: number; y: number }
+  | { do: 'scroll'; selector?: string; nth?: number; y?: number }
+  | { do: 'focus'; selector: string; nth?: number }
+  | { do: 'press'; key: string }
+  | { do: 'wait'; ms: number }
+  /** Runs JavaScript in the page (an expression or statements; it may return a promise). */
+  | { do: 'eval'; script: string };
+
+export interface Shot {
+  /** File name without extension; unique inside its element. */
+  name: string;
+  /** CSS selector, or fallbacks (the first that matches wins). Omitted: the whole page (see `viewportOnly`). */
+  clip?: string | string[];
+  /** Which match of the selector (0-based). */
+  nth?: number;
+  /** CSS pixels around the clipped element. Default 12. */
+  pad?: number;
+  /** Photograph only the first screen (the viewport) instead of the whole page; fixed bars stay in. */
+  viewportOnly?: boolean;
+  /** Keep `position: fixed` elements visible in a full-page or clipped photo (they are hidden by default). */
+  keepFixed?: boolean;
+  viewports?: ViewportName[];
+  actions?: Action[];
+}
+
+export interface Visit {
+  url: string | ((world: World) => string);
+  as?: Persona;
+  /** ISO instant the app (server and page) believes it is. Default: the fixture's `NOW`. Such visits run last. */
+  clock?: string;
+  lang?: 'en' | 'es';
+  /** Emulate `prefers-reduced-motion: reduce`. */
+  reducedMotion?: boolean;
+  viewports?: ViewportName[];
+  actions?: Action[];
+  shots: Shot[];
+}
+
+/**
+ * A frame sequence, assembled into `<name>-frames@<width>.png` (a contact sheet with the time or step of each frame).
+ *
+ *   kind 'time'     frames at the offsets in `frames` (ms). Engine 'seek' (default): every CSS/WAAPI animation of the
+ *                   page is paused and set to that offset, so "450 ms" means 450 ms into the animations, identical on
+ *                   every run. Engine 'virtual': for animations that a script drives after an action (`before`, for
+ *                   example a click on the pack): the page's clock is stopped just before `before` and advanced to
+ *                   each offset, so timers, rAF loops, springs and transitions started there show the same instant.
+ *   kind 'pointer'  the pointer travels along `path` (fractions of the `target` box; may leave the box with values
+ *                   outside 0..1); a frame is taken after each point, `stepMs` of virtual time later. This is how
+ *                   card tilt, foil and spring physics are judged.
+ *
+ * `clip` crops each frame to an element (omitted: the viewport). `before` runs once after the load.
+ */
+export interface Motion {
+  name: string;
+  url: string | ((world: World) => string);
+  as?: Persona;
+  clock?: string;
+  lang?: 'en' | 'es';
+  reducedMotion?: boolean;
+  viewports?: ViewportName[];
+  kind: 'time' | 'pointer';
+  /** kind 'time' only: how offsets are produced (see above). Default 'seek'. */
+  engine?: 'seek' | 'virtual';
+  frames?: number[];
+  target?: string;
+  nth?: number;
+  path?: [number, number][];
+  /** Virtual milliseconds between a pointer move and its frame. Default 220. */
+  stepMs?: number;
+  clip?: string | string[];
+  pad?: number;
+  before?: Action[];
+}
+
+export interface ElementSpec {
+  id: string;
+  title: string;
+  visits: Visit[];
+  motions: Motion[];
+}
+
+// --- Shorthands ---------------------------------------------------------------------------------------------------
+
+const TIER_NAMES = ['gray', 'green', 'blue', 'purple', 'gold'] as const;
+const lec = (path: string) => `/c/lec/${path}`;
+const week = (world: World, index: number) => world.weeks[index - 1]!;
+
+/** First card of a tier group on the collection page. */
+const cardOf = (tier: string) => [`#tier-${tier} .card`, `#tier-${tier} li`];
+
+/** Pointer path across a card: the four corners, then the centre (fractions of the box). */
+const CORNERS: [number, number][] = [
+  [0.5, 0.5],
+  [0.08, 0.08],
+  [0.92, 0.08],
+  [0.92, 0.92],
+  [0.08, 0.92],
+  [0.5, 0.5],
+];
+
+// --- E1 — cards ---------------------------------------------------------------------------------------------------
+
+const e1: ElementSpec = {
+  id: 'E1',
+  title: 'Player and coach cards at every tier (+ hover and tilt)',
+  visits: [
+    {
+      url: lec('cards'),
+      shots: [
+        ...[...TIER_NAMES].reverse().map((tier) => ({ name: `player-${tier}`, clip: cardOf(tier), pad: 16 })),
+        ...[...TIER_NAMES].reverse().map((tier) => ({ name: `player-row-${tier}`, clip: [`#tier-${tier} .board`, `#tier-${tier}`], viewports: ['desktop' as const] })),
+        { name: 'collection-first-screen', viewportOnly: true },
+      ],
+    },
+    {
+      url: lec('cards?show=coaches'),
+      shots: [...[...TIER_NAMES].reverse().map((tier) => ({ name: `coach-${tier}`, clip: cardOf(tier), pad: 16 }))],
+    },
+    {
+      // Pointer resting on a card (hover/focus lift). Desktop only: there is no hover on a phone.
+      url: lec('cards'),
+      viewports: ['desktop'],
+      shots: ['gold', 'purple', 'gray'].map((tier) => ({
+        name: `player-${tier}-hover`,
+        clip: cardOf(tier),
+        pad: 28,
+        actions: [{ do: 'hover', selector: `#tier-${tier} .card`, at: [0.78, 0.2] } as Action, { do: 'wait', ms: 450 } as Action],
+      })),
+    },
+    {
+      url: (world) => lec(`cards/tier-up/player/${world.tierUpPlayerId}`),
+      shots: [{ name: 'tier-up-confirmation' }, { name: 'tier-up-before-after', clip: ['.tier-up', 'main'], pad: 8 }],
+    },
+  ],
+  motions: [
+    {
+      name: 'tilt-gold',
+      url: lec('cards'),
+      viewports: ['desktop'],
+      kind: 'pointer',
+      target: '#tier-gold .card',
+      path: CORNERS,
+      clip: cardOf('gold'),
+      pad: 40,
+    },
+    {
+      name: 'tilt-purple',
+      url: lec('cards'),
+      viewports: ['desktop'],
+      kind: 'pointer',
+      target: '#tier-purple .card',
+      path: CORNERS,
+      clip: cardOf('purple'),
+      pad: 40,
+    },
+  ],
+};
+
+// --- E2 — lineup board --------------------------------------------------------------------------------------------
+
+const BOARD = ['#lineup .board', '.board'];
+const e2: ElementSpec = {
+  id: 'E2',
+  title: 'Lineup board: open week near the cost cap, a draft, the last hour, locked',
+  visits: [
+    {
+      // 47/48 cost: six cards of every high tier and three equipped items.
+      url: lec('lineup'),
+      shots: [
+        { name: 'open-near-cap' },
+        { name: 'open-board', clip: BOARD, pad: 16 },
+        { name: 'open-lock-and-cost', clip: ['#lineup .lock', '.lock'], pad: 10 },
+        { name: 'open-meter', clip: ['#lineup .meter', '.meter'], pad: 10 },
+        { name: 'open-first-screen', viewportOnly: true },
+        { name: 'open-item-panel', clip: ['.equip', '#items-heading'], pad: 12 },
+        {
+          name: 'open-item-panel-expanded',
+          clip: ['.equip', '#items-heading'],
+          pad: 12,
+          actions: [{ do: 'click', selector: 'details.equip-slot summary' }, { do: 'wait', ms: 250 }],
+        },
+        { name: 'open-slot-picker', clip: ['#slot-Top', '.slot'], pad: 12 },
+      ],
+    },
+    {
+      // A newcomer: three gray-ish cards, no coach, empty slots.
+      url: lec('lineup'),
+      as: 'casual',
+      shots: [{ name: 'draft' }, { name: 'draft-board', clip: BOARD, pad: 16 }],
+    },
+    { url: lec('lineup'), lang: 'es', viewports: ['desktop'], shots: [{ name: 'open-es' }] },
+    {
+      // 40 minutes before the lock: the coral "last hour" lock panel.
+      url: lec('lineup'),
+      clock: '2027-02-20T15:19:30Z',
+      shots: [{ name: 'last-hour' }, { name: 'last-hour-lock', clip: ['#lineup .lock', '.lock'], pad: 10 }],
+    },
+    {
+      // After the lock: the board is read-only and the equipped items are consumed.
+      url: lec('lineup'),
+      clock: '2027-02-20T19:00:30Z',
+      shots: [{ name: 'locked' }, { name: 'locked-board', clip: ['#lineup .board', '.board-locked', '.board'], pad: 16 }],
+    },
+  ],
+  motions: [],
+};
+
+// --- E3 — items and inventory -------------------------------------------------------------------------------------
+
+const e3: ElementSpec = {
+  id: 'E3',
+  title: 'Item cards at every tier and the 15-place inventory',
+  visits: [
+    {
+      url: lec('cards?show=items'),
+      shots: [
+        { name: 'inventory' },
+        { name: 'inventory-meter', clip: ['.meter'], pad: 10 },
+        { name: 'inventory-grid', clip: ['ul.items'], pad: 12 },
+        ...[
+          ['gold', 5],
+          ['purple', 4],
+          ['blue', 3],
+          ['green', 2],
+        ].map(([tier, number]) => ({ name: `item-${tier}`, clip: [`.item.t${number}`], pad: 14 })),
+        {
+          // The item expiring tomorrow: marked from the page, since no selector can name it.
+          name: 'item-expiring',
+          clip: ['[data-vc="expiring"]', '.item'],
+          pad: 14,
+          actions: [
+            { do: 'eval', script: "document.querySelector('.item time[datetime^=\"2027-02-18\"]')?.closest('.item')?.setAttribute('data-vc', 'expiring')" },
+          ],
+        },
+      ],
+    },
+    {
+      url: lec('cards?show=items'),
+      as: 'casual',
+      shots: [{ name: 'inventory-empty' }],
+    },
+    {
+      url: lec('lineup'),
+      shots: [
+        {
+          name: 'equipped-items',
+          clip: ['.equip-slot[open] .items', '.equip-slot .items', '.items'],
+          pad: 14,
+          actions: [{ do: 'click', selector: 'details.equip-slot summary' }, { do: 'wait', ms: 250 }],
+        },
+      ],
+    },
+  ],
+  motions: [],
+};
+
+// --- E4 — packs ---------------------------------------------------------------------------------------------------
+
+const REVEAL = ['.reveal'];
+const e4: ElementSpec = {
+  id: 'E4',
+  title: 'Packs: list, sealed, opened, overflow, and the reveal in motion',
+  visits: [
+    { url: lec('packs'), shots: [{ name: 'packs-page' }, { name: 'daily-claimed', clip: ['.daily'], pad: 12 }, { name: 'pack-list', clip: ['.pack-list'], pad: 12 }] },
+    { url: lec('packs'), as: 'casual', shots: [{ name: 'daily-ready' }, { name: 'daily-ready-panel', clip: ['.daily'], pad: 12 }] },
+    {
+      url: (world) => lec(`packs/${world.packs.welcome}`),
+      shots: [
+        { name: 'sealed' },
+        { name: 'sealed-pack', clip: ['.pack'], pad: 24 },
+        {
+          name: 'sealed-hover',
+          clip: ['.pack'],
+          pad: 24,
+          viewports: ['desktop'],
+          actions: [{ do: 'hover', selector: '.pack' }, { do: 'wait', ms: 450 }],
+        },
+      ],
+    },
+    {
+      url: (world) => lec(`packs/${world.packs.opened}`),
+      shots: [{ name: 'opened' }, { name: 'opened-cards', clip: REVEAL, pad: 16 }],
+    },
+    {
+      url: (world) => lec(`packs/${world.packs.openedDiscard}`),
+      shots: [{ name: 'opened-overflow' }, { name: 'opened-overflow-cards', clip: REVEAL, pad: 16 }, { name: 'discard-notice', clip: ['#pack-discarded'], pad: 12 }],
+    },
+    {
+      // The reveal as the last state: the page after the animation, with reduced motion (the static equivalent).
+      url: (world) => lec(`packs/${world.packs.opened}?reveal=1`),
+      reducedMotion: true,
+      shots: [{ name: 'reveal-reduced-motion', clip: REVEAL, pad: 16 }],
+    },
+  ],
+  motions: [
+    {
+      name: 'reveal',
+      url: (world) => lec(`packs/${world.packs.opened}?reveal=1`),
+      kind: 'time',
+      frames: [0, 150, 300, 450, 600, 800, 1000, 1300, 1700, 2200, 3000, 4000],
+      clip: REVEAL,
+      pad: 16,
+    },
+    {
+      name: 'reveal-overflow',
+      url: (world) => lec(`packs/${world.packs.openedDiscard}?reveal=1`),
+      kind: 'time',
+      frames: [0, 200, 400, 700, 1000, 1500, 2200, 3200],
+      clip: REVEAL,
+      pad: 16,
+    },
+    {
+      name: 'daily-reveal',
+      url: lec('packs?claimed=1'),
+      kind: 'time',
+      frames: [0, 150, 300, 500, 800, 1200, 2000],
+      clip: ['.daily'],
+      pad: 16,
+    },
+    {
+      name: 'sealed-pointer',
+      url: (world) => lec(`packs/${world.packs.welcome}`),
+      viewports: ['desktop'],
+      kind: 'pointer',
+      target: '.pack',
+      path: CORNERS,
+      clip: ['.pack'],
+      pad: 40,
+    },
+  ],
+};
+
+// --- E5 — collection ----------------------------------------------------------------------------------------------
+
+const e5: ElementSpec = {
+  id: 'E5',
+  title: 'Collection page: players, coaches, filters',
+  visits: [
+    {
+      url: lec('cards'),
+      shots: [
+        { name: 'players' },
+        { name: 'players-chips', clip: ['nav[aria-label] .chips', '.chips'], pad: 10 },
+        { name: 'tier-gold-group', clip: ['#tier-gold'], pad: 12 },
+        { name: 'tier-gray-group', clip: ['#tier-gray'], pad: 12 },
+      ],
+    },
+    { url: lec('cards?show=coaches'), shots: [{ name: 'coaches' }] },
+    { url: lec('cards?role=Mid'), shots: [{ name: 'players-mid' }] },
+    { url: lec('cards'), as: 'casual', shots: [{ name: 'newcomer' }] },
+    { url: lec('cards'), lang: 'es', viewports: ['desktop'], shots: [{ name: 'players-es' }] },
+  ],
+  motions: [],
+};
+
+// --- E6 — ranking and private leagues -----------------------------------------------------------------------------
+
+const e6: ElementSpec = {
+  id: 'E6',
+  title: 'Ranking and private leagues',
+  visits: [
+    {
+      url: lec('ranking'),
+      shots: [{ name: 'ranking' }, { name: 'ranking-table', clip: ['table.table-rank', 'table'], pad: 12 }, { name: 'ranking-header', clip: ['.score'], pad: 12 }],
+    },
+    { url: lec('leagues'), shots: [{ name: 'leagues-list' }] },
+    {
+      url: (world) => lec(`leagues/${world.leagues.owned}`),
+      shots: [
+        { name: 'league-owner' },
+        { name: 'league-ranking', clip: ['section[aria-labelledby="league-ranking-heading"]'], pad: 12 },
+        { name: 'league-members', clip: ['section[aria-labelledby="league-members-heading"]'], pad: 12 },
+        { name: 'league-invite', clip: ['section[aria-labelledby="league-owner-heading"]'], pad: 12 },
+      ],
+    },
+    { url: (world) => lec(`leagues/${world.leagues.joined}`), shots: [{ name: 'league-member' }] },
+    { url: lec('leagues'), as: 'casual', shots: [{ name: 'leagues-list-casual' }] },
+    {
+      url: (world) => `/leagues/join/${world.leagues.ownedCode}`,
+      as: 'anon',
+      shots: [{ name: 'invite-signed-out' }],
+    },
+  ],
+  motions: [],
+};
+
+// --- E7 — landing and competitions --------------------------------------------------------------------------------
+
+const e7: ElementSpec = {
+  id: 'E7',
+  title: 'Landing (signed out), signed-in home and competitions',
+  visits: [
+    { url: '/', as: 'anon', shots: [{ name: 'landing' }, { name: 'landing-first-screen', viewportOnly: true }, { name: 'landing-strip', clip: ['.strip'], pad: 16 }] },
+    { url: '/', as: 'anon', lang: 'es', viewports: ['desktop'], shots: [{ name: 'landing-es' }] },
+    { url: '/', shots: [{ name: 'home-signed-in' }] },
+    {
+      url: '/competitions',
+      shots: [
+        { name: 'competitions' },
+        { name: 'competition-card-joined', clip: ['.competition'], nth: 0, pad: 12 },
+        { name: 'competition-card-not-joined', clip: ['.competition'], nth: 1, pad: 12 },
+      ],
+    },
+    { url: '/about', as: 'anon', viewports: ['desktop'], shots: [{ name: 'about' }] },
+  ],
+  motions: [],
+};
+
+// --- E8 — results -------------------------------------------------------------------------------------------------
+
+const e8: ElementSpec = {
+  id: 'E8',
+  title: 'Week results: final, provisional, a draft',
+  visits: [
+    {
+      url: (world) => week(world, 4).resultsPath,
+      shots: [
+        { name: 'final' },
+        { name: 'final-table', clip: ['table.table', 'table'], pad: 12 },
+        { name: 'final-score', clip: ['.score'], pad: 12 },
+        { name: 'final-status', clip: ['.status-badge'], pad: 12 },
+      ],
+    },
+    { url: (world) => week(world, 1).resultsPath, shots: [{ name: 'week-1' }] },
+    { url: (world) => week(world, 4).resultsPath, as: 'casual', shots: [{ name: 'draft' }] },
+    {
+      // Right after the last match of week 4: points still provisional.
+      url: (world) => week(world, 4).resultsPath,
+      clock: '2027-02-14T20:00:30Z',
+      shots: [{ name: 'provisional' }, { name: 'provisional-status', clip: ['.status-badge'], pad: 12 }],
+    },
+  ],
+  motions: [],
+};
+
+export const ELEMENTS: ElementSpec[] = [e1, e2, e3, e4, e5, e6, e7, e8];

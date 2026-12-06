@@ -19,7 +19,9 @@
     "start": "node src/web/server.ts",
     "dev": "node --watch --env-file-if-exists=.env src/web/server.ts",
     "assets:champions": "node scripts/fetch-champion-assets.ts",
-    "vendor:htmx": "cp node_modules/htmx.org/dist/htmx.min.js public/vendor/htmx.min.js"
+    "vendor:htmx": "cp node_modules/htmx.org/dist/htmx.min.js public/vendor/htmx.min.js",
+    "visual:capture": "node --env-file-if-exists=.env scripts/visual/capture.ts",
+    "visual:pair": "node scripts/visual/pair.ts"
   },
   "dependencies": {
     "@fastify/compress": "^9.3.1",
