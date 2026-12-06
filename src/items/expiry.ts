@@ -14,6 +14,7 @@
  * Playoffs often get their dates on Leaguepedia after items were granted (their split then ended with the regular
  * season, M3 L7). `refreshItemExpiries` (run after every ingestion) re-applies the rule to the live items.
  */
+import type postgres from "postgres";
 import { competitionIdOf } from "../collection/repository.ts";
 import type { Db } from "../esports/repository.ts";
 
@@ -57,10 +58,44 @@ export async function itemExpiryAt(db: Db, competitionId: number, now: Date): Pr
 }
 
 /**
+ * Grant time of the items matching `where` (alias `i`): their `acquired_at`, or for a refund the `acquired_at` of the
+ * original grant at the root of its `refunded_from_id` chain (a refund carries the original's expiry). By id.
+ */
+async function grantTimes(db: Db, where: postgres.Fragment): Promise<{ id: number; grantedAt: Date; expiresAt: Date }[]> {
+  return await db<{ id: number; grantedAt: Date; expiresAt: Date }[]>`
+    with recursive chain as (
+      select i.id as item_id, i.refunded_from_id as parent_id, i.acquired_at
+      from inventory_items i
+      where ${where}
+      union all
+      select c.item_id, p.refunded_from_id, p.acquired_at
+      from chain c join inventory_items p on p.id = c.parent_id
+    )
+    select c.item_id as id, min(c.acquired_at) as "grantedAt", i.expires_at as "expiresAt"
+    from chain c join inventory_items i on i.id = c.item_id
+    group by c.item_id, i.expires_at
+    order by c.item_id`;
+}
+
+/**
+ * Expiry of the refund of the consumed item `refundedFromId`: the later of its stored expiry and the current end of
+ * the split of its original grant, so a refund lasts as long as an unused item of the same grant (S6b), even when the
+ * item was consumed before the playoffs got dates. Never earlier than the stored expiry. `addInventoryItems` then
+ * stores it expired when that expiry has passed (S6c).
+ */
+export async function refundExpiryAt(db: Db, competitionId: number, refundedFromId: number): Promise<Date> {
+  const [item] = await grantTimes(db, db`i.id = ${refundedFromId} and i.competition_id = ${competitionId}`);
+  if (!item) throw new Error(`Inventory item ${refundedFromId} is not an item of competition ${competitionId}`);
+  const endAt = splitAt(await loadSplitEnds(db, competitionId), item.grantedAt)?.endAt;
+  return endAt !== undefined && endAt.getTime() > item.expiresAt.getTime() ? endAt : item.expiresAt;
+}
+
+/**
  * Extends the expiry of the competition's live items (available or equipped, not yet expired at `now`) to the current
  * end of their split when it is later. An item's split is the split of its grant time (`acquired_at`; for a refund,
- * the grant time of the item it refunds, whose expiry it carries). Expiries are never shortened and terminal items
- * (expired, consumed, discarded, refunded) and items granted off-season with no split are never touched.
+ * the grant time of the original item, whose expiry it carries). Expiries are never shortened, and terminal items
+ * (expired, consumed, discarded, refunded) are never touched. Items granted off-season (90-day lifetime) are extended
+ * too once a split ending after their grant time is known and ends later than their expiry (accepted, M4 A1).
  *
  * Idempotent and safe to run concurrently with itself, grants, equips and expiries: each item is updated alone (one
  * row lock per statement, so no deadlock), and the update re-checks its status and `expires_at < new end` after any
@@ -71,19 +106,10 @@ export async function refreshItemExpiries(db: Db, options: { competitionSlug: st
   const competitionId = await competitionIdOf(db, options.competitionSlug);
   const splits = await loadSplitEnds(db, competitionId);
   if (splits.length === 0) return { extended: 0 };
-  const items = await db<{ id: number; grantedAt: Date; expiresAt: Date }[]>`
-    with recursive chain as (
-      select i.id as item_id, i.refunded_from_id as parent_id, i.acquired_at
-      from inventory_items i
-      where i.competition_id = ${competitionId} and i.status in ('available', 'equipped') and i.expires_at > ${now}
-      union all
-      select c.item_id, p.refunded_from_id, p.acquired_at
-      from chain c join inventory_items p on p.id = c.parent_id
-    )
-    select c.item_id as id, min(c.acquired_at) as "grantedAt", i.expires_at as "expiresAt"
-    from chain c join inventory_items i on i.id = c.item_id
-    group by c.item_id, i.expires_at
-    order by c.item_id`;
+  const items = await grantTimes(
+    db,
+    db`i.competition_id = ${competitionId} and i.status in ('available', 'equipped') and i.expires_at > ${now}`,
+  );
 
   let extended = 0;
   for (const item of items) {

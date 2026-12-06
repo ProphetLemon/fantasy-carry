@@ -19,7 +19,7 @@ import {
   type SlotName,
 } from "../../src/lineups/index.ts";
 import { createTestDb, type TestDb } from "../helpers/db.ts";
-import { seedLec, WEEK1_LOCK, WEEK2_LOCK, type Seed } from "./seed.ts";
+import { seedLec, WEEK1_LOCK, WEEK2_LOCK, WEEK4_LOCK, type Seed } from "./seed.ts";
 
 let testDb: TestDb;
 let seed: Seed;
@@ -164,40 +164,59 @@ test("S6c: a refund whose original expiry has passed is stored expired, once, ou
       select status, refunded_from_id as "refundedFromId" from inventory_items where user_id = ${userId} and source = 'refund'`),
   ];
 
-  // Delta has a bye in week 2 (refunded), as in the A3 bye case.
-  const setUp = async (expiresAt: Date) => {
-    const userId = await member();
-    await ownGreen(userId, [{ kind: "player", playerId: seed.player("Delta", "Support") }]);
-    assert.ok((await saveLineup(testDb.sql, userId, "lec", seed.week1, { slots: { Support: seed.player("Delta", "Support") } }, BEFORE_W1)).ok);
-    const [item] = (await addInventoryItems(testDb.sql, { userId, competitionSlug: "lec", now: BEFORE_W1 }, [
-      { definitionId: def.anyDeaths2, source: "weekly", expiresAt },
-    ])).added;
-    await equip(userId, seed.week2, "Support", item!.id, BETWEEN_1_AND_2);
-    assert.deepEqual(await materializeItemSettlement(testDb.sql, "lec", seed.week2, W2_LOCKED, userId), { consumed: 1, refunded: 0 });
-    return { userId, item: item!.id };
-  };
-
-  // Expires after the lock (so it can be equipped) but before the week is final: the refund arrives expired.
-  const late = await setUp(new Date(WEEK2_LOCK.getTime() + 3 * HOUR));
+  // Week 4 is the split's last week: the split (no playoffs) ends with its last match, 2027-02-07T18:00Z, and the week
+  // is final 48 h later. An item granted in the split expires at that end; refunded after it, it arrives expired.
+  const SPLIT_END = new Date(WEEK4_LOCK.getTime() + 2 * HOUR);
+  const W4_LOCKED = new Date(WEEK4_LOCK.getTime() + HOUR);
+  const W4_FINAL = new Date(SPLIT_END.getTime() + 48 * HOUR + 60_000);
+  const late = await member();
+  const deltaSupport = seed.player("Delta", "Support");
+  await ownGreen(late, [{ kind: "player", playerId: deltaSupport }]);
+  const beforeW4 = new Date(WEEK4_LOCK.getTime() - HOUR);
+  assert.ok((await saveLineup(testDb.sql, late, "lec", seed.week4, { slots: { Support: deltaSupport } }, beforeW4)).ok);
+  const [lateItem] = (await addInventoryItems(testDb.sql, { userId: late, competitionSlug: "lec", now: BEFORE_W1 }, [
+    { definitionId: def.anyDeaths2, source: "weekly", expiresAt: SPLIT_END },
+  ])).added;
+  await equip(late, seed.week4, "Support", lateItem!.id, beforeW4);
+  assert.deepEqual(await materializeItemSettlement(testDb.sql, "lec", seed.week4, W4_LOCKED, late), { consumed: 1, refunded: 0 });
   await addInventoryItems(
     testDb.sql,
-    { userId: late.userId, competitionSlug: "lec", now: W2_LOCKED },
+    { userId: late, competitionSlug: "lec", now: W4_LOCKED },
     Array.from({ length: 15 }, () => ({ definitionId: def.topKills3, source: "daily" as const, expiresAt: FAR })),
   );
-  assert.deepEqual(await materializeItemSettlement(testDb.sql, "lec", seed.week2, W2_FINAL, late.userId), { consumed: 0, refunded: 1 });
-  assert.deepEqual(await materializeItemSettlement(testDb.sql, "lec", seed.week2, W2_FINAL, late.userId), { consumed: 0, refunded: 0 });
-  assert.equal(await statusOf(late.item), "refunded");
-  assert.deepEqual(await refundOf(late.userId), [{ status: "expired", refundedFromId: late.item }]);
+  // Delta fields only its Mid in week 4 (complete stats): Delta's Support played 0 games.
+  const [{ id: matchId }] = await testDb.sql<{ id: number }[]>`select id from matches where leaguepedia_match_id = 'w4b'`;
+  const gameId = await upsertGame(testDb.sql, {
+    leaguepediaGameId: "w4b-g1", matchId, gameNumber: 1, playedAt: SPLIT_END, winnerSide: 1, durationSeconds: 1800, patch: "27.4",
+    teams: [
+      { side: 1, teamId: seed.team.Charlie, kills: 9, towers: 8, dragons: 2, barons: 1, riftHeralds: 1, inhibitors: 1, voidGrubs: 3 },
+      { side: 2, teamId: seed.team.Delta, kills: 4, towers: 2, dragons: 1, barons: 0, riftHeralds: 0, inhibitors: 0, voidGrubs: 1 },
+    ],
+  });
+  await replaceGamePlayerStats(testDb.sql, gameId, [
+    { playerId: seed.player("Delta", "Mid"), teamId: seed.team.Delta, role: "Mid", champion: "Champion", won: false,
+      kills: 1, deaths: 3, assists: 2, cs: 220, gold: 9000, visionScore: 20, damageToChampions: 12000 },
+  ]);
+  assert.deepEqual(await materializeItemSettlement(testDb.sql, "lec", seed.week4, W4_FINAL, late), { consumed: 0, refunded: 1 });
+  assert.deepEqual(await materializeItemSettlement(testDb.sql, "lec", seed.week4, W4_FINAL, late), { consumed: 0, refunded: 0 });
+  assert.equal(await statusOf(lateItem!.id), "refunded");
+  assert.deepEqual(await refundOf(late), [{ status: "expired", refundedFromId: lateItem!.id }]);
   const [counts] = await testDb.sql<{ owned: number; discarded: number }[]>`
     select count(*) filter (where status in ('available', 'equipped'))::int as owned,
            count(*) filter (where status = 'discarded')::int as discarded
-    from inventory_items where user_id = ${late.userId}`;
+    from inventory_items where user_id = ${late}`;
   assert.deepEqual(counts, { owned: 15, discarded: 0 });
 
-  // Expires after the week is final: the refund is available, as before.
-  const early = await setUp(FAR);
-  assert.deepEqual(await materializeItemSettlement(testDb.sql, "lec", seed.week2, W2_FINAL, early.userId), { consumed: 0, refunded: 1 });
-  assert.deepEqual(await refundOf(early.userId), [{ status: "available", refundedFromId: early.item }]);
+  // Delta has a bye in week 2 (refunded, as in the A3 bye case) and the item expires after the week is final: the
+  // refund is available, as before.
+  const early = await member();
+  await ownGreen(early, [{ kind: "player", playerId: deltaSupport }]);
+  assert.ok((await saveLineup(testDb.sql, early, "lec", seed.week1, { slots: { Support: deltaSupport } }, BEFORE_W1)).ok);
+  const earlyItem = await give(early, def.anyDeaths2);
+  await equip(early, seed.week2, "Support", earlyItem, BETWEEN_1_AND_2);
+  assert.deepEqual(await materializeItemSettlement(testDb.sql, "lec", seed.week2, W2_LOCKED, early), { consumed: 1, refunded: 0 });
+  assert.deepEqual(await materializeItemSettlement(testDb.sql, "lec", seed.week2, W2_FINAL, early), { consumed: 0, refunded: 1 });
+  assert.deepEqual(await refundOf(early), [{ status: "available", refundedFromId: earlyItem }]);
 });
 
 test("B1 defense in depth: an item that is no longer in a lineup status is neither listed on the lineup nor scored", async () => {

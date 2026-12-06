@@ -5,6 +5,7 @@ export {
   loadSplitEnds,
   OFF_SEASON_ITEM_LIFETIME_MS,
   refreshItemExpiries,
+  refundExpiryAt,
   splitAt,
   type SplitEnd,
 } from "./expiry.ts";

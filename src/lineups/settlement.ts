@@ -3,8 +3,9 @@
  *
  * - From the lock on, the week's equipped items are `consumed`.
  * - Once the week is final (WEEK_FINAL_AFTER_MS after its last match), a consumed item whose card's player (or coach
- *   team) played 0 games that week is `refunded`: a new item with source "refund" and the original expiry is added
- *   (available, or already expired when that expiry has passed: it never counts toward the cap, S6c).
+ *   team) played 0 games that week is `refunded`: a new item with source "refund" is added. Its expiry is the later
+ *   of the original's and the current end of the original grant's split (S6b, `refundExpiryAt`); it is available, or
+ *   already expired when that expiry has passed (it never counts toward the cap, S6c).
  *   A card whose stats of the week are only partly known on Leaguepedia, or whose team has a match of the week with
  *   no ingested games yet (late ingestion), is not refunded yet: it might have played. A team bye is refunded.
  *
@@ -18,7 +19,7 @@ import type { Db } from "../esports/repository.ts";
 import { defaultConfig } from "../game/config.ts";
 import { loadWeekStats, scoreCard } from "../game/scoring/index.ts";
 import { isLocked, isWeekFinal, type CompetitionWeek } from "../game/weeks/index.ts";
-import { addInventoryItems } from "../items/index.ts";
+import { addInventoryItems, refundExpiryAt } from "../items/index.ts";
 import type { SlotName } from "./types.ts";
 
 export interface SettlementTarget {
@@ -108,8 +109,10 @@ async function refundUnplayed(db: Db, target: SettlementTarget, where: postgres.
         update inventory_items set status = 'refunded', status_changed_at = ${now}
         where id = ${row.itemId} and status = 'consumed' returning id`;
       if (moved.length === 0) return false;
+      // The split end of the original grant may have moved later since it was consumed (playoffs dated, S6b).
+      const expiresAt = await refundExpiryAt(tx, target.competitionId, row.itemId);
       await addInventoryItems(tx, { userId: row.userId, competitionSlug: target.competitionSlug, now }, [
-        { definitionId: row.definitionId, source: "refund", expiresAt: row.expiresAt, refundedFromId: row.itemId },
+        { definitionId: row.definitionId, source: "refund", expiresAt, refundedFromId: row.itemId },
       ]);
       return true;
     });

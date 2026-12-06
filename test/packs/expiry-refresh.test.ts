@@ -3,7 +3,16 @@ import { after, before, describe, it } from "node:test";
 import { findOrCreateUserByIdentity, joinCompetition } from "../../src/accounts/index.ts";
 import { hashProviderIdentity } from "../../src/collection/index.ts";
 import { upsertTournament } from "../../src/esports/repository.ts";
-import { addInventoryItems, listItemDefinitions, refreshItemExpiries, replaceItemCatalog } from "../../src/items/index.ts";
+import { competitionIdOf } from "../../src/collection/repository.ts";
+import {
+  addInventoryItems,
+  itemExpiryAt,
+  listItemDefinitions,
+  OFF_SEASON_ITEM_LIFETIME_MS,
+  refreshItemExpiries,
+  refundExpiryAt,
+  replaceItemCatalog,
+} from "../../src/items/index.ts";
 import { grantWelcomePack, openPack } from "../../src/packs/index.ts";
 import { createTestDb, type TestDb } from "../helpers/db.ts";
 import { newMember, SECRET, seedPacks } from "./helpers.ts";
@@ -149,6 +158,17 @@ describe("refreshItemExpiries: the expiry follows the split end, never shorter (
     assert.equal(await expiryOf(ids.les), LES_REGULAR_END.toISOString());
     assert.deepEqual(await rowOf(ids.overdue), { status: "available", expiresAt: new Date("2027-02-01T00:00:00Z") });
 
+    // A refund of a consumed item of the same grant gets the same, later end (B1); never an earlier one.
+    const lec = await competitionIdOf(db.sql, "lec");
+    assert.equal((await refundExpiryAt(db.sql, lec, terminalIds[1]!)).toISOString(), PLAYOFFS_END.toISOString());
+    assert.equal((await refundExpiryAt(db.sql, lec, ids.refund)).toISOString(), PLAYOFFS_END.toISOString());
+    const longer = (await addInventoryItems(db.sql, { userId: terminal.id, competitionSlug: "lec", now: GRANTED }, [
+      { definitionId: lecGreen, source: "daily", expiresAt: new Date("2027-12-31T00:00:00Z") },
+    ])).added[0]!.id;
+    await db.sql`update inventory_items set status = 'consumed' where id = ${longer}`;
+    assert.equal((await refundExpiryAt(db.sql, lec, longer)).toISOString(), "2027-12-31T00:00:00.000Z");
+    await assert.rejects(refundExpiryAt(db.sql, await competitionIdOf(db.sql, "les"), terminalIds[1]!), /not an item of competition/);
+
     // The other competition is refreshed on its own.
     assert.deepEqual(await refreshItemExpiries(db.sql, { competitionSlug: "les", now: NOW }), { extended: 1 });
     assert.equal(await expiryOf(ids.les), LES_PLAYOFFS_END.toISOString());
@@ -171,5 +191,28 @@ describe("refreshItemExpiries: the expiry follows the split end, never shorter (
     assert.equal(results.reduce((sum, r) => sum + r.extended, 0), 4);
     for (const name of ["available", "equipped", "refund"]) assert.equal(await expiryOf(ids[name]!), "2027-03-21T00:00:00.000Z");
     assert.deepEqual(await refreshItemExpiries(db.sql, { competitionSlug: "lec", now: NOW }), { extended: 0 });
+  });
+
+  it("A1: an item granted off-season (90 days) is extended to the end of the next split once it is dated and later", async () => {
+    const les = await competitionIdOf(db.sql, "les");
+    const offSeason = new Date("2027-04-01T12:00:00Z"); // after the LES Winter playoffs (end 2027-03-21)
+    const expiresAt = await itemExpiryAt(db.sql, les, offSeason);
+    assert.equal(expiresAt.getTime(), offSeason.getTime() + OFF_SEASON_ITEM_LIFETIME_MS);
+    const member = await findOrCreateUserByIdentity(db.sql, { provider: "google", subject: "expiry-les-off", displayName: "Off", avatarUrl: null });
+    await joinCompetition(db.sql, member.id, "les");
+    const item = (await addInventoryItems(db.sql, { userId: member.id, competitionSlug: "les", now: offSeason }, [
+      { definitionId: lesGreen, source: "daily", expiresAt },
+    ])).added[0]!.id;
+    const refreshAt = new Date("2027-04-02T12:00:00Z");
+
+    // A split ending before the 90 days never shortens it.
+    await upsertTournament(db.sql, { competitionSlug: "les", overviewPage: "LES/2027 Season/Spring Split", name: "LES 2027 Spring", season: 2027, startDate: "2027-04-10", endDate: "2027-06-01" });
+    assert.deepEqual(await refreshItemExpiries(db.sql, { competitionSlug: "les", now: refreshAt }), { extended: 0 });
+    assert.equal(await expiryOf(item), expiresAt.toISOString());
+
+    // Its playoffs get dates and the split now ends after the 90 days: extended.
+    await upsertTournament(db.sql, { competitionSlug: "les", overviewPage: "LES/2027 Season/Spring Playoffs", name: "LES 2027 Spring Playoffs", season: 2027, startDate: "2027-07-01", endDate: "2027-07-20" });
+    assert.deepEqual(await refreshItemExpiries(db.sql, { competitionSlug: "les", now: refreshAt }), { extended: 1 });
+    assert.equal(await expiryOf(item), "2027-07-21T00:00:00.000Z");
   });
 });
