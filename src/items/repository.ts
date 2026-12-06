@@ -170,7 +170,8 @@ export async function expireInventoryItems(
 /**
  * Adds items to the inventory at `now` (default: the current time), then keeps at most INVENTORY_CAP owned items by
  * discarding available ones, lowest tier first, then oldest (U10); the new items are candidates too. A refund whose
- * consumed item was already refunded is skipped. Overdue items are expired first, so they never take a place.
+ * consumed item was already refunded is skipped. Overdue items are expired first, so they never take a place; a new
+ * item whose `expiresAt` is at or before `now` is stored as expired (S6c).
  */
 export async function addInventoryItems(
   db: Db,
@@ -199,11 +200,13 @@ export async function addInventoryItems(
     }
     if (items.length === 0) return { added: [], discarded: [] };
 
+    // S6c (M3 advisory A4): an item already past its expiry (e.g. a late refund keeps its original expiry) is stored
+    // expired, so it is never usable and never takes a place under the cap; a refund is still recorded once.
     const rows = items.map((item) => ({
       user_id: scope.userId,
       competition_id: competitionId,
       definition_id: item.definitionId,
-      status: "available",
+      status: item.expiresAt.getTime() <= now.getTime() ? "expired" : "available",
       source: item.source,
       acquired_at: now,
       expires_at: item.expiresAt,

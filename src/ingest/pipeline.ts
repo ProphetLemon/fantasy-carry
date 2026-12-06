@@ -23,6 +23,7 @@ import {
 } from "../esports/repository.ts";
 import { HEAD_COACH_ROLE } from "../esports/types.ts";
 import type { IngestionCounts, PlayerGameStatsInput, PlayerInput, RosterEntryInput, TeamInput } from "../esports/types.ts";
+import { refreshItemExpiries } from "../items/index.ts";
 import { cargoString, type CargoRow, type LeaguepediaClient } from "../leaguepedia/client.ts";
 import {
   mapGame,
@@ -49,11 +50,15 @@ export interface IngestOptions {
   season: number;
   /** Receives progress lines; warnings start with "warning:". */
   log?: (line: string) => void;
+  /** Time of the item expiry refresh after a successful run (default: when it runs). */
+  now?: Date;
 }
 
 export interface IngestResult {
   runId: number;
   counts: IngestionCounts;
+  /** Live items of the competition whose expiry was extended to their split's new end (S6b; not in the run's counts). */
+  itemExpiriesExtended: number;
 }
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
@@ -454,8 +459,10 @@ export async function ingestCompetitionSeason(options: IngestOptions): Promise<I
       unresolvedPlayers: run.unresolved.size,
       warnings: run.warnings,
     };
+    // Playoffs dates published after items were granted move the split end later (odd/tasks/m4-public-beta.md S6b).
+    const { extended } = await refreshItemExpiries(db, { competitionSlug, now: options.now ?? new Date() });
     await finishIngestionRun(db, runId, { status: "succeeded", counts });
-    return { runId, counts };
+    return { runId, counts, itemExpiriesExtended: extended };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await finishIngestionRun(db, runId, { status: "failed", error: message }).catch(() => undefined);

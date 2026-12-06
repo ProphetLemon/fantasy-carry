@@ -192,6 +192,43 @@ describe("inventory (S3)", () => {
     assert.deepEqual(second, { added: [], discarded: [] });
   });
 
+  it("S6c: an item added at or after its expiry is stored expired, once, and never takes a place under the cap", async () => {
+    const userId = await newMember();
+    const scope = { userId, competitionSlug: "lec", now: day(1) };
+    const full = await addInventoryItems(
+      db.sql,
+      scope,
+      Array.from({ length: INVENTORY_CAP }, () => ({ definitionId: definition.green, source: "daily" as const, expiresAt: SPLIT_END })),
+    );
+    const consumed = full.added[0]!.id;
+    await db.sql`update inventory_items set status = 'consumed' where id = ${consumed}`;
+    await addInventoryItems(db.sql, scope, [{ definitionId: definition.green, source: "daily", expiresAt: SPLIT_END }]);
+
+    const expiry = new Date("2027-01-10T00:00:00Z");
+    const refund = { definitionId: definition.gold, source: "refund" as const, expiresAt: expiry, refundedFromId: consumed };
+    const first = await addInventoryItems(db.sql, { ...scope, now: expiry }, [refund]);
+    const second = await addInventoryItems(db.sql, { ...scope, now: day(11) }, [refund]);
+    assert.deepEqual(first.added.map((i) => [i.source, i.refundedFromId, i.status, i.statusChangedAt]), [["refund", consumed, "expired", expiry]]);
+    assert.deepEqual(first.discarded, []);
+    assert.deepEqual(second, { added: [], discarded: [] });
+
+    const owned = await listInventory(db.sql, { userId, competitionSlug: "lec" });
+    assert.equal(owned.length, INVENTORY_CAP);
+    assert.ok(owned.every((i) => i.definition.tier === "green" && i.status === "available"));
+    const expired = await listInventory(db.sql, { userId, competitionSlug: "lec", statuses: ["expired"] });
+    assert.deepEqual(expired.map((i) => [i.source, i.refundedFromId]), [["refund", consumed]]);
+    assert.deepEqual(await listInventory(db.sql, { userId, competitionSlug: "lec", statuses: ["discarded"] }), []);
+  });
+
+  it("an item added before its expiry is still available (S6c preserves the normal case)", async () => {
+    const userId = await newMember();
+    const expiry = new Date("2027-01-10T00:00:00Z");
+    const { added } = await addInventoryItems(db.sql, { userId, competitionSlug: "lec", now: new Date(expiry.getTime() - 1) }, [
+      { definitionId: definition.blue, source: "daily", expiresAt: expiry },
+    ]);
+    assert.deepEqual(added.map((i) => i.status), ["available"]);
+  });
+
   it("deleting the account removes its inventory and card copies (NFR-PRIV-3)", async () => {
     const userId = await newMember();
     const { added } = await addInventoryItems(db.sql, { userId, competitionSlug: "lec", now: day(1) }, [

@@ -52,7 +52,7 @@ async function main(): Promise<number> {
 
   const sql = createSql();
   try {
-    const { runId, counts } = await ingestCompetitionSeason({
+    const { runId, counts, itemExpiriesExtended } = await ingestCompetitionSeason({
       db: sql,
       // A season is ~70 requests in a burst and Leaguepedia rate-limits bursts (observed with the 1.5 s
       // default): space requests out and wait through long cooldowns instead of failing the run.
@@ -61,7 +61,7 @@ async function main(): Promise<number> {
       season: args.season,
       log: (line) => console.log(line),
     });
-    console.log(`Ingestion run ${runId} succeeded:\n${formatSummary(counts)}`);
+    console.log(`Ingestion run ${runId} succeeded:\n${formatSummary({ ...counts, itemExpiriesExtended })}`);
     return 0;
   } catch (error) {
     console.error(`Ingestion failed: ${error instanceof Error ? error.message : String(error)}`);

@@ -3,7 +3,8 @@
  *
  * - From the lock on, the week's equipped items are `consumed`.
  * - Once the week is final (WEEK_FINAL_AFTER_MS after its last match), a consumed item whose card's player (or coach
- *   team) played 0 games that week is `refunded`: a new available item with source "refund" is added.
+ *   team) played 0 games that week is `refunded`: a new item with source "refund" and the original expiry is added
+ *   (available, or already expired when that expiry has passed: it never counts toward the cap, S6c).
  *   A card whose stats of the week are only partly known on Leaguepedia, or whose team has a match of the week with
  *   no ingested games yet (late ingestion), is not refunded yet: it might have played. A team bye is refunded.
  *

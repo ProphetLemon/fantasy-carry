@@ -23,7 +23,7 @@ import type { CardRef, CollectionScope } from "../collection/types.ts";
 import type { Sql } from "../db/client.ts";
 import type { Db } from "../esports/repository.ts";
 import { isWeekFinal, loadCompetitionWeeks } from "../game/weeks/index.ts";
-import { addInventoryItems, listItemDefinitions } from "../items/index.ts";
+import { addInventoryItems, itemExpiryAt, listItemDefinitions } from "../items/index.ts";
 import { LineupWeekNotFoundError, materializeCarryOver, scoreLineupForWeek, type WeekRef } from "../lineups/index.ts";
 import { drawDailyCard, drawPack, drawWelcomePack, newPackSeed } from "./draw.ts";
 import type {
@@ -41,8 +41,6 @@ import type {
 } from "./types.ts";
 
 const DAY_MS = 86_400_000;
-/** Items granted when no known split ends after `now` (off-season) expire this long after it. Proposal. */
-const OFF_SEASON_ITEM_LIFETIME_MS = 90 * DAY_MS;
 /** U8: a streak survives one missed day, so the previous claim may be up to 2 days earlier. */
 const STREAK_MAX_GAP_DAYS = 2;
 const WELCOME_PERIOD = "welcome";
@@ -119,30 +117,6 @@ export async function loadPackPool(db: Db, competitionSlug: string): Promise<Pac
   };
 }
 
-/**
- * End of the split items expire at (§10b, decided 2026-12-04: the split INCLUDING its playoffs): the earliest end
- * after `now` among the competition's splits. A tournament ends at the later of the day after its end date and its
- * last scheduled match. A split groups a regular-season tournament with its playoffs: on Leaguepedia they share the
- * overview page up to a trailing "Season", "Split" or "Playoffs" ("Winter Season" ↔ "Winter Playoffs", "Spring
- * Split" ↔ "Spring Playoffs"); any other tournament (e.g. "Kick-off Tournament") is a split of its own.
- * Off-season (no known split ends after `now`): OFF_SEASON_ITEM_LIFETIME_MS after `now`.
- */
-async function splitEnd(db: Db, competitionId: number, now: Date): Promise<Date> {
-  const [row] = await db<{ endAt: Date }[]>`
-    select max(end_at) as "endAt" from (
-      select regexp_replace(t.overview_page, ' (Season|Split|Playoffs)$', '') as split_key,
-             greatest(((t.end_date + 1)::timestamp at time zone 'UTC'), max(m.scheduled_at)) as end_at
-      from tournaments t left join matches m on m.tournament_id = t.id
-      where t.competition_id = ${competitionId}
-      group by t.id
-    ) ends
-    group by split_key
-    having max(end_at) > ${now}
-    order by max(end_at)
-    limit 1`;
-  return row?.endAt ?? new Date(now.getTime() + OFF_SEASON_ITEM_LIFETIME_MS);
-}
-
 // --- Granting drawn contents ------------------------------------------------------------
 
 async function grantDrawn(
@@ -158,7 +132,8 @@ async function grantDrawn(
   let addedIds: number[] = [];
   let discarded: DiscardedItem[] = [];
   if (items.length > 0) {
-    const expiresAt = await splitEnd(tx, scope.competitionId, now);
+    // End of the split including its playoffs (src/items/expiry.ts, shared with refreshItemExpiries).
+    const expiresAt = await itemExpiryAt(tx, scope.competitionId, now);
     const result = await addInventoryItems(
       tx,
       { userId: scope.userId, competitionSlug: scope.competitionSlug, now },
