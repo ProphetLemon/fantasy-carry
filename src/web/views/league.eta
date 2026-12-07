@@ -9,16 +9,13 @@
 <%~ include('notice', { icon: 'n-ok', text: it.notice }) %>
     </div>
 <% } %>
-    <div class="rk-hero rk-plate c<%= it.crest.hue %>">
+    <div class="rk-card rk-hero rk-f<%= it.mine ? it.mine.place : 0 %> c<%= it.crest.hue %>">
 <%~ include('ranking', { part: 'crest', crest: it.crest, metal: it.isOwner ? 'm5' : 'm1' }) %>
 <% if (it.mine) { %>
-      <div class="rk-stats">
-        <p><small><%= it.t('ranking.yourRank') %></small> <b class="rk-num"><%= it.mine.rank %></b></p>
-        <p><small><%= it.t('ranking.yourPoints') %></small> <b class="rk-num rk-num-2"><%= it.mine.points %></b></p>
-      </div>
+<%~ include('ranking', { part: 'stats', stat: it.mine }) %>
 <%~ include('ranking', { part: 'gap' }) %>
 <% } %>
-      <p class="rk-seats"><span aria-hidden="true"><% for (let seat = 0; seat < it.seats; seat++) { %><i<% if (seat < it.members.length) { %> class="on"<% } %>></i><% } %></span><%= it.memberCount %></p>
+<%~ include('ranking', { part: 'seats', seat: it.seat }) %>
     </div>
     <div class="rk-cols">
     <section class="stack" aria-labelledby="league-ranking-heading">

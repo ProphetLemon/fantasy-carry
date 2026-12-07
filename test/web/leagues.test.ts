@@ -187,6 +187,7 @@ describe('league tiles and crests (E6)', () => {
     const res = await hal.browser.get('/c/lec/leagues?lang=en');
     assert.match(res.body, /<svg class="crest c\d"[^>]*aria-hidden="true"[\s\S]*?>QO<\/text>/);
     assert.ok(textOf(res.body).includes('Tile Hal'));
+    assert.ok(textOf(res.body).includes(fill(en['rk.openSeats'], { count: '19' })), 'the open seats are said in words');
     assert.ok(!textOf(res.body).includes('Tile Stranger'));
   });
 });

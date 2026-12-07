@@ -61,6 +61,25 @@ export function rankAmong(ranking: readonly RankingEntry[], ids: ReadonlySet<num
   return subset.map((entry) => ({ ...entry, rank: 1 + subset.filter((other) => other.total > entry.total).length }));
 }
 
+/** "1st", "2.º"… as a suffix, and the medal of the first three (0: none). */
+function medalOf(request: FastifyRequest, rank: number) {
+  const form = new Intl.PluralRules(request.lang, { type: 'ordinal' }).select(rank);
+  return { rank, suffix: request.t(`rk.ord.${form}` as MessageKey), place: rank <= 3 ? rank : 0 };
+}
+
+/** Who sits in a league, as a stack of monograms, and how many seats are left. */
+function seatsOf(request: FastifyRequest, names: readonly string[]) {
+  const { t } = request;
+  const open = LEAGUE_MAX_MEMBERS - names.length;
+  return {
+    dots: names.slice(0, 5).map(crestOf),
+    more: Math.max(0, names.length - 5),
+    open,
+    count: fill(t('leagues.members'), { count: String(names.length), max: String(LEAGUE_MAX_MEMBERS) }),
+    left: fill(t(open === 0 ? 'rk.full' : open === 1 ? 'rk.openSeat' : 'rk.openSeats'), { count: String(open) }),
+  };
+}
+
 /**
  * The standings as the page draws them. Display names only (NFR-PRIV-6): no avatar, no ids. `previous` is the ranking
  * one locked week earlier; without it no movement is shown.
@@ -78,7 +97,7 @@ export function standings(
     const was = before.get(entry.userId);
     const change = was === undefined ? null : was - entry.rank;
     return {
-      rank: entry.rank,
+      ...medalOf(request, entry.rank),
       name: entry.displayName,
       you: entry.userId === userId,
       points: formatPoints(entry.total, lang),
@@ -99,7 +118,7 @@ export function standings(
   const above = own && ranking.findLast((entry) => entry.total > own.total);
   const mine = own
     ? {
-        rank: own.rank,
+        ...medalOf(request, own.rank),
         points: formatPoints(own.total, lang),
         crest: crestOf(own.displayName),
         // How far the viewer is towards the rank above (full at the top).
@@ -182,16 +201,16 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         const table = rankAmong(general, new Set(found.ok ? found.league.members.map((member) => member.userId) : []));
         const { entries, mine } = standings(request, table, user.id);
         const scored = table.some((entry) => entry.total !== 0);
+        // The first three, plus the viewer's own line when it is further down.
+        const top = entries.filter((entry, index) => index < 3 || entry.you);
         return {
           name: league.name,
           href: `/c/${competition.slug}/leagues/${league.id}`,
-          members: fill(t('leagues.members'), { count: String(league.memberCount), max: caps.max }),
-          count: league.memberCount,
           isOwner: league.isOwner,
           crest: crestOf(league.name),
-          rank: scored && mine ? mine.rank : '–',
-          points: mine ? mine.points : '–',
-          top: entries.slice(0, 3),
+          mine: scored && mine ? mine : { rank: '–', suffix: '', place: 0, points: '–' },
+          seat: seatsOf(request, found.ok ? found.league.members.map((member) => member.displayName) : []),
+          top: scored ? top : top.map((entry) => ({ ...entry, place: 0 })),
         };
       }),
     );
@@ -205,7 +224,7 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         slug: competition.slug,
         view: 'leagues',
         leagues: tiles,
-        seats: LEAGUE_MAX_MEMBERS,
+        perks: [t('rk.perkTable'), t('rk.perkWeeks'), fill(t('rk.perkInvite'), { max: caps.max })],
         atCap: leagues.length >= LEAGUES_PER_USER_PER_COMPETITION,
         capText: fill(t('leagues.capReached'), { max: caps.leagues }),
         left: !refused && lastOf(query.left) === '1',
@@ -314,7 +333,7 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         ],
         ...table,
         crest: crestOf(league.name),
-        seats: LEAGUE_MAX_MEMBERS,
+        seat: seatsOf(request, league.members.map((member) => member.displayName)),
         confirmMissing: refused?.reason === 'CONFIRM',
         memberCount: fill(t('leagues.members'), { count: String(league.members.length), max: caps.max }),
         members: league.members.map((member) => ({

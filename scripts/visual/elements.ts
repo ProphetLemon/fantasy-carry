@@ -461,8 +461,13 @@ const e6: ElementSpec = {
     {
       url: lec('leagues'),
       viewports: ['desktop'],
+      shots: [{ name: 'leagues-help', viewportOnly: true, actions: [{ do: 'eval', script: "document.querySelector('.rk-help summary').click()" }, { do: 'wait', ms: 200 }] }],
+    },
+    {
+      url: lec('leagues'),
+      viewports: ['desktop'],
       shots: [
-        { name: 'leagues-create-open', clip: ['.rk-grid'], pad: 24, actions: [{ do: 'click', selector: '.rk-ghost summary' }, { do: 'wait', ms: 250 }] },
+        { name: 'leagues-create-open', clip: ['.rk-grid'], pad: 24, actions: [{ do: 'eval', script: "document.querySelector('.rk-new summary').click()" }, { do: 'wait', ms: 250 }] },
       ],
     },
     {
