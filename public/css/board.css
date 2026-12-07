@@ -58,23 +58,24 @@ body:has(.stage) .tabs a[aria-current] {
   padding-right: 3rem;
 }
 
+/* What waits is a call to action: a badge rimmed in gold, the pack on a coin with its count, the action in gold. */
 .loot-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 2.25rem;
-  padding: 2px 0.75rem;
-  background: rgba(42, 46, 92, 0.75);
-  border: 1px solid var(--line);
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 3px 0.875rem 3px 4px;
+  background: linear-gradient(#2c3072, #161943);
   border-radius: 2rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  color: var(--muted);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 0 1.5px rgba(246, 200, 68, 0.8), 0 0 0 3px rgba(3, 4, 12, 0.85), 0 3px 8px rgba(0, 0, 4, 0.6);
+  color: var(--chalk);
   font-size: var(--text-meta);
   font-weight: 400;
   text-decoration: none;
 }
 
-/* On a phone the chip is its action; the sentence stays for assistive technology. */
+/* On a phone the badge is its action; the sentence stays for assistive technology. */
 .loot-chip span {
   position: absolute;
   width: 1px;
@@ -84,13 +85,34 @@ body:has(.stage) .tabs a[aria-current] {
 }
 
 .loot-chip b {
-  color: var(--chalk);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  color: var(--tier-5);
+  font: 800 1rem / 1 var(--font-card);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 
 .loot-chip .icon {
-  color: var(--signal);
+  width: 2rem;
+  height: 2rem;
+  padding: 0.45rem;
+  background: radial-gradient(circle at 35% 26%, #fff3b8, #f6c844 45%, #b98415);
+  border-radius: 50%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 0 0 1px rgba(60, 40, 0, 0.85);
+  color: #2b1c02;
+}
+
+.loot-count {
+  position: absolute;
+  top: -5px;
+  left: 1.5rem;
+  min-width: 1.125rem;
+  padding: 0 4px;
+  background: var(--signal);
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1.5px #0d0e22;
+  color: var(--signal-ink);
+  font: 700 0.6875rem / 1.125rem var(--font-text);
+  text-align: center;
 }
 
 .help {
@@ -152,7 +174,7 @@ body:has(.stage) .tabs a[aria-current] {
 }
 
 /* ---------- The stage ---------- */
-/* A slab of dark brushed metal with chamfered corners, lit from the top left. The rail is engraved in it and the
+/* A slab of dark, finely grained metal with chamfered corners, lit from above. The rail is engraved in it and the
    cards lie in a tray sunk into it. */
 .stage {
   --chamfer: 0.875rem;
@@ -185,9 +207,11 @@ body:has(.stage) .tabs a[aria-current] {
   inset: 2.5px;
   background:
     linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 2px),
-    url("/textures/brushed.webp") 0 0 / 12rem 4rem,
-    linear-gradient(168deg, #3a3f82 0%, #23265a 26%, #181b42 68%, #232757 100%);
-  background-blend-mode: normal, soft-light, normal;
+    radial-gradient(ellipse 85% 26rem at 50% 0, rgba(132, 142, 255, 0.36), rgba(132, 142, 255, 0) 72%),
+    radial-gradient(ellipse 115% 105% at 50% 45%, rgba(4, 5, 14, 0) 55%, rgba(4, 5, 14, 0.6) 100%),
+    url("/textures/grain.svg") 0 0 / 7rem,
+    linear-gradient(#2a2e6e, #171a45);
+  background-blend-mode: normal, normal, normal, soft-light, normal;
 }
 
 .stage-idle {
@@ -205,8 +229,9 @@ body:has(.stage) .tabs a[aria-current] {
 .stage .board {
   padding: var(--space-3) var(--space-2) 1.125rem;
   background:
-    radial-gradient(ellipse 62% 26rem at 50% 8rem, rgba(98, 110, 226, 0.22), rgba(98, 110, 226, 0) 72%),
-    linear-gradient(#11132f, #090a1b 30rem);
+    radial-gradient(ellipse 46% 15rem at 50% 12rem, rgba(150, 160, 255, 0.3), rgba(150, 160, 255, 0) 72%),
+    radial-gradient(ellipse 80% 24rem at 50% 11rem, rgba(92, 104, 226, 0.36), rgba(92, 104, 226, 0) 74%),
+    linear-gradient(#0f1130, #07081a 30rem);
   border: 3px solid;
   border-color: #a2a8f4 #1b1d47 #0b0c20 #5e64b6;
   border-radius: 0.75rem;
@@ -287,20 +312,16 @@ body:has(.stage) .tabs a[aria-current] {
   filter: drop-shadow(0 0 0.3rem color-mix(in srgb, var(--mc) 65%, transparent));
 }
 
-/* The bar is the stroke of a line as tall as the channel (its gradient comes from its own markup: a reference
-   inside the page, never a request); the ticks are dashes of the same line, light on the empty channel and dark on
-   the bar; the edge is a white line with its bloom. */
+/* The bar is the stroke of a line as tall as the channel, one seamless fill (its gradient comes from its own
+   markup: a reference inside the page, never a request); the ticks are thin dashes of the same line laid over it;
+   the edge is a white line with its bloom. */
 .meter-bar path {
   fill: none;
   stroke-width: 1;
 }
 
 .meter-ticks {
-  stroke: rgba(191, 194, 226, 0.4);
-}
-
-.meter-ticks-lit {
-  stroke: rgba(4, 5, 13, 0.55);
+  stroke: rgba(255, 255, 255, 0.42);
 }
 
 .meter-bar .meter-edge,
@@ -331,6 +352,10 @@ body:has(.stage) .tabs a[aria-current] {
   --mc: #ffae35;
 }
 
+.meter-tight {
+  --mc: #ff7d2e;
+}
+
 .meter-over {
   --mc: #ff5d55;
 }
@@ -359,12 +384,19 @@ body:has(.stage) .tabs a[aria-current] {
 
 .stage .meter-note {
   justify-items: center;
-  min-width: 3.75rem;
-  padding: 4px 0.625rem 2px;
-  background: color-mix(in srgb, var(--mc) 15%, #070815);
+  min-width: 3.25rem;
+  padding: 4px 0.5rem 2px;
   border-radius: 6px;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mc) 62%, transparent), inset 0 2px 5px rgba(0, 0, 4, 0.75), 0 1px 0 rgba(255, 255, 255, 0.16);
-  color: color-mix(in srgb, var(--mc) 60%, #fff);
+  color: color-mix(in srgb, var(--mc) 55%, #fff);
+}
+
+/* One point left or none: what is left becomes the warning itself, a lit plate. */
+.stage .meter-tight .meter-note,
+.stage .meter-over .meter-note {
+  --knock: var(--mc);
+  background: linear-gradient(color-mix(in srgb, var(--mc) 62%, #fff), var(--mc) 58%, color-mix(in srgb, var(--mc) 78%, #000));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 3px rgba(60, 20, 0, 0.45), 0 0 0 1.5px #05060f, 0 0 0.9rem color-mix(in srgb, var(--mc) 55%, transparent);
+  color: #2a1002;
 }
 
 .stage .meter-value,
@@ -628,11 +660,13 @@ body:has(.stage) .tabs a[aria-current] {
   .card-chin,
   .card-shine,
   .card-splash,
+  .card-club,
   .empty-slot b {
     display: none;
   }
 
   .card-art,
+  .card-logo,
   .emblem-card,
   .empty-slot .icon {
     display: block;
@@ -649,6 +683,12 @@ body:has(.stage) .tabs a[aria-current] {
     border-radius: 3px;
     outline: 2px solid var(--tc, var(--line-strong));
     outline-offset: -2px;
+  }
+
+  .card-logo {
+    padding: 3px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9));
   }
 
   .card-art-glyph,
@@ -911,6 +951,45 @@ body:has(.stage) .tabs a[aria-current] {
   opacity: 1;
 }
 
+/* The card's stylesheet hides the club mark and the coach's logo in what used to be the open list: the chosen
+   card keeps them. */
+.is-live .pick-input:checked + .pick-face .card-logo {
+  display: block;
+}
+
+.is-live .pick-input:checked + .pick-face .card-club {
+  display: grid;
+}
+
+/* The coach's slot says so: a plate hung on the top edge of its card. */
+.slot-role {
+  display: none;
+}
+
+.is-live .slot-in > .slot-role,
+.board-slot > .slot-role {
+  z-index: 6;
+  grid-area: var(--row, 1) / var(--col, 1) / auto / span 2;
+  place-self: start center;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: -0.625rem;
+  padding: 4px 0.75rem 3px;
+  background: linear-gradient(#46539c, #1a2350 60%, #121838);
+  border-radius: 3px 3px 0.6rem 0.6rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 1.5px #c9cdfa, 0 0 0 3px #05060f, 0 3px 6px rgba(0, 0, 4, 0.85);
+  font: 800 0.8125rem / 1.2 var(--font-card);
+  letter-spacing: 0.16em;
+  pointer-events: none;
+  text-transform: uppercase;
+}
+
+.board-slot > *,
+.board-slot > .slot-role {
+  grid-area: 1 / 1;
+}
+
 /* An empty slot: a bay chalked on the board. */
 :is(.is-live :checked + .pick-face, .board-locked) .empty-slot {
   aspect-ratio: auto;
@@ -934,8 +1013,8 @@ body:has(.stage) .tabs a[aria-current] {
   color: var(--chalk);
 }
 
-/* The swap button of a slot: a badge ringed in the tier's color, set inside the frame of its card, in the upper
-   right of its window; "Done" on the bar of its bench. */
+/* The swap button of a slot: a badge ringed in the tier's color, set inside the frame of its card, on the right
+   of its window under the club mark; "Done" on the bar of its bench. */
 .is-live .slot-toggle {
   z-index: 7;
   place-self: start end;
@@ -943,7 +1022,7 @@ body:has(.stage) .tabs a[aria-current] {
   justify-content: flex-end;
   width: 2.75rem;
   min-width: 0;
-  margin: 10% 7.5% 0 0;
+  margin: 36% 9% 0 0;
   padding: 0;
   background: none;
   border: 0;
@@ -1074,24 +1153,34 @@ body:has(.stage) .tabs a[aria-current] {
   color: var(--tier-5);
 }
 
-/* The primary action: a plate struck in gold, its face set inside a bevelled rim, the words pressed into it. */
+.stage-link {
+  order: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--muted);
+  font-size: var(--text-note);
+}
+
+/* The primary action: a plate struck in gold, filled, its face set inside a bevelled rim and lit along its top
+   edge, the words pressed into it. The brightest thing to press on the board. */
 .stage .button-save {
   --nick: 0.8rem;
   --rim: linear-gradient(165deg, #fffbe2 0%, #ffe680 9%, #f6c844 24%, #a87412 50%, #e9b83c 74%, #7c5208 100%);
-  --face: linear-gradient(#ffe88c, #f6c844 48%, #d59c26);
+  --face: linear-gradient(#fff0a6, #f9cf4e 42%, #e2aa2c 78%, #c98f1e);
   position: relative;
   isolation: isolate;
   width: min(100%, 22rem);
-  min-height: 3.625rem;
+  min-height: 3.5rem;
   padding: var(--space-2) var(--space-6);
   background: none;
   border: 0;
   color: #2b1c02;
   font: 800 1.5rem / 1 var(--font-card);
   letter-spacing: 0.06em;
-  text-shadow: 0 1px 0 rgba(255, 246, 204, 0.8);
-  filter: drop-shadow(0 0.35rem 0.3rem rgba(0, 0, 4, 0.9)) drop-shadow(0 0 0.9rem rgba(246, 200, 68, 0.3));
-  transition: transform 0.12s;
+  text-shadow: 0 1px 0 rgba(255, 246, 204, 0.85);
+  filter: drop-shadow(0 0.3rem 0.25rem rgba(0, 0, 4, 0.9)) drop-shadow(0 0 1rem rgba(246, 200, 68, 0.42));
+  transition: transform 0.1s;
 }
 
 .stage .button-save::before,
@@ -1100,37 +1189,27 @@ body:has(.stage) .tabs a[aria-current] {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--rim);
-  background-blend-mode: overlay, normal;
+  background: var(--rim);
   clip-path: polygon(0 0, calc(100% - var(--nick)) 0, 100% var(--nick), 100% 100%, 0 100%);
 }
 
 .stage .button-save::after {
-  --nick: calc(0.8rem - 2.4px);
-  inset: 4px;
+  --nick: calc(0.8rem - 2px);
+  inset: 3.5px;
   background:
-    linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 2px),
-    linear-gradient(0deg, rgba(0, 0, 4, 0.5), rgba(0, 0, 4, 0) 4px),
-    linear-gradient(104deg, rgba(255, 255, 255, 0) 36%, rgba(255, 255, 255, var(--sheen, 0.6)) 47%, rgba(255, 255, 255, 0) 58%),
-    url("/textures/brushed.webp") 0 0 / 9rem 3rem,
+    linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 2.5px),
+    linear-gradient(0deg, rgba(88, 52, 0, 0.6), rgba(88, 52, 0, 0) 5px),
+    linear-gradient(104deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, var(--sheen, 0.7)) 46%, rgba(255, 255, 255, 0) 58%),
     var(--face);
-  background-blend-mode: normal, normal, normal, overlay, normal;
-  transition: filter 0.12s;
+  transition: filter 0.1s;
 }
 
-/* Nothing to save (the script knows): the same plate at rest, dark enamel in a rim of old gold, its words in
-   gold. It lights up with the first change. */
+/* Nothing to save (the script knows): the same gold at rest, a shade deeper and without its glow. It lights up
+   with the first change. */
 .is-clean .button-save {
-  --rim: linear-gradient(165deg, #e9d9a0 0%, #b9963c 12%, #6d5216 45%, #2e2208 80%, #94742a 100%);
-  --face: linear-gradient(#242863, #171a45 55%, #101233);
-  --sheen: 0.1;
-  color: #f0cf6a;
-  text-shadow: 0 -1px 0 rgba(0, 0, 4, 0.85);
-  filter: drop-shadow(0 0.3rem 0.3rem rgba(0, 0, 4, 0.9));
-}
-
-.is-clean .button-save::after {
-  inset: 3px;
+  --face: linear-gradient(#f3d873, #e0b23a 45%, #c18e22 80%, #a97a18);
+  --sheen: 0.35;
+  filter: drop-shadow(0 0.3rem 0.25rem rgba(0, 0, 4, 0.9));
 }
 
 .stage .button-save:hover {
@@ -1138,15 +1217,17 @@ body:has(.stage) .tabs a[aria-current] {
 }
 
 .stage .button-save:hover::after {
-  filter: brightness(1.12);
+  filter: brightness(1.1);
 }
 
+/* Pressed: it sinks and the light leaves its face. */
 .stage .button-save:active {
-  transform: translateY(1px);
+  transform: translateY(2px);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 4, 0.9));
 }
 
 .stage .button-save:active::after {
-  filter: brightness(0.9);
+  filter: brightness(0.86);
 }
 
 /* Unsaved changes call for it: a warm halo breathes behind the plate. */
@@ -1235,7 +1316,7 @@ body:has(.stage) .tabs a[aria-current] {
   }
 
   .stage {
-    gap: var(--space-4);
+    gap: var(--space-3);
     margin-inline: 0;
     margin-bottom: 3.5rem;
     padding: var(--space-4) var(--space-4) var(--space-3);
@@ -1330,11 +1411,18 @@ body:has(.stage) .tabs a[aria-current] {
     align-items: center;
     justify-content: flex-end;
     gap: 1.25rem;
-    padding: 0 var(--space-1) var(--space-1);
+    padding: 0 var(--space-1);
+  }
+
+  .stage-link {
+    order: 0;
+    margin-right: auto;
   }
 
   .stage .button-save {
-    width: 19rem;
+    width: auto;
+    min-width: 19rem;
+    white-space: nowrap;
   }
 
   .is-dirty .save-bar::before {

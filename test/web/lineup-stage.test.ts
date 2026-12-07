@@ -82,6 +82,7 @@ describe('lineup stage (E2)', () => {
     const chips = [...html.matchAll(/<a class="loot-chip" href="\/c\/lec\/packs">([\s\S]*?)<\/a>/g)].map((m) => textOf(m[1] ?? ''));
     const packs = chips.find((chip) => chip.includes(say('notify.packs', { count: '1' }))) ?? assert.fail(`no welcome pack in ${chips.join(' | ')}`);
     assert.ok(packs.includes(say('notify.packsLink')), packs);
+    assert.match(html, /<i class="loot-count" aria-hidden="true">1<\/i>/, 'the count stands on the badge');
     // The daily card, when one waits, is a chip of its own with its own action.
     const nav = { slug: 'lec', badge: 2, daily: true, unopened: 1 };
     const both = createEta().render('rewards-banner', { nav, t: (key: MessageKey) => en[key] });
@@ -100,15 +101,15 @@ describe('lineup stage (E2)', () => {
     assert.match(ok, /<div class="meter">/);
     assert.ok(textOf(ok).includes('Cost 17 / 48') && textOf(ok).includes('31 left'), textOf(ok));
     assert.match(ok, /<svg class="meter-bar" viewBox="0 0 48 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">/);
-    assert.match(ok, /<path class="meter-ticks" stroke-dasharray="\.18 7\.82" stroke-dashoffset="\.09" d="M0 \.5H48"\/>/, 'a tick every 8 points, up to the cap');
+    assert.match(ok, /<path class="meter-ticks" stroke-dasharray="\.08 7\.92" stroke-dashoffset="\.04" d="M0 \.5H48"\/>/, 'a tick every 8 points, up to the cap');
     assert.match(ok, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H17"\/>/);
     assert.match(ok, /<path class="meter-edge" d="M17 0V1"\/>/, 'the leading edge');
-    assert.match(eta.render('meter', { meter: { label: 'Items', value: 3, max: 15, fill: 3, state: 'ok', note: 'free: 12' } }), /stroke-dasharray="\.18 4\.82"/, 'a short scale ticks every 5');
+    assert.match(eta.render('meter', { meter: { label: 'Items', value: 3, max: 15, fill: 3, state: 'ok', note: 'free: 12' } }), /stroke-dasharray="\.08 4\.92"/, 'a short scale ticks every 5');
     assert.match(ok, /<p class="meter-note"><b>31<\/b><span> left<\/span><\/p>/, 'what is left stands out as a number');
     assert.doesNotMatch(ok, /<use href="#n-[ew]">/);
 
     const near = meter(47, 'near', '1 left');
-    assert.match(near, /<div class="meter meter-near">/);
+    assert.match(near, /<div class="meter meter-near[ "]/);
     assert.match(near, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H47"\/>/);
     assert.match(near, /<use href="#n-w">/, 'near the cap carries the warning glyph, not only a color');
 
@@ -119,6 +120,15 @@ describe('lineup stage (E2)', () => {
     assert.ok(textOf(over).includes('2 over the cap'));
 
     assert.doesNotMatch(meter(0, 'ok', '48 left'), /meter-fill/, 'nothing is drawn for a cost of 0');
+
+    // One point left (or none) is a state of its own, told by the glyph and the words; the fill is seamless and
+    // the ticks are drawn once, on top of it.
+    assert.match(near, /<div class="meter meter-near meter-tight">/);
+    assert.match(meter(48, 'near', '0 left'), /<div class="meter meter-near meter-tight">/);
+    assert.match(meter(46, 'near', '2 left'), /<div class="meter meter-near">/);
+    assert.doesNotMatch(over, /meter-tight/);
+    assert.equal(near.match(/class="meter-ticks/g)?.length, 1);
+    assert.ok(near.indexOf('class="meter-ticks"') > near.indexOf('class="meter-fill"'), 'ticks lie on the fill');
   });
 
   test('lock timer: segmented digits mirror the text countdown and stay out of the accessibility tree', async () => {
@@ -135,6 +145,7 @@ describe('lineup stage (E2)', () => {
     clock.now = WEEK2_LOCKED;
     const locked = (await browser.get('/c/lec/lineup')).body;
     assert.doesNotMatch(locked, /data-digits|lock-cell/);
+    assert.match(locked, /<li class="board-slot t\d"><span class="slot-role" aria-hidden="true">/, 'the locked coach slot keeps its plate');
     assert.match(locked, /<section class="stage stage-shut"/);
   });
 
@@ -190,6 +201,12 @@ describe('lineup stage (E2)', () => {
     assert.equal(benches.length, 6);
     assert.equal(benches[0], `${say('slot.Top')}: ${say('lineup.choose')}`);
     assert.match(html, /<form class="stage-form" method="post" action="\/c\/lec\/lineup"[^>]*data-lineup-form>/);
+    // The coach's slot carries a plate with its role; the group is already named by its legend.
+    const plates = [...html.matchAll(/<span class="slot-role" aria-hidden="true">([\s\S]*?)<\/span>/g)].map((m) => textOf(m[1] ?? ''));
+    assert.deepEqual(plates, [say('slot.Coach')]);
+    assert.ok(html.indexOf('class="slot-role"') > html.indexOf('id="slot-coach"'), 'inside the coach slot');
+    // The week's results are one step from the save.
+    assert.match(html, /<div class="save-bar">\s*<a class="stage-link" href="\/c\/lec\/weeks\/[^"]+">/);
   });
 
   test('every new string exists in both catalogs', () => {

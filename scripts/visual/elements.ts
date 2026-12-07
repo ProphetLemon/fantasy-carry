@@ -291,6 +291,22 @@ const e2: ElementSpec = {
       ],
     },
     {
+      // A long real name as the chosen card of a phone's board (about 116 px wide).
+      url: lec('lineup'),
+      viewports: ['mobile'],
+      shots: [
+        {
+          name: 'open-long-name',
+          clip: BOARD,
+          pad: 12,
+          actions: [
+            { do: 'eval', script: "[...document.querySelectorAll('#slot-Top .pick-face')].find((face) => /brokenblade/i.test(face.textContent))?.click()" },
+            { do: 'wait', ms: 700 },
+          ],
+        },
+      ],
+    },
+    {
       // A newcomer: three gray-ish cards, no coach, empty slots.
       url: lec('lineup'),
       as: 'casual',
