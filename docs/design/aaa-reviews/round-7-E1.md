@@ -1,0 +1,17 @@
+# Round 7 — E1 card (2026-12-07)
+
+Blind composite `~/lol-fantasy-aaa/blind/E1-r7/pair-ff5d3d.png` (ours = A: `E1/tier-ladder@1400` from f7e2720, real LEC roster with team logos; theirs = B: ref-07 top row). Fresh `opus #high` reviewer.
+
+**Verdict: ours better, overwhelming — ours 7 (materials 7, lighting 6, typography 6, composition 7, polish 6, rarity 8) vs SuperFantasy 2. Impressed: no.** (r0 3–4, r1–r4 6, r5 7, r6 6.) The reviewer: "The structure and rarity ladder are already right; the surface craft and consistency are what keep it from reference quality."
+
+Our-side defects (reviewer's words, most important first):
+1. Frame metals read as linear gradients with a stroke: no anisotropic brushing, micro-scratches, ambient occlusion in the bevel crease, or specular answering a shared light. → One top-left key light: a hard specular ridge on the outer bevel and a dark AO line where the bevel meets the art window; a subtle brushed normal texture per tier; a faint holo/foil sweep on amethyst and gold only.
+2. Names: a generic condensed all-caps face with a soft drop shadow, "a web headline, not a forged nameplate"; BROKENBLADE nearly touches both rails. → An embossed or inlaid treatment (1 px top highlight and 1 px bottom shadow in the tier metal); a minimum side padding equal to the rail width, long names condensed to it.
+3. Portraits: inconsistent head scale and eye line (DAGLAS smaller and lower); his white kit blows out against the gold glow; cut-out edges lack a tier-coloured rim light, so players look pasted on. → Normalise the crop so eye line and head height match across cards; a tier-coloured rim light and a soft contact shadow behind the shoulders; pull down highlights on white kits.
+4. Club roundel: on ELYOYA, BROKENBLADE and BUSIO the emblem is "a muddy, illegible blue/grey glyph that reads as a placeholder". → Render the emblem crisp at 1:1 (source resolution, a square or icon variant instead of a wide wordmark if the data offers one), a tier-metal collar and a glass-dome highlight; a clean monogram when the logo cannot read.
+5. Team strip: a flat black box with plain small caps, outside the frame's material language; its left edge does not always align with the name. → An inset enamel bar with a bevelled top edge in the tier metal; team text on the name's left gutter; the role socket centred on the strip's midline (low on gold).
+6. Sockets: tiny, low contrast, a dead band below; the common's single socket nearly invisible. → Larger, cut as recessed gems with a lit inner bevel; trim the band.
+7. The common frame is close in value to the navy page, so the ladder starts weak; mid-tier divider ornaments too small at row scale. → More specular contrast on common; dividers ~1.5× growing per tier (bare line → gem → winged gem → crown).
+8. Gold bloom bleeds as an even yellow haze into the portrait backdrop. → Bloom restricted to the frame edge with a falloff mask; a darker warm backdrop so the player separates.
+
+Reviewer's AAA direction for ours: "Treat each tier as a real physical object lit by one shared key light: brushed or anisotropic metal with AO creases, a foil sweep on the top tiers, and a bespoke embossed nameplate face with strict gutters. Normalise portrait eye line and head scale with tier-coloured rim lighting. Render crisp emblems in glass-domed collars, turn the team strip and sockets into inset enamel and cut gems, and use controlled edge-only bloom on gold."

@@ -79,7 +79,7 @@ import { equipPanels, registerEquipRoutes } from './equip.ts';
 import type { EquipOutcome } from './equip.ts';
 import { meterView } from './item-views.ts';
 import { waitingFor } from './kit.ts';
-import { registerLeaguePages } from './leagues.ts';
+import { registerLeaguePages, standings } from './leagues.ts';
 import type { MemberContext, NavTab, PageKit } from './kit.ts';
 import { coachSubtitleText, violationMessage } from './messages.ts';
 import { registerPackPages } from './packs.ts';
@@ -913,22 +913,19 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     const { user, competition } = context;
     const season = await latestSeason(db, competition.slug);
     const entries = season === null ? [] : await competitionRanking(db, competition.slug, season, undefined, now());
-    const mine = entries.find((entry) => entry.userId === user.id);
+    // Movement: against the same ranking one locked week earlier.
+    const clock = now();
+    const earlier =
+      season === null ? undefined : (await loadCompetitionWeeks(db, competition.slug, season)).filter((week) => isLocked(week, clock)).at(-2);
+    const previous = season === null || !earlier ? null : await competitionRanking(db, competition.slug, season, earlier, clock);
     return reply.header('cache-control', GET_ONLY_NO_STORE).page('ranking.eta', {
       title: fill(request.t('ranking.documentTitle'), { name: competition.name }),
       heading: fill(request.t('ranking.heading'), { name: competition.name }),
       nav: await nav(context, 'ranking'),
       // Private leagues are for members: only they get the switch to them.
       member: context.member,
-      // The viewer's own line, repeated above the table; absent for a viewer who is not a member.
-      mine: mine ? { rank: mine.rank, points: formatPoints(mine.total, request.lang) } : null,
-      // Display names only (NFR-PRIV-6): no avatar, no ids.
-      entries: entries.map((entry) => ({
-        rank: entry.rank,
-        name: entry.displayName,
-        you: entry.userId === user.id,
-        points: formatPoints(entry.total, request.lang),
-      })),
+      // The rows and the viewer's own line above them (absent for a viewer who is not a member).
+      ...standings(request, entries, user.id, previous),
     });
   });
 

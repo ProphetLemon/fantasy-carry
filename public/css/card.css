@@ -2,7 +2,9 @@
    window (the player's portrait on a lit ground, or the champion art, or the team crest), a struck name plate the
    picture falls under, and the item sockets carved into the foot of the frame. The tier is the material, the finish
    and the ornament, never the shape and never a colour laid over the art, and it reads without colour:
-     1 gunmetal: brushed steel with an engraved line, riveted; a cool light and a faint rosette behind the subject
+     1 gunmetal: dark brushed steel with an engraved line, riveted
+   (2 jade: a band of dark enamel; 3 sapphire: chromed blue, etched, a small crest; 4 amethyst: interference foil
+   that shifts with the tilt, a larger crest; 5 gold: scroll-engraved, the largest crest, crowned)
      2 jade: enamel inlaid in brushed steel, steel studs, filigree at the plate; a glow behind the subject
      3 sapphire: enamel in chrome, stones set in the frame, a collared cost gem; a halo
      4 amethyst: enamel in silver, stones, winged rule; shafts of light on prismatic foil behind the subject
@@ -18,12 +20,12 @@
 /* ---------- Materials ---------- */
 .card {
   /* The metal of the bezel, the trim of the plate and the socket housing; its map; how hot its highlight is. */
-  --metal: linear-gradient(135deg, #c3c9d6 0%, #7a8190 14%, #474c5a 44%, #8a909e 56%, #2c303b 82%, #555b69 100%);
+  --metal: linear-gradient(135deg, #e3e7ee 0%, #8a909c 12%, #454954 42%, #7f8591 55%, #23262e 82%, #4a4e59 100%);
   --metal-map: url("/textures/brushed.webp") 0 0 / 9rem 3rem;
-  --metal-blend: hard-light;
-  --spec: 0.5;
-  --lip: rgba(255, 255, 255, 0.75);
-  --bezel: #7d8493;
+  --metal-blend: overlay;
+  --spec: 0.62;
+  --lip: rgba(255, 255, 255, 0.92);
+  --bezel: #7b818e;
   --trim: linear-gradient(90deg, #4a4f5c, #dfe3ea 26%, #8b919f 56%, #3c404b);
   /* What is laid into the bezel (nothing: the frame is solid metal), and how far in it starts. */
   --inlay: rgba(0, 0, 0, 0);
@@ -36,8 +38,8 @@
   --ink-b: #c3c8da;
   --ink-c: #6f748c;
   /* The ground behind the subject, the foil on it (none), the light along the subject's outline. */
-  --stage: radial-gradient(ellipse 70% 60% at 50% 38%, rgba(255, 255, 255, 0.12) 0, rgba(140, 165, 215, 0.36) 24%, rgba(0, 0, 0, 0) 74%), linear-gradient(180deg, rgba(20, 22, 48, 0.82), rgba(9, 10, 26, 0.9)), url("/textures/guilloche.svg") 50% 34% / 132% no-repeat;
-  --rays: 0;
+  --stage: radial-gradient(ellipse 88% 82% at 50% 38%, rgba(8, 9, 24, 0) 42%, rgba(8, 9, 24, 0.82) 100%), radial-gradient(ellipse 62% 56% at 50% 38%, rgba(255, 255, 255, 0.08) 0, rgba(140, 165, 215, 0.3) 24%, rgba(23, 27, 35, 0) 74%);
+  --rays: 0.14;
   --rim-hot: rgba(200, 218, 255, 0.8);
   --rimglow: rgba(140, 165, 215, 0.45);
   --stud-gem: #c3c9d6;
@@ -51,7 +53,10 @@
   --crest-ink: #0d0e22;
   --plate-shine: 0.07;
   --holo: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
+  --plate-holo: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
   --sparkle: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
+  --etch: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
+  --crest-w: 46cqi;
 }
 
 /* Enamel: glass fused into a channel of the bezel. It sits lower than the metal (the rim throws a shadow into
@@ -73,10 +78,10 @@
   --lip: rgba(255, 255, 255, 0.95);
   --bezel: #b9c2ce;
   --trim: linear-gradient(90deg, #6f7886, #f6f8fb 26%, #a3adbb 56%, #5a6370);
-  --inlay: linear-gradient(135deg, #6fc9a2 0%, #2a8c68 22%, #145c44 52%, #0b3d2e 82%, #124f3b 100%);
+  --inlay: linear-gradient(135deg, #4fae86 0%, #1f7354 20%, #0e4735 52%, #082c21 82%, #0e3d2e 100%);
   --ink-b: #b4e8d0;
   --ink-c: #3f9d78;
-  --stage: radial-gradient(ellipse 64% 58% at 50% 38%, rgba(255, 255, 255, 0.2) 0, rgba(84, 211, 142, 0.5) 22%, rgba(8, 40, 26, 0) 76%);
+  --stage: radial-gradient(ellipse 88% 82% at 50% 38%, rgba(8, 9, 24, 0) 42%, rgba(8, 9, 24, 0.82) 100%), radial-gradient(ellipse 62% 56% at 50% 38%, rgba(255, 255, 255, 0.1) 0, rgba(84, 190, 140, 0.4) 24%, rgba(14, 31, 23, 0) 74%);
   --rim-hot: rgba(190, 255, 222, 0.85);
   --rimglow: rgba(84, 211, 142, 0.55);
   --stud-gem: #dfe6ee;
@@ -84,6 +89,7 @@
   --glow: rgba(84, 211, 142, 0.16);
   --plate: #0c1815;
   --plate-shine: 0.09;
+  --rays: 0.24;
 }
 
 .card.t3 {
@@ -91,19 +97,21 @@
   --lip: rgba(255, 255, 255, 0.98);
   --bezel: #c3d3e8;
   --trim: linear-gradient(90deg, #5d7191, #f7fbff 26%, #9db3d1 56%, #4a5d7c);
-  --inlay: linear-gradient(135deg, #63b0ff 0%, #1f6ae0 20%, #0f3f9c 50%, #0a2562 82%, #123a8c 100%);
+  --inlay: url("/textures/etch.svg") 0 0 / 0.5rem 0.5rem, linear-gradient(135deg, #e3f1ff 0%, #7fb6f7 14%, #2a6fdc 40%, #a9d2ff 55%, #1a4fb4 80%, #5c9bef 100%);
   --ink-b: #b3d7ff;
   --ink-c: #3c7fe0;
-  --stage: radial-gradient(circle at 50% 38%, rgba(0, 0, 0, 0) 0 31.5%, rgba(170, 215, 255, 0.5) 32.5% 33.6%, rgba(0, 0, 0, 0) 35%), radial-gradient(ellipse 66% 60% at 50% 38%, rgba(255, 255, 255, 0.26) 0, rgba(98, 174, 255, 0.62) 22%, rgba(8, 20, 60, 0) 76%);
+  --stage: radial-gradient(ellipse 88% 82% at 50% 38%, rgba(8, 9, 24, 0) 42%, rgba(8, 9, 24, 0.82) 100%), radial-gradient(circle at 50% 38%, rgba(0, 0, 0, 0) 0 31.5%, rgba(170, 215, 255, 0.42) 32.5% 33.6%, rgba(0, 0, 0, 0) 35%), radial-gradient(ellipse 62% 56% at 50% 38%, rgba(255, 255, 255, 0.12) 0, rgba(98, 174, 255, 0.5) 24%, rgba(16, 29, 42, 0) 74%);
   --rim-hot: rgba(206, 232, 255, 0.92);
   --rimglow: rgba(98, 174, 255, 0.65);
   --stud-gem: #62aeff;
   --stud-deep: #0d2f7a;
   --glow: rgba(98, 174, 255, 0.26);
   --aura: rgba(98, 174, 255, 0.2);
-  --rays: 0.3;
+  --rays: 0.4;
   --plate: #0a1330;
   --plate-shine: 0.11;
+  --crest: url("/textures/crest-silver.svg");
+  --crest-w: 32cqi;
 }
 
 .card.t4 {
@@ -111,11 +119,11 @@
   --lip: rgba(255, 255, 255, 0.98);
   --bezel: #d3c6ee;
   --trim: linear-gradient(90deg, #66588f, #fbf7ff 26%, #b1a1d8 56%, #51447a);
-  --inlay: conic-gradient(from 300deg at 28% 14%, #c9a6ff 0deg, #8a5be0 40deg, #4a2596 100deg, #7a4fd0 160deg, #3a1c7c 215deg, #24104f 262deg, #9d74ea 318deg, #c9a6ff 360deg);
+  --inlay: repeating-linear-gradient(118deg, #8fe6ff 0, #b9a0ff 8%, #ff9fe8 16%, #ffffff 21%, #a583f5 30%, #4a2596 42%, #8fe6ff 55%) calc(var(--mx, 0) * -30%) 0 / 180% 100%;
   --ink-b: #dcc8ff;
   --ink-c: #8a5fe6;
-  --stage: radial-gradient(ellipse 88% 82% at 50% 38%, rgba(8, 9, 24, 0) 42%, rgba(8, 9, 24, 0.82) 100%), radial-gradient(ellipse 60% 54% at 50% 38%, rgba(255, 255, 255, 0.3) 0, rgba(188, 150, 255, 0.62) 24%, rgba(20, 8, 60, 0) 74%), conic-gradient(from calc(30deg + var(--mx, 0) * 90deg) at 50% 38%, rgba(110, 225, 255, 0.26), rgba(255, 130, 235, 0.22), rgba(170, 140, 255, 0.28), rgba(120, 255, 210, 0.2), rgba(110, 225, 255, 0.26));
-  --rays: 0.7;
+  --stage: radial-gradient(ellipse 88% 82% at 50% 38%, rgba(8, 9, 24, 0) 42%, rgba(8, 9, 24, 0.82) 100%), radial-gradient(ellipse 62% 56% at 50% 38%, rgba(255, 255, 255, 0.14) 0, rgba(188, 150, 255, 0.56) 24%, rgba(31, 25, 42, 0) 74%), conic-gradient(from calc(30deg + var(--mx, 0) * 90deg) at 50% 38%, rgba(110, 225, 255, 0.26), rgba(255, 130, 235, 0.22), rgba(170, 140, 255, 0.28), rgba(120, 255, 210, 0.2), rgba(110, 225, 255, 0.26));
+  --rays: 0.6;
   --rim-hot: rgba(236, 222, 255, 0.95);
   --rimglow: rgba(188, 150, 255, 0.7);
   --stud-gem: #bc96ff;
@@ -125,6 +133,9 @@
   --plate: #160d30;
   --plate-shine: 0.13;
   --holo: linear-gradient(104deg, rgba(0, 0, 0, 0) 38%, rgba(110, 225, 255, 0.32) 45%, rgba(255, 255, 255, 0.4) 49%, rgba(255, 130, 235, 0.3) 54%, rgba(0, 0, 0, 0) 61%) calc(70% + var(--mx, 0) * -45%) 50% / 240% 100% no-repeat;
+  --crest: url("/textures/crest-silver.svg");
+  --crest-w: 42cqi;
+  --plate-holo: linear-gradient(104deg, rgba(0, 0, 0, 0) 38%, rgba(110, 225, 255, 0.32) 45%, rgba(255, 255, 255, 0.4) 49%, rgba(255, 130, 235, 0.3) 54%, rgba(0, 0, 0, 0) 61%) calc(70% + var(--mx, 0) * -45%) 50% / 240% 100% no-repeat;
 }
 
 /* Gold is solid: a banded, anisotropic reflection under horizontal brushing, a hot edge, a groove half way across
@@ -141,23 +152,25 @@
   --corner: url("/textures/corner-gold.svg");
   --crest: url("/textures/crest.svg");
   --ink-a: #fffef6;
-  --ink-b: #ffe07a;
-  --ink-c: #b87d16;
-  --stage: radial-gradient(ellipse 88% 82% at 50% 38%, rgba(8, 9, 24, 0) 42%, rgba(8, 9, 24, 0.82) 100%), radial-gradient(ellipse 62% 56% at 50% 38%, rgba(255, 255, 255, 0.4) 0, rgba(255, 206, 96, 0.7) 22%, rgba(60, 34, 0, 0) 74%), conic-gradient(from calc(30deg + var(--mx, 0) * 90deg) at 50% 38%, rgba(255, 220, 120, 0.3), rgba(255, 160, 90, 0.2), rgba(255, 245, 200, 0.3), rgba(190, 255, 220, 0.16), rgba(255, 220, 120, 0.3));
-  --rays: 1;
+  --ink-b: #ffe48a;
+  --ink-c: #d9a02c;
+  --stage: radial-gradient(ellipse 84% 78% at 50% 38%, rgba(10, 8, 14, 0) 38%, rgba(10, 8, 14, 0.9) 100%), radial-gradient(ellipse 62% 56% at 50% 38%, rgba(255, 255, 255, 0.06) 0, rgba(176, 112, 32, 0.46) 24%, rgba(30, 18, 5, 0) 74%), conic-gradient(from calc(30deg + var(--mx, 0) * 90deg) at 50% 38%, rgba(255, 200, 100, 0.16), rgba(255, 150, 80, 0.12), rgba(255, 230, 170, 0.14), rgba(190, 255, 220, 0.08), rgba(255, 200, 100, 0.16));
+  --rays: 0.46;
   --rim-hot: rgba(255, 244, 200, 0.98);
   --rimglow: rgba(255, 200, 80, 0.75);
   --stud-gem: #ffd75e;
   --stud-deep: #8a5a0c;
   --spark: url("/textures/crown.svg") 50% 100% / 100% auto no-repeat;
   --spark-cut: none;
-  --glow: rgba(246, 200, 68, 0.26);
-  --aura: rgba(255, 200, 70, 0.55);
+  --glow: rgba(246, 200, 68, 0.16);
+  --aura: rgba(255, 196, 70, 0.42);
   --grain: 0.08;
-  --plate: #241a06;
-  --plate-shine: 0.2;
+  --plate: #15110f;
+  --plate-shine: 0.1;
   --holo: linear-gradient(104deg, rgba(0, 0, 0, 0) 36%, rgba(255, 150, 110, 0.4) 43%, rgba(255, 255, 255, 0.55) 48%, rgba(150, 255, 225, 0.38) 53%, rgba(190, 160, 255, 0.3) 58%, rgba(0, 0, 0, 0) 65%) calc(70% + var(--mx, 0) * -45%) 50% / 240% 100% no-repeat;
   --sparkle: url("/textures/sparkle.svg");
+  --etch: url("/textures/scroll.svg") 0 0 / 0.8rem 0.5rem;
+  --crest-w: 54cqi;
 }
 
 /* ---------- The object ---------- */
@@ -180,7 +193,7 @@
   inset: 16% 9% 0;
   z-index: -1;
   border-radius: 0.75rem;
-  box-shadow: 0 0 2rem 0.7rem var(--aura), 0 0.3rem 0.3rem -0.1rem #000, 0 0.75rem 0.7rem -0.25rem rgba(0, 0, 4, 0.95), 0 1.5rem 1.4rem -0.5rem rgba(0, 0, 4, 0.8), 0 2.4rem 2.2rem -1rem rgba(0, 0, 4, 0.6);
+  box-shadow: 0 0 1.3rem 0.35rem var(--aura), 0 0.35rem 0.3rem -0.05rem #000, 0 0.9rem 0.7rem -0.2rem #000, 0 1.7rem 1.4rem -0.4rem rgba(0, 0, 2, 0.9), 0 2.8rem 2.4rem -0.9rem rgba(0, 0, 2, 0.75);
 }
 
 /* The longer, softer shadow of a lifted card. */
@@ -197,10 +210,10 @@
 .card-in {
   --frame: clamp(7px, 5.8cqi, 14px);
   --nick: clamp(11px, 8.6cqi, 21px);
-  --pad: clamp(6px, 4.2cqi, 11px);
+  --pad: clamp(6px, 5.8cqi, 14px);
   --round: clamp(8px, 5.8cqi, 14px);
-  --chin: clamp(17px, 13cqi, 32px);
-  --rim-w: clamp(3.5px, 3.1cqi, 7.5px);
+  --chin: clamp(14px, 12.4cqi, 30px);
+  --rim-w: clamp(3px, 2.5cqi, 6px);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -212,11 +225,11 @@
   /* The metal. From the top: the specular band (it slides as the card turns), the hot spot of the key light, the
      fall of the light across the card, the material map, the metal itself. Only the bezel shows it: the inlay,
      the window, the plate and the housing cover the rest. */
-  background: linear-gradient(104deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, var(--spec)) 48.5%, rgba(255, 255, 255, calc(var(--spec) * 0.5)) 52%, rgba(255, 255, 255, 0) 62%) calc(30% + var(--mx, 0) * -42%) 50% / 240% 100% no-repeat, var(--holo), radial-gradient(ellipse 46% 30% at 4% 3%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.3) 38%, rgba(255, 255, 255, 0) 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%), var(--metal-map), var(--metal);
-  background-blend-mode: normal, normal, normal, normal, var(--metal-blend), normal;
+  background: var(--etch), linear-gradient(104deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, var(--spec)) 48.5%, rgba(255, 255, 255, calc(var(--spec) * 0.5)) 52%, rgba(255, 255, 255, 0) 62%) calc(30% + var(--mx, 0) * -42%) 50% / 240% 100% no-repeat, var(--holo), radial-gradient(ellipse 46% 30% at 4% 3%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.3) 38%, rgba(255, 255, 255, 0) 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%), var(--metal-map), var(--metal);
+  background-blend-mode: normal, normal, normal, normal, normal, var(--metal-blend), normal;
   border-radius: 0 0 var(--round) var(--round);
   /* The hot top edge, the lit left edge, the shaded right and bottom edges. */
-  box-shadow: inset 0 1.5px 0 var(--lip), inset 1.5px 0 0 rgba(255, 255, 255, 0.5), inset 0 -2px 0 rgba(0, 0, 0, 0.7), inset -1.5px 0 0 rgba(0, 0, 0, 0.55), inset 0 0 0 0.5px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 2px 0 #fff, inset 2px 0 0 var(--lip), inset 0 3.5px 1px rgba(255, 255, 255, 0.28), inset 0 -2.5px 0 rgba(0, 0, 0, 0.78), inset -2px 0 0 rgba(0, 0, 0, 0.62), inset 0 0 0 0.5px rgba(0, 0, 0, 0.5);
   /* The two cut corners, the same on every card. */
   -webkit-mask: linear-gradient(225deg, transparent var(--nick), #000 calc(var(--nick) + 0.7px)), linear-gradient(135deg, transparent var(--nick), #000 calc(var(--nick) + 0.7px));
   -webkit-mask-composite: source-in;
@@ -339,7 +352,7 @@
   inset: 0 0 var(--over);
   z-index: 2;
   background: linear-gradient(225deg, transparent var(--cut), var(--lip) var(--cut), var(--bezel) calc(var(--cut) + 1px), var(--bezel) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0.6) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0) calc(var(--cut) + 7px)), linear-gradient(135deg, transparent var(--cut), var(--lip) var(--cut), var(--bezel) calc(var(--cut) + 1px), var(--bezel) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0.7) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0) calc(var(--cut) + 9px)), var(--corner) 50% calc(100% - 2px) / calc(100% - 9px) auto no-repeat, linear-gradient(to bottom, rgba(4, 5, 16, 0.3) 0, rgba(4, 5, 16, 0) 18%, rgba(6, 7, 20, 0) 78%, rgba(6, 7, 20, 0.5) 100%);
-  box-shadow: inset 0 1px 0 var(--lip), inset 2.5px 0 0 var(--bezel), inset -2.5px 0 0 var(--bezel), inset 0 2.5px 0 var(--bezel), inset 3.5px 0 0 rgba(0, 0, 0, 0.7), inset -3.5px 0 0 rgba(0, 0, 0, 0.7), inset 0 3.5px 0 rgba(0, 0, 0, 0.7), inset 0 0.45rem 0.45rem -0.05rem rgba(0, 0, 0, 0.8), inset 0.4rem 0 0.4rem -0.2rem rgba(0, 0, 0, 0.6), inset -0.2rem 0 0.3rem -0.2rem rgba(0, 0, 0, 0.4), inset 0 0 0.9rem var(--glow);
+  box-shadow: inset 0 1.5px 0 #000, inset 1.5px 0 0 #000, inset -1.5px 0 0 #000, inset 0 2.5px 0 var(--lip), inset 4px 0 0 var(--bezel), inset -4px 0 0 var(--bezel), inset 0 4px 0 var(--bezel), inset 5px 0 0 rgba(0, 0, 0, 0.75), inset -5px 0 0 rgba(0, 0, 0, 0.75), inset 0 5px 0 rgba(0, 0, 0, 0.75), inset 0 0.45rem 0.45rem -0.05rem rgba(0, 0, 0, 0.8), inset 0.4rem 0 0.4rem -0.2rem rgba(0, 0, 0, 0.6), inset -0.2rem 0 0.3rem -0.2rem rgba(0, 0, 0, 0.4), inset 0 0 0.9rem var(--glow);
   pointer-events: none;
 }
 
@@ -388,15 +401,23 @@
   height: calc(93% + var(--over));
   margin-bottom: calc(-1 * var(--over));
   object-position: 50% 0;
-  filter: drop-shadow(0 0 1.6px var(--rim-hot)) drop-shadow(0 0 0.14rem var(--rim-hot)) drop-shadow(0 0 0.6rem var(--rimglow));
-  /* Solid across the lip of the plate, then gone within a few pixels: no flat cut. */
-  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - var(--over) * 0.62), rgba(0, 0, 0, 0) 100%);
-  mask: linear-gradient(to bottom, #000 calc(100% - var(--over) * 0.62), rgba(0, 0, 0, 0) 100%);
+  filter: brightness(0.95) contrast(1.05) drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1.8px var(--rim-hot)) drop-shadow(0 0 0.45rem var(--rimglow)) drop-shadow(0 0.5rem 0.5rem rgba(0, 0, 0, 0.6));
+  /* It crosses the lip of the plate as it dissolves: no flat cut, even on a white kit. */
+  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - var(--over) * 1.25), rgba(0, 0, 0, 0) 100%);
+  mask: linear-gradient(to bottom, #000 calc(100% - var(--over) * 1.25), rgba(0, 0, 0, 0) 100%);
   transform: none;
 }
 
 .card.is-live .card-body > .card-art-portrait {
   transform: translate(calc(var(--mx, 0) * -2%), calc(var(--my, 0) * -1.2%));
+}
+
+/* The two kinds of shot are brought to one head size and one eye line: a waist-up square shot is enlarged (its
+   head is a quarter smaller in the frame) and starts at the top of the window; a head-and-shoulders shot is used
+   as it is. */
+.card-body > .card-art-portrait[data-frame="full"] {
+  width: 128%;
+  height: calc(97% + var(--over));
 }
 
 /* With the loading-screen art the icon is not drawn (and, being lazy, not downloaded). */
@@ -419,7 +440,7 @@
 
 .card-body > .card-art-glyph,
 .card-coach .card-body {
-  background: var(--stage), linear-gradient(180deg, rgba(20, 22, 48, 0.8), rgba(9, 10, 26, 0.9)), url("/textures/guilloche.svg") 50% 34% / 132% no-repeat, #15183a;
+  background: var(--stage), linear-gradient(180deg, rgba(20, 22, 48, 0.72), rgba(9, 10, 26, 0.86)), url("/textures/guilloche.svg") 50% 34% / 132% no-repeat, #15183a;
   background-clip: content-box;
 }
 
@@ -489,11 +510,45 @@
 .card-body > .card-club {
   z-index: 3;
   place-self: start end;
-  width: clamp(1.2rem, 15cqi, 2.4rem);
-  height: clamp(1.2rem, 15cqi, 2.4rem);
-  margin: clamp(9px, 7.4cqi, 18px) clamp(5px, 3.6cqi, 9px) 0 0;
+  display: grid;
+  place-items: center;
+  width: clamp(1.2rem, 22.5cqi, 3.5rem);
+  height: clamp(1.2rem, 22.5cqi, 3.5rem);
+  margin: clamp(8px, 6.4cqi, 16px) clamp(3px, 2.4cqi, 6px) 0 0;
+  background: radial-gradient(circle at 50% 40%, #454b6c 0, #20233e 60%, #0d0e20 100%);
+  border-radius: 50%;
+  box-shadow: inset 0 0.12rem 0.16rem rgba(0, 0, 0, 0.8), 0 0 0 2.5px var(--bezel), 0 -1.5px 0 2.5px var(--lip), 0 0 0 3.8px rgba(0, 0, 0, 0.85), 0.1rem 0.25rem 0.3rem 2px rgba(0, 0, 0, 0.7);
+}
+
+/* The dome of glass over the emblem. */
+.card-club::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse 60% 34% at 50% 14%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 100%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.card-club > img,
+.card-club > b {
+  grid-area: 1 / 1;
+}
+
+.card-club > b {
+  color: #f3f4fb;
+  font: 800 0.8rem / 1 var(--font-card);
+  font-size: clamp(0.5rem, 8.4cqi, 1.3rem);
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 #000;
+}
+
+.card-club > img {
+  width: 74%;
+  height: 74%;
   object-fit: contain;
-  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.8)) drop-shadow(0 0.1rem 0.15rem rgba(0, 0, 0, 0.9));
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8));
 }
 
 .slot:not(.is-collapsed) .card-club,
@@ -506,13 +561,13 @@
    stone; from sapphire, set in a collar of the frame's metal, with a spark; on gold, crowned. */
 .card-cost {
   position: absolute;
-  top: clamp(4px, 3cqi, 8px);
-  left: clamp(4px, 3cqi, 8px);
+  top: clamp(5px, 3.8cqi, 10px);
+  left: clamp(5px, 3.8cqi, 10px);
   z-index: 5;
   display: grid;
   place-items: center;
-  width: clamp(2.1rem, 26cqi, 3.9rem);
-  height: clamp(2.1rem, 26cqi, 3.9rem);
+  width: clamp(1.5rem, 26cqi, 3.9rem);
+  height: clamp(1.5rem, 26cqi, 3.9rem);
   color: var(--tc);
   filter: drop-shadow(0.1rem 0.3rem 0.22rem rgba(0, 0, 0, 0.95)) drop-shadow(0 0 0.45rem var(--glow));
 }
@@ -535,7 +590,7 @@
   position: relative;
   color: #fff;
   font: 900 1.2rem / 1 var(--font-card);
-  font-size: clamp(1.14rem, 13.4cqi, 2.06rem);
+  font-size: clamp(0.8rem, 13.4cqi, 2.06rem);
   font-variant-numeric: lining-nums tabular-nums;
   text-shadow: 0 1px 0 #000, 0 2px 0 rgba(0, 0, 0, 0.85), 0 0 0.3rem #000;
   translate: 0 -2%;
@@ -543,8 +598,8 @@
 
 /* Two figures: set tighter and smaller so they sit inside the table of the stone. */
 .card-cost > .card-cost-wide {
-  font-size: clamp(0.98rem, 11.4cqi, 1.74rem);
-  letter-spacing: -0.02em;
+  font-size: clamp(0.66rem, 10.6cqi, 1.62rem);
+  letter-spacing: -0.01em;
   translate: -2% -2%;
 }
 
@@ -552,9 +607,8 @@
 .card-cost::before {
   content: "";
   position: absolute;
-  inset: -7%;
-  display: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 40%, rgba(0, 0, 0, 0.4)), var(--trim);
+  inset: -10%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.55) 100%), var(--trim);
   clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
 }
 
@@ -574,9 +628,6 @@
   color: #8f96a6;
 }
 
-.card.t3 .card-cost::before,
-.card.t4 .card-cost::before,
-.card.t5 .card-cost::before,
 .card.t3 .card-cost::after,
 .card.t4 .card-cost::after,
 .card.t5 .card-cost::after {
@@ -607,10 +658,10 @@
   padding: calc(var(--trim-h) + clamp(6px, 4.6cqi, 11px)) var(--pad) clamp(5px, 3.6cqi, 9px);
   /* From the top: the struck highlight, the trim, the shadow the trim throws on the plate, the sheen of the plate,
      its brushing. */
-  background: linear-gradient(var(--rim-hot), var(--rim-hot)) 0 0 / 100% 1.5px no-repeat, linear-gradient(180deg, var(--rimglow), rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.55)) 0 0 / 100% var(--trim-h) no-repeat, var(--trim) 0 0 / 100% var(--trim-h) no-repeat, linear-gradient(rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.9)) 0 var(--trim-h) / 100% 1px no-repeat, radial-gradient(ellipse 60% 100% at 50% 0, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0)) 0 var(--trim-h) / 100% 1rem no-repeat, radial-gradient(ellipse 120% 130% at 50% 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%), var(--holo), linear-gradient(104deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, var(--plate-shine)) 47%, rgba(255, 255, 255, calc(var(--plate-shine) * 0.4)) 54%, rgba(255, 255, 255, 0) 68%) calc(40% + var(--mx, 0) * -40%) 0 / 230% 100% no-repeat, linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.3) 100%), url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--plate);
+  background: linear-gradient(var(--rim-hot), var(--rim-hot)) 0 0 / 100% 1.5px no-repeat, linear-gradient(180deg, var(--rimglow), rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.55)) 0 0 / 100% var(--trim-h) no-repeat, var(--trim) 0 0 / 100% var(--trim-h) no-repeat, linear-gradient(rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.9)) 0 var(--trim-h) / 100% 1px no-repeat, radial-gradient(ellipse 60% 100% at 50% 0, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0)) 0 var(--trim-h) / 100% 1rem no-repeat, radial-gradient(ellipse 120% 130% at 50% 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%), var(--plate-holo), linear-gradient(104deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, var(--plate-shine)) 47%, rgba(255, 255, 255, calc(var(--plate-shine) * 0.4)) 54%, rgba(255, 255, 255, 0) 68%) calc(40% + var(--mx, 0) * -40%) 0 / 230% 100% no-repeat, linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.3) 100%), url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--plate);
   background-blend-mode: normal, normal, normal, normal, normal, normal, normal, normal, normal, overlay, normal;
   border-radius: 0 0 calc(var(--round) - var(--frame)) calc(var(--round) - var(--frame));
-  box-shadow: inset 2.5px 0 var(--bezel), inset -2.5px 0 var(--bezel), inset 0 -2.5px var(--bezel), inset 3.5px 0 rgba(0, 0, 0, 0.7), inset -3.5px 0 rgba(0, 0, 0, 0.7), inset 0 -3.5px rgba(0, 0, 0, 0.7), inset 0 -0.3rem 0.4rem -0.2rem rgba(0, 0, 0, 0.6);
+  box-shadow: inset 1.5px 0 #000, inset -1.5px 0 #000, inset 0 -1.5px #000, inset 4px 0 var(--bezel), inset -4px 0 var(--bezel), inset 0 -4px var(--bezel), inset 5px 0 rgba(0, 0, 0, 0.75), inset -5px 0 rgba(0, 0, 0, 0.75), inset 0 -5px rgba(0, 0, 0, 0.75), inset 0 -0.3rem 0.4rem -0.2rem rgba(0, 0, 0, 0.6);
 }
 
 /* The name: capitals of one weight with open tracking, lettering of the tier's metal let into the plate: bright at
@@ -622,7 +673,7 @@
   overflow: hidden;
   color: var(--ink-b);
   font: 800 1.7rem / 1.04 var(--font-card);
-  font-size: clamp(1.4rem, 16.8cqi, 2.72rem);
+  font-size: clamp(0.8rem, 16.8cqi, 2.72rem);
   letter-spacing: 0.03em;
   text-overflow: ellipsis;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9);
@@ -636,38 +687,45 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.3);
-    filter: drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.5)) drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6)) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.95)) drop-shadow(0 0.16rem 0.24rem rgba(0, 0, 0, 0.55));
+    -webkit-text-stroke: 0.7px rgba(0, 0, 0, 0.42);
+    filter: drop-shadow(0 -1px 0 var(--lip)) drop-shadow(0 1px 0 var(--ink-c)) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.95)) drop-shadow(0 0.16rem 0.24rem rgba(0, 0, 0, 0.55));
     text-shadow: none;
   }
 }
 
-/* A long name is set smaller in the same space: one line, then two, never a broken word. A coach card has no
-   medallion on this line, so a team name has the whole width. */
+/* One cap height on every card. A long name keeps its size and is squeezed sideways instead (its box is wider
+   than its line by the same factor, so it still ends where the line ends); never a broken word. A coach card
+   carries a team's name, which is set smaller on one line. */
 .card-name-long {
-  height: 1.52em;
-  font-size: clamp(1rem, 11.5cqi, 1.86rem);
-  line-height: 1.52;
+  width: 138.9%;
+  letter-spacing: 0.012em;
+  transform: scaleX(0.72);
+  transform-origin: 0 50%;
 }
 
 .card-name-xlong {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  height: 2.08em;
-  font-size: clamp(0.74rem, 8.4cqi, 1.36rem);
-  letter-spacing: 0.04em;
-  line-height: 1.04;
-  text-wrap: balance;
-  white-space: normal;
+  width: 172.4%;
+  letter-spacing: 0;
+  transform: scaleX(0.58);
+  transform-origin: 0 50%;
 }
 
+.card-coach .card-name-long,
 .card-coach .card-name-xlong {
-  display: block;
+  width: auto;
   height: 1.7em;
-  font-size: clamp(0.9rem, 10.3cqi, 1.66rem);
+  font-size: clamp(0.56rem, 10.3cqi, 1.66rem);
+  letter-spacing: 0.03em;
   line-height: 1.7;
-  white-space: nowrap;
+  transform: none;
+}
+
+/* A long team name is condensed as well, never cut. */
+.card-coach .card-name-xlong {
+  width: 123.5%;
+  letter-spacing: 0;
+  transform: scaleX(0.81);
+  transform-origin: 0 50%;
 }
 
 /* The tier: its ornament in the tier's metal, between two engraved rules with a stud at each end. Its name is
@@ -675,8 +733,8 @@
 .card-tier {
   display: flex;
   align-items: center;
-  gap: 0.3em;
-  margin: clamp(1px, 0.8cqi, 2px) clamp(1.5rem, 18.6cqi, 3rem) clamp(1px, 1cqi, 3px) 0;
+  gap: 0.26em;
+  margin: clamp(1px, 0.6cqi, 2px) 0 clamp(2px, 1.6cqi, 4px);
   color: var(--tc);
   font: 700 0.9rem / 1 var(--font-text);
   font-size: clamp(0.8rem, 9cqi, 1.45rem);
@@ -697,8 +755,8 @@
 .card-tier::after {
   content: "";
   flex: 1;
-  block-size: 0.3em;
-  background: linear-gradient(to right, rgba(255, 255, 255, 0.2), currentColor 30%);
+  block-size: clamp(2px, 2.2cqi, 5px);
+  background: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.85) 35%) 0 0 / 100% 55% no-repeat, linear-gradient(to right, rgba(255, 255, 255, 0), currentColor 35%) 0 100% / 100% 45% no-repeat;
   clip-path: var(--taper, polygon(0 50%, 100% 0, 100% 100%));
 }
 
@@ -716,22 +774,27 @@
   white-space: nowrap;
 }
 
-/* The ornament grows with the tier, and from amethyst up the rules are winged filigree. */
+/* The ornament grows with the tier: a bare line with a small stone, a gem, a larger gem, a winged gem, a winged
+   star. */
 .card.t1 .card-tier {
-  font-size: clamp(0.66rem, 7.2cqi, 1.16rem);
+  font-size: clamp(0.4rem, 5.4cqi, 0.86rem);
+}
+
+.card.t2 .card-tier {
+  font-size: clamp(0.5rem, 10.4cqi, 1.66rem);
 }
 
 .card.t3 .card-tier {
-  font-size: clamp(0.86rem, 9.8cqi, 1.58rem);
+  font-size: clamp(0.5rem, 12cqi, 1.92rem);
 }
 
 .card.t4 .card-tier {
-  font-size: clamp(0.92rem, 10.6cqi, 1.7rem);
+  font-size: clamp(0.5rem, 13.4cqi, 2.14rem);
 }
 
 .card.t5 .card-tier {
   color: #ffe27a;
-  font-size: clamp(1rem, 11.6cqi, 1.86rem);
+  font-size: clamp(0.5rem, 15.2cqi, 2.44rem);
 }
 
 .card.t4 .card-tier::before,
@@ -740,7 +803,7 @@
 .card.t5 .card-tier::after {
   --taper: none;
   background: var(--trim);
-  block-size: 0.62em;
+  block-size: 0.5em;
   -webkit-mask: url("/textures/filigree.svg") 100% 50% / auto 100% no-repeat;
   mask: url("/textures/filigree.svg") 100% 50% / auto 100% no-repeat;
 }
@@ -750,16 +813,16 @@
   background: linear-gradient(to right, #b9831c, #ffe98f 60%, #fff8d2);
 }
 
-/* Team (or the coach line): tracked capitals, quieter than the name. */
+/* Team (or the coach line) and the role on one midline. The team is lettered on an enamel bar let into the plate,
+   its top edge bevelled in the tier's metal, its left edge on the name's gutter. */
 .card-meta {
   display: flex;
   align-items: center;
-  gap: 0.5em;
-  margin-right: clamp(1.5rem, 18.6cqi, 3rem);
-  color: var(--ink-b);
-  font: 800 0.86rem / 1.4 var(--font-card);
-  font-size: clamp(0.82rem, 8.5cqi, 1.36rem);
-  letter-spacing: 0.07em;
+  gap: 0.36em;
+  color: #f3f4fb;
+  font: 800 0.8rem / 1.4 var(--font-card);
+  font-size: clamp(0.5rem, 7.3cqi, 1.16rem);
+  letter-spacing: 0.045em;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9);
   text-transform: uppercase;
 }
@@ -769,7 +832,11 @@
   display: block;
   flex: 1;
   min-width: 0;
+  padding: 0.16em 0.42em 0.1em;
   overflow: hidden;
+  background: linear-gradient(180deg, rgba(2, 3, 10, 0.92), rgba(12, 13, 30, 0.78));
+  border-radius: 0.16em;
+  box-shadow: inset 0 0.12em 0.14em #000, 0 -1px 0 rgba(0, 0, 0, 0.85), 0 -2px 0 var(--bezel), 0 1px 0 rgba(255, 255, 255, 0.16);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -777,13 +844,12 @@
 /* The role: a medallion socketed into the plate at the end of the name's line (a ring of the tier's metal, a dark
    bowl, the glyph lit in the tier's light). Its word is read, not shown. */
 .card-role {
-  position: absolute;
-  right: var(--pad);
-  bottom: clamp(5px, 3.8cqi, 10px);
   display: grid;
+  flex: none;
   place-items: center;
-  width: clamp(1.4rem, 15.6cqi, 2.5rem);
-  height: clamp(1.4rem, 15.6cqi, 2.5rem);
+  width: clamp(1rem, 13.6cqi, 2.2rem);
+  height: clamp(1rem, 13.6cqi, 2.2rem);
+  margin: 3px 3px 3px 0;
   background: radial-gradient(circle at 50% 32%, #04050c 0 46%, #14172e 72%, #2c3158 100%);
   border-radius: 50%;
   box-shadow: inset 0 0.16rem 0.2rem #000, inset 0 -1px 1px rgba(255, 255, 255, 0.3), 0 0 0 2px var(--bezel), 0 -1px 0 2px var(--lip), 0 0 0 3.2px rgba(0, 0, 0, 0.75), 0 0.14rem 0.2rem 3px rgba(0, 0, 0, 0.5);
@@ -806,17 +872,16 @@
   white-space: nowrap;
 }
 
-/* Coach: the crest already says it; the glyph stays small at the end of the coach line. */
-.card-coach .card-meta,
-.card-coach .card-tier {
-  margin-right: 0;
+.card-sub {
+  font-size: 0.9em;
+  letter-spacing: 0.02em;
 }
 
+/* Coach: the crest already says it; the glyph stays small at the end of the coach line. */
 .card-coach .card-role {
-  position: static;
   width: auto;
   height: auto;
-  margin-left: auto;
+  margin: 0;
   background: none;
   box-shadow: none;
 }
@@ -866,7 +931,7 @@
   height: var(--chin);
   margin-inline: calc(-1 * var(--frame));
   padding-inline: calc(var(--frame) + var(--pad) * 0.4);
-  font-size: clamp(0.66rem, 7cqi, 1.1rem);
+  font-size: clamp(0.5rem, 8.8cqi, 1.4rem);
 }
 
 .card-chin::before,
@@ -889,11 +954,7 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 0.36em;
-  padding: 0.16em 0.5em;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.42));
-  border-radius: 0.3em;
-  box-shadow: inset 0 0.12em 0.14em #000, inset 0 -1px 0 rgba(255, 255, 255, 0.12), 0 1.5px 0 var(--lip), 0 -1px 0 rgba(0, 0, 0, 0.6);
+  gap: 0.5em;
 }
 
 .card-slots:not(:has(i)) {
@@ -905,9 +966,9 @@
   display: block;
   width: 1em;
   height: 1em;
-  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0 7%, rgba(255, 255, 255, 0) 15%), radial-gradient(circle at 50% 120%, var(--stud-deep) 0, rgba(0, 0, 0, 0) 62%), radial-gradient(circle, #1a1d3a 0, #05060f 78%);
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0 6%, rgba(255, 255, 255, 0) 14%), conic-gradient(from 200deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.35) 22%, rgba(255, 255, 255, 0.1) 44%, rgba(0, 0, 0, 0.45) 66%, rgba(255, 255, 255, 0.22)), radial-gradient(circle at 50% 120%, var(--stud-deep) 0, rgba(0, 0, 0, 0) 62%), radial-gradient(circle, #1f2244 0, #05060f 78%);
   border-radius: 50%;
-  box-shadow: inset 0 0.14em 0.12em rgba(0, 0, 0, 0.9), 0 0 0 0.1em var(--bezel), 0 -0.07em 0 0.1em var(--lip), 0 0.1em 0.1em 0.1em rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 0.14em 0.12em rgba(0, 0, 0, 0.9), inset 0 -0.07em 0.05em rgba(255, 255, 255, 0.45), 0 0 0 0.1em var(--bezel), 0 -0.07em 0 0.1em var(--lip), 0 0.1em 0.1em 0.1em rgba(0, 0, 0, 0.7);
 }
 
 .card-slots .is-filled {
@@ -916,7 +977,9 @@
 }
 
 /* ---------- Light ---------- */
-/* Above everything, clipped by the card: what is set on the frame (the crest of gold; rivets on iron, studs on
+/* Sparkles (gold only) sit where a stone catches the key light: the stone of the crest and the two stones set in
+   the frame. Nowhere else.
+   Above everything, clipped by the card: what is set on the frame (the crest of gold; rivets on iron, studs on
    jade, stones from sapphire up), the lit chamfers of the two cut corners (the bezel's metal runs along them),
    and the highlight under the pointer. Nothing here crosses the picture or the plate at rest. */
 .card-shine {
@@ -928,7 +991,7 @@
   inset: 0;
   z-index: 6;
   overflow: hidden;
-  background: var(--sparkle) calc(100% - var(--nick) * 0.9) calc(var(--nick) * 0.5) / 7cqi 7cqi no-repeat, var(--sparkle) calc(var(--frame) * 0.1) 62% / 5cqi 5cqi no-repeat, var(--sparkle) 78% calc(100% - var(--chin) * 0.72) / 4.4cqi 4.4cqi no-repeat, var(--crest) 50% 0.5px / 46cqi auto no-repeat, var(--stud-face) var(--stud-x) 34% / var(--stud) var(--stud) no-repeat, var(--stud-face) calc(100% - var(--stud-x)) 34% / var(--stud) var(--stud) no-repeat, var(--stud-seat) var(--stud-x) 34% / var(--stud) var(--stud) no-repeat, var(--stud-seat) calc(100% - var(--stud-x)) 34% / var(--stud) var(--stud) no-repeat, linear-gradient(135deg, rgba(0, 0, 0, 0) var(--nick), #fff calc(var(--nick) + 0.7px), var(--bezel) calc(var(--nick) + 2px), var(--bezel) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0.65) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0) calc(var(--nick) + var(--rim-w) + 1.8px)), linear-gradient(225deg, rgba(0, 0, 0, 0) var(--nick), var(--lip) calc(var(--nick) + 0.7px), var(--bezel) calc(var(--nick) + 1.8px), var(--bezel) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0.65) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0) calc(var(--nick) + var(--rim-w) + 1.8px));
+  background: var(--sparkle) 50% 1.2cqi / 7cqi 7cqi no-repeat, var(--sparkle) calc(var(--stud-x) - 1.2cqi) 33.4% / 6.4cqi 6.4cqi no-repeat, var(--sparkle) calc(100% - var(--stud-x) + 1.2cqi) 33.4% / 6.4cqi 6.4cqi no-repeat, var(--crest) 50% 0.5px / var(--crest-w) auto no-repeat, var(--stud-face) var(--stud-x) 34% / var(--stud) var(--stud) no-repeat, var(--stud-face) calc(100% - var(--stud-x)) 34% / var(--stud) var(--stud) no-repeat, var(--stud-seat) var(--stud-x) 34% / var(--stud) var(--stud) no-repeat, var(--stud-seat) calc(100% - var(--stud-x)) 34% / var(--stud) var(--stud) no-repeat, linear-gradient(135deg, rgba(0, 0, 0, 0) var(--nick), #fff calc(var(--nick) + 0.7px), var(--bezel) calc(var(--nick) + 2px), var(--bezel) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0.65) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0) calc(var(--nick) + var(--rim-w) + 1.8px)), linear-gradient(225deg, rgba(0, 0, 0, 0) var(--nick), var(--lip) calc(var(--nick) + 0.7px), var(--bezel) calc(var(--nick) + 1.8px), var(--bezel) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0.65) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0) calc(var(--nick) + var(--rim-w) + 1.8px));
   pointer-events: none;
 }
 
