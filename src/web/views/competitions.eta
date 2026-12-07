@@ -1,9 +1,15 @@
-    <p class="muted"><%= it.t('competitions.intro') %></p>
+    <div class="hero-stage hero-stage-page" aria-hidden="true"></div>
+    <p class="stage-intro"><%= it.t('competitions.intro') %></p>
     <ul class="competitions">
 <% for (const competition of it.competitions) { %>
       <li class="panel competition competition-<%= competition.accent %>">
         <div class="competition-head">
+<% /* ADR 0015: the competition's own logo, only to identify it; its name is the heading next to it. */ %>
+<% if (competition.logo) { %>
+          <span class="competition-plate"><img src="<%= competition.logo.url %>" alt="" width="<%= competition.logo.width %>" height="<%= competition.logo.height %>" decoding="async"></span>
+<% } else { %>
           <span class="emblem" aria-hidden="true"><span><%= competition.acronym %></span></span>
+<% } %>
           <div>
             <h2><%= competition.name %></h2>
 <% if (competition.split) { %>
@@ -26,7 +32,7 @@
           <div><dt><%= it.t('competitions.participants') %></dt><dd><%= competition.participants %></dd></div>
         </dl>
 <% if (competition.nextLock) { %>
-        <p><%= it.t('competitions.nextLock').replace('{time}', '') %><time datetime="<%= competition.nextLock.iso %>" data-local><%= competition.nextLock.text %></time></p>
+        <p class="lock-line"><%~ include('icon', { id: 'lock' }) %><span><%= it.t('competitions.nextLock').replace('{time}', '') %><time datetime="<%= competition.nextLock.iso %>" data-local><%= competition.nextLock.text %></time></span></p>
 <% } else { %>
         <p class="muted"><%= it.t('competitions.noWeek') %></p>
 <% } %>

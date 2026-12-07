@@ -26,12 +26,109 @@ import { pagesPlugin, type PagesOptions } from './pages/index.ts';
 import { INVITE_PATH } from './pages/leagues.ts';
 import type { AuthOptions, RateLimits } from './auth/index.ts';
 import { PROVIDERS } from '../accounts/index.ts';
+import { portraitConfig } from '../assets/portraits.ts';
+import { teamLogoConfig } from '../assets/team-logos.ts';
+import type { Sql } from '../db/client.ts';
+import type { Role } from '../esports/types.ts';
+import { TIERS } from '../game/config.ts';
+import {
+  DEFAULT_CHAMPIONS_DIR,
+  DEFAULT_PORTRAITS_DIR,
+  DEFAULT_TEAM_LOGOS_DIR,
+  loadCardArt,
+  loadChampionManifest,
+  loadPortraits,
+  loadTeamLogos,
+} from './pages/art.ts';
+import { cardViewOf } from './pages/card-views.ts';
+import type { CardView, TierNumber } from './pages/card-views.ts';
+import { latestSeason, listCompetitions, loadCardCatalog } from './pages/queries.ts';
 
 /** Riot's "Legal Jibber Jabber", verbatim (docs/game-design.md §1). Never translated. */
 export const RIOT_NOTICE =
   "Fantasy Carry isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.";
 
 const PUBLIC_DIR = new URL('../../public/', import.meta.url).pathname;
+
+/**
+ * The cards of the landing's hero, left to right: the tiers rise to the one gold card in the middle. Example cards
+ * only: they belong to nobody and nothing on them can be obtained from the landing.
+ */
+const HERO_FAN: readonly { tier: TierNumber; role: Role }[] = [
+  { tier: 1, role: 'Top' },
+  { tier: 2, role: 'Jungle' },
+  { tier: 3, role: 'Support' },
+  { tier: 4, role: 'Mid' },
+  { tier: 5, role: 'Bot' },
+  { tier: 4, role: 'Mid' },
+  { tier: 3, role: 'Support' },
+  { tier: 2, role: 'Jungle' },
+  { tier: 1, role: 'Top' },
+];
+
+/** How long the hero's cards are kept before the roster is read again. */
+const HERO_TTL_MS = 5 * 60 * 1000;
+
+/** Without a roster (nothing ingested yet, or no database) the fan shows one card per role with its glyph. */
+function roleCards(t: Translate): CardView[] {
+  return HERO_FAN.map(({ tier, role }) => ({
+    tier,
+    role,
+    coach: false,
+    name: t(`slot.${role}`),
+    team: '',
+    subtitle: '',
+    art: null,
+    note: '',
+    noteId: '',
+    flagged: false,
+  }));
+}
+
+/** What the card art of the hero is drawn from: the same manifests and switches as the collection (ADR 0010 to 0014). */
+interface HeroAssets {
+  manifest: ReturnType<typeof loadChampionManifest>;
+  portraits: ReturnType<typeof loadPortraits>;
+  logos: ReturnType<typeof loadTeamLogos>;
+}
+
+/**
+ * Real cards for the hero: players of the first competition with a full roster, one per place of {@link HERO_FAN},
+ * each of the place's role, preferring players with a portrait and teams not shown yet. Deterministic for a given
+ * roster. Null when no competition has enough players.
+ */
+async function rosterCards(db: Sql, t: Translate, assets: HeroAssets): Promise<CardView[] | null> {
+  for (const competition of await listCompetitions(db)) {
+    const catalog = await loadCardCatalog(db, competition.slug);
+    if (catalog.players.size < HERO_FAN.length) continue;
+    const playerIds = [...catalog.players.keys()].sort((a, b) => a - b);
+    const art = await loadCardArt(db, assets.manifest, t, {
+      competitionSlug: competition.slug,
+      season: await latestSeason(db, competition.slug),
+      portraits: assets.portraits,
+      playerIds,
+    });
+    const source = { t, catalog, art, subtitles: new Map(), logos: assets.logos };
+    const usedPlayers = new Set<number>();
+    const usedTeams = new Set<number>();
+    const cards: CardView[] = [];
+    for (const { tier, role } of HERO_FAN) {
+      const rank = (id: number) => {
+        const player = catalog.players.get(id);
+        const picture = art.get(id);
+        return (player?.role === role ? 0 : 8) + (picture?.portrait ? 0 : picture ? 2 : 4) + (player && usedTeams.has(player.teamId) ? 1 : 0);
+      };
+      const [playerId] = playerIds.filter((id) => !usedPlayers.has(id)).sort((a, b) => rank(a) - rank(b) || a - b);
+      const view = playerId === undefined ? null : cardViewOf(source, { kind: 'player', playerId }, TIERS[tier - 1] ?? 'gray');
+      if (playerId === undefined || view === null) return null;
+      usedPlayers.add(playerId);
+      usedTeams.add(catalog.players.get(playerId)?.teamId ?? -1);
+      cards.push(view);
+    }
+    return cards;
+  }
+  return null;
+}
 
 export type PageData = Record<string, unknown> & {
   /** Document `<title>`. */
@@ -289,11 +386,42 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     }),
   );
 
+  // The hero's example cards (E7). Loaded like the collection's art: once at startup, a missing manifest means no art.
+  const heroDb = options.auth.db;
+  const heroAssets: HeroAssets | null = heroDb
+    ? {
+        manifest: loadChampionManifest(options.pages?.championsDir ?? DEFAULT_CHAMPIONS_DIR),
+        portraits: loadPortraits(options.pages?.portraitsDir ?? DEFAULT_PORTRAITS_DIR, options.pages?.portraits ?? portraitConfig(process.env)),
+        logos: loadTeamLogos(options.pages?.logosDir ?? DEFAULT_TEAM_LOGOS_DIR, options.pages?.logos ?? teamLogoConfig(process.env)),
+      }
+    : null;
+  const heroCache = new Map<Language, { at: number; cards: CardView[] }>();
+
+  /** The landing never fails because of its decoration: any error falls back to the role cards. */
+  async function heroCards(request: FastifyRequest): Promise<CardView[]> {
+    const cached = heroCache.get(request.lang);
+    if (cached && Date.now() - cached.at < HERO_TTL_MS) return cached.cards;
+    let cards: CardView[] | null = null;
+    if (heroDb && heroAssets) {
+      try {
+        cards = await rosterCards(heroDb, request.t, heroAssets);
+      } catch (error) {
+        request.log.warn({ err: { type: error instanceof Error ? error.name : 'Error' } }, 'hero cards could not be loaded');
+      }
+    }
+    const shown = cards ?? roleCards(request.t);
+    // Only real cards are kept: an empty roster is read again on the next visit.
+    if (cards) heroCache.set(request.lang, { at: Date.now(), cards });
+    return shown;
+  }
+
   app.get('/', async (request, reply) => {
     const user = await request.getUser();
     return reply.page('home.eta', {
       title: request.t('home.documentTitle'),
       heading: request.t('home.heading'),
+      subheading: request.t('home.headingAccent'),
+      heroCards: await heroCards(request),
       user,
       csrfToken: user ? reply.csrfToken() : '',
       inviteRequired: app.inviteRequired,
