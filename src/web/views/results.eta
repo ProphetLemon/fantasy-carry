@@ -1,35 +1,78 @@
-<%~ include('competition-nav') %>
-    <p class="status-badge <%= it.final ? 'status-final' : 'status-provisional' %>"><%~ include('icon', { id: it.final ? 'fin' : 'prov' }) %><%= it.final ? it.t('results.final') : it.t('results.provisional') %></p>
-<% if (it.hasLineup) { %>
-    <div class="score">
-      <p><small><%= it.final ? it.t('results.totalFinal') : it.t('results.totalProvisional') %></small> <b class="score-big"><%= it.total %></b></p>
-    </div>
+<%
+  /* Week results as a scoreboard (odd/tasks/aaa-visual.md, E8). `.wr` scopes every style of this page (the section
+     "Week results (E8)" of ranking.css). The week total is said once in words; the reels beside it are its picture
+     (a digit per reel, `wr-d<digit>`), hidden from assistive technology. State marks are shapes with a word, never a
+     color alone: a solid seal for final points, a hollow one for provisional points. */
+  const marks = {
+    final: 'M3 6.4l2.2 2.2L9.2 3.6',
+    provisional: 'M6 1.4a4.6 4.6 0 110 9.2z',
+    upcoming: '',
+  };
+%><%~ include('competition-nav') %>
+<div class="wr wr-<%= it.state %>">
+  <nav class="wr-rail" aria-label="<%= it.t('results.weeks') %>">
+    <ol role="list">
+<% for (const week of it.weeks) { %>
+      <li class="wr-week wr-week-<%= week.state %>"><a href="<%= week.href %>"<% if (week.current) { %> aria-current="page"<% } %>><span class="wr-week-name"><%= week.label %></span><% if (week.points !== null) { %><b class="wr-week-score"><%= week.points %></b><span class="visually-hidden"> <%= it.t('results.pts') %>,</span><% } %> <span class="wr-week-state"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="5"/><% if (marks[week.state]) { %><path d="<%= marks[week.state] %>"/><% } %></svg><%= week.stateLabel %></span></a></li>
 <% } %>
-    <p class="muted small"><%= it.t('results.rule') %></p>
+    </ol>
+  </nav>
+  <div class="wr-main">
+    <section class="wr-board" aria-label="<%= it.t('results.board') %>">
+      <div class="wr-window wr-total">
+        <p class="wr-seal wr-seal-<%= it.final ? 'final' : 'provisional' %>"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><% if (it.final) { %><circle cx="24" cy="24" r="20" fill="none" stroke="url(#m5)" stroke-width="5" stroke-dasharray="4.2 3.65"/><circle cx="24" cy="24" r="18.5" fill="url(#m5)"/><circle class="wr-seal-ring" cx="24" cy="24" r="14"/><path class="wr-seal-mark" d="M16 24.6l5.4 5.4L32.2 18"/><% } else { %><circle cx="24" cy="24" r="20" fill="none" stroke="url(#m1)" stroke-width="4" stroke-dasharray="4.2 3.65"/><circle class="wr-seal-ring" cx="24" cy="24" r="14"/><path class="wr-seal-part" d="M24 24V12.5A11.5 11.5 0 0135.5 24z"/><% } %></svg><span><%= it.final ? it.t('results.final') : it.t('results.provisional') %></span></p>
+        <p class="wr-label"><%= it.t('results.total') %></p>
+        <p class="wr-figure"><span class="visually-hidden"><%= it.score %></span><span class="wr-odo" aria-hidden="true"><% for (const char of it.score) { %><% if (/\d/.test(char)) { %><span class="wr-reel wr-d<%= char %>"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span><% } else { %><span class="wr-point"><%= char %></span><% } %><% } %></span></p>
+        <footer class="wr-cap">
+<% if (it.best) { %>
+          <p class="wr-best"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 .8l2.1 4.7 5.1.6-3.8 3.4 1.1 5L8 12l-4.5 2.5 1.1-5L.8 6.1l5.1-.6z"/></svg><span><%= it.t('results.best') %></span> <b><%= it.best.label %></b> <b class="wr-plus"><%= it.best.points %></b></p>
+<% } %>
+<% if (it.empties) { %>
+          <p class="wr-empties"><%= it.empties %></p>
+<% } %>
+<% if (it.locks) { %>
+          <p class="wr-locks"><%~ include('icon', { id: 'lock' }) %><%= it.locks %></p>
+<% } %>
+        </footer>
+      </div>
+      <div class="wr-window wr-rank">
+        <p class="wr-label"><%= it.t('results.rank') %></p>
+<% if (it.standing) { %>
+        <p class="wr-figure"><b class="wr-place wr-m<%= it.standing.place %><% if (it.standing.long) { %> wr-long<% } %>"><%= it.standing.rank %><sup><%= it.standing.suffix %></sup></b> <span class="wr-of"><%= it.standing.of %></span></p>
+<% if (it.standing.move) { %>
+        <p class="wr-move <%= it.standing.move.dir.replace('rk-', 'wr-') %>"><svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="<%= it.standing.move.path %>"/></svg><span aria-hidden="true"><%= it.standing.move.short %></span><span class="visually-hidden"><%= it.standing.move.label %></span> <span class="wr-vs" aria-hidden="true"><%= it.standing.versus %></span></p>
+<% } %>
+        <footer class="wr-cap"><svg class="wr-field" viewBox="0 0 119 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><% for (let step = 0; step < 20; step += 1) { %><rect<% if (step < it.standing.on) { %> class="on"<% } %> x="<%= step * 6 %>" width="5" height="6"/><% } %></svg><p class="wr-season"><b><%= it.standing.points %></b> <%= it.t('results.seasonPoints') %></p></footer>
+<% } else { %>
+        <p class="wr-figure"><b class="wr-place wr-unranked" aria-hidden="true">–</b></p>
+        <footer class="wr-cap"><p class="wr-season"><%= it.t('results.rankPending') %></p></footer>
+<% } %>
+      </div>
+    </section>
+    <section class="wr-slots">
+      <h2><%= it.t('results.caption') %></h2>
+<% if (it.state === 'upcoming') { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('results.upcoming') }) %>
+<% } %>
+<% if (it.hasLineup) { %>
+      <ol role="list">
+<% for (const row of it.rows) { %>
+        <li class="wr-slot wr-<%= row.icon %><% if (row.tier) { %> t<%= row.tier %><% } %><% if (row.best) { %> wr-slot-best<% } %><% if (row.empty) { %> wr-slot-empty<% } %>">
+          <span class="wr-role"><%~ include('icon', { id: row.icon }) %><span><%= row.label %></span></span>
+          <span class="wr-medal<% if (!row.art && row.teamLogo) { %> wr-medal-crest<% } %>"><%~ include('card-art', { art: row.art, icon: row.icon, size: 48 }) %><% if (row.teamLogo) { %><img class="wr-crest" src="<%= row.teamLogo.url %>" alt="" width="<%= row.teamLogo.width %>" height="<%= row.teamLogo.height %>" loading="lazy" decoding="async"><% } %><% if (row.tier) { %><span class="wr-gem"><%~ include('icon', { id: 't' + row.tier }) %><span class="visually-hidden"><%= it.t('tier.' + row.tier) %></span></span><% } %></span>
+          <span class="wr-who"><% if (row.empty) { %><span class="wr-vacant"><%= it.t('results.emptySlot') %></span><% } else { %><b class="wr-name"><%= row.name %></b><% if (row.team) { %> <span class="wr-team"><%= row.team %></span><% } %><% if (row.subtitle) { %> <span class="wr-team"><%= row.subtitle %></span><% } %><% } %></span>
+          <svg class="wr-bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= row.share %>" height="4"/></svg>
+          <b class="wr-pts"><%= row.points %></b>
+        </li>
+<% } %>
+      </ol>
+<% } else if (it.state !== 'upcoming') { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('results.noLineup') }) %>
+<% } %>
+    </section>
+  </div>
 <% if (it.incomplete) { %>
 <%~ include('notice', { icon: 'n-i', text: it.t('results.incomplete') }) %>
 <% } %>
-<% if (it.hasLineup) { %>
-    <table class="table">
-      <caption><%= it.t('results.caption') %></caption>
-      <thead>
-        <tr><th scope="col"><%= it.t('results.slot') %></th><th scope="col"><%= it.t('results.card') %></th><th scope="col" class="num"><%= it.t('results.points') %></th></tr>
-      </thead>
-      <tbody>
-<% for (const row of it.rows) { %>
-        <tr><th scope="row"><%= row.label %></th><td><span class="card-line"><%~ include('card-art', { art: row.art, icon: row.icon, size: 36 }) %><span><% if (row.empty) { %><span class="muted"><%= it.t('results.emptySlot') %></span><% } else { %><b><%= row.name %></b><% if (row.team) { %> <span class="team-badge"><%= row.team %></span><% } %><% } %><% if (row.subtitle) { %><small><%= row.subtitle %></small><% } %></span></span></td><td class="num"><%= row.points %></td></tr>
-<% } %>
-      </tbody>
-      <tfoot>
-        <tr><th scope="row" colspan="2"><%= it.t('results.total') %></th><td class="num"><%= it.total %></td></tr>
-      </tfoot>
-    </table>
-<% } else { %>
-<%~ include('notice', { icon: 'n-i', text: it.t('results.noLineup') }) %>
-<% } %>
-    <h2><%= it.t('results.weeks') %></h2>
-    <ul class="chips">
-<% for (const week of it.weeks) { %>
-      <li><a href="<%= week.href %>"<% if (week.current) { %> aria-current="page"<% } %>><%= week.label %></a></li>
-<% } %>
-    </ul>
+  <p class="wr-rule"><%= it.t('results.rule') %></p>
+</div>

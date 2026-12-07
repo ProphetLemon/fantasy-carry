@@ -870,9 +870,17 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         art: CardArt | null;
         /** Logo of the player's team, or of the coach row's team (ADR 0014). */
         teamLogo: TeamLogo | null;
+        /** Length of the slot's bar: its points against the best slot's, 0 to 100. */
+        share: number;
+        /** The slot that scored the most (and more than nothing). */
+        best: boolean;
+        /** Tier of the slot's card as the lineup holds it, 1 to 5 (the lineup page's rule); null for an empty slot. */
+        tier: number | null;
       }[] = [];
       let total = '';
       let incomplete = false;
+      /** The slot that scored the most, named under the scoreboard instead of a second total. */
+      let best: { label: string; points: string } | null = null;
       if (lineup) {
         const score = await scoreLineupForWeek(db, lineup.id);
         const names = await loadNames(
@@ -892,6 +900,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           coachTeamId === null
             ? new Map<number, CoachSubtitle>()
             : await loadCoachSubtitles(db, { tournamentId, teamIds: [coachTeamId], at: week.lockAt ?? clock });
+        const top = score.slots.reduce((a, b) => (b.points > a.points ? b : a));
+        if (top.points > 0) best = { label: t(`slot.${top.slot}`), points: `+${formatPoints(top.points, lang)}` };
         rows = score.slots.map((s) => {
           const isPlayer = s.slot !== 'Coach';
           const player = isPlayer && s.cardId !== null ? names.players.get(s.cardId) : undefined;
@@ -905,26 +915,88 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             points: formatPoints(s.points, lang),
             art: isPlayer && s.cardId !== null ? (art.get(s.cardId) ?? null) : null,
             teamLogo: teamLogoOf(logos, isPlayer ? player?.teamName : s.cardId === null ? null : names.teams.get(s.cardId)),
+            share: top.points > 0 ? Math.round((Math.max(0, s.points) / top.points) * 100) : 0,
+            best: top.points > 0 && s === top,
+            tier: s.cardId === null ? null : tierNumber(lineup.slotTiers[s.slot] ?? 'gray'),
           };
         });
         total = formatPoints(score.total, lang);
         incomplete = score.provisional;
       }
+
+      // The scoreboard around the lineup (E8). Nothing here changes a score: it only reads what is already computed.
+      const locked = isLocked(week, clock);
+      const final = isFinal(week.lastMatchAt, clock);
+      const zero = formatPoints(0, lang);
+      const stateOf = (candidate: CompetitionWeek) =>
+        !isLocked(candidate, clock) ? 'upcoming' : isFinal(candidate.lastMatchAt, clock) ? 'final' : 'provisional';
+      // The rail: every week with its state and, from its lock on, the viewer's own score (0 without a lineup).
+      const rail = [];
+      for (const candidate of weeks) {
+        let points: string | null = null;
+        if (candidate === week) {
+          points = locked ? (lineup ? total : zero) : null;
+        } else if (isLocked(candidate, clock)) {
+          const other = await getLineupForWeek(db, user.id, competition.slug, candidate, clock);
+          points = other ? formatPoints((await scoreLineupForWeek(db, other.id)).total, lang) : zero;
+        }
+        const state = stateOf(candidate);
+        rail.push({
+          label: candidate.weekLabel,
+          href: resultsHref(competition.slug, candidate),
+          current: candidate === week,
+          state,
+          stateLabel: t(`results.state.${state}`),
+          points,
+        });
+      }
+      // The rank after this week and its change against the week before: the ranking page's own computation and view
+      // model, up to this week instead of the latest one. A week that has not locked has no rank yet.
+      let standing = null;
+      if (locked) {
+        const earlier = weeks[weeks.indexOf(week) - 1];
+        const ranking = await competitionRanking(db, competition.slug, season, week, clock);
+        const previous = earlier ? await competitionRanking(db, competition.slug, season, earlier, clock) : null;
+        const { entries, mine } = standings(request, ranking, user.id, previous);
+        if (mine) {
+          const count = new Intl.NumberFormat(lang);
+          const own = ranking.find((entry) => entry.userId === user.id);
+          const behind = own ? ranking.filter((entry) => entry.total < own.total).length : 0;
+          standing = {
+            rank: count.format(mine.rank),
+            suffix: mine.suffix,
+            place: mine.place,
+            long: mine.long,
+            points: mine.points,
+            of: fill(t('results.rankOf'), { count: count.format(ranking.length) }),
+            move: entries.find((entry) => entry.you)?.move ?? null,
+            versus: earlier ? fill(t('results.versus'), { week: earlier.weekLabel }) : '',
+            /** Lit cells of the 20-cell field meter: the share of the other members who are behind. */
+            on: Math.round((behind / Math.max(1, ranking.length - 1)) * 20),
+          };
+        }
+      }
+      const empties = rows.filter((row) => row.empty).length;
       return reply.header('cache-control', GET_ONLY_NO_STORE).page('results.eta', {
         title: fill(t('results.documentTitle'), { name: competition.name }),
         heading: fill(t('results.heading'), { name: competition.name }),
         subheading: week.weekLabel,
         nav: await nav(context, 'results', week),
-        final: isFinal(week.lastMatchAt, clock),
+        final,
+        /** `final`, `provisional` (locked, still scoring) or `upcoming` (not locked yet). */
+        state: stateOf(week),
         incomplete,
         hasLineup: lineup !== null,
         rows,
         total,
-        weeks: weeks.map((candidate) => ({
-          label: candidate.weekLabel,
-          href: resultsHref(competition.slug, candidate),
-          current: candidate === week,
-        })),
+        /** What the scoreboard shows: the week's total, or 0 without a lineup. */
+        score: lineup ? total : zero,
+        standing,
+        best,
+        empties: empties === 0 ? '' : fill(t(empties === 1 ? 'results.empties.one' : 'results.empties.other'), { count: String(empties) }),
+        /** When an upcoming week locks, in the viewer's time zone; empty once locked. */
+        locks: !locked && week.lockAt ? fill(t('results.locks'), { when: formatInstant(week.lockAt, lang, timeZoneOf(request)) }) : '',
+        weeks: rail,
       });
     },
   );
