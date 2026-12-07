@@ -1,8 +1,13 @@
 <%~ include('competition-nav') %>
+    <div class="lineup-aside">
 <%~ include('rewards-banner') %>
+    </div>
 <%~ include('notice', { icon: 'n-i', text: it.t('lineup.noWeek') }) %>
-    <div class="board" aria-hidden="true">
-      <%~ include('slot-empty', { icon: 'r-top', label: it.t('slot.Top'), text: it.t('lineup.empty') }) %>
-      <%~ include('slot-empty', { icon: 'r-jgl', label: it.t('slot.Jungle'), text: it.t('lineup.empty') }) %>
+    <div class="stage stage-idle" aria-hidden="true">
+      <div class="board board-locked">
+<% for (const [icon, slot] of [['r-top', 'Top'], ['r-jgl', 'Jungle'], ['r-mid', 'Mid'], ['r-adc', 'Bot'], ['r-sup', 'Support'], ['r-co', 'Coach']]) { %>
+        <%~ include('slot-empty', { icon, label: it.t('slot.' + slot), text: it.t('lineup.empty') }) %>
+<% } %>
+      </div>
     </div>
     <p><a href="/c/<%= it.slug %>/ranking"><%= it.rankingLabel %></a></p>

@@ -1,6 +1,11 @@
 <%~ include('competition-nav') %>
+    <div class="lineup-aside">
 <%~ include('rewards-banner') %>
-    <p class="muted"><%= it.t('lineup.intro') %></p>
+      <details class="help">
+        <summary><span aria-hidden="true">?</span><span class="visually-hidden"><%= it.t('lineup.help') %></span></summary>
+        <p><%= it.t('lineup.intro') %></p>
+      </details>
+    </div>
     <div class="status-region" id="lineup-status" role="status" aria-live="polite" aria-atomic="false">
 <%~ include('lineup-messages') %>
     </div>

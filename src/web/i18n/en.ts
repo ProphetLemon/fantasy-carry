@@ -462,6 +462,13 @@ export const en = {
   'join.button': 'Join the league',
   'join.signIn': 'Sign in to accept the invitation. You will come back to this page to confirm.',
   'join.toCompetitions': 'Go to competitions',
+  // E2 lineup
+  'lineup.help': 'How the lineup works',
+  'lineup.choose': 'choose a card',
+  'lineup.state.none': 'Not saved yet',
+  'lineup.state.draft': 'Draft: {count} empty',
+  'lineup.state.saved': 'Saved',
+  'lineup.state.dirty': 'Unsaved changes',
 } as const;
 
 export type MessageKey = keyof typeof en;

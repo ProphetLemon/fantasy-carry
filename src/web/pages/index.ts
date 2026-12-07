@@ -97,6 +97,14 @@ const GET_ONLY_NO_STORE = 'no-store';
 /** Below this much time to the lock the lineup page shows its urgent state. */
 const LAST_HOUR_MS = 60 * 60 * 1000;
 
+/** The lock timer as cells of two digits: days, hours and minutes, or minutes and seconds in the last hour. */
+function timerCells(ms: number): { value: string; unit: string }[] {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const cell = (value: number, unit: string) => ({ value: String(value).padStart(2, '0'), unit });
+  if (ms < LAST_HOUR_MS) return [cell(Math.floor(seconds / 60), 'm'), cell(seconds % 60, 's')];
+  return [cell(Math.floor(seconds / 86_400), 'd'), cell(Math.floor((seconds % 86_400) / 3600), 'h'), cell(Math.floor((seconds % 3600) / 60), 'm')];
+}
+
 function languageOf(value: string | undefined): Language | undefined {
   const base = value?.trim().toLowerCase().split('-')[0];
   return LANGUAGES.find((language) => language === base);
@@ -563,6 +571,15 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     const staleTier =
       !locked && lineup !== null && savedCards.some(({ slot, value }) => value !== '' && lineup.slotTiers[slot] !== collectionTier(slot, value));
     const remainingMs = week.lockAt && !locked ? week.lockAt.getTime() - clock.getTime() : null;
+    // What the stage says about the save: choices of a refused save are on screen but not stored.
+    const emptySlots = savedCards.filter(({ value }) => value === '').length;
+    const saveState = screen.submitted
+      ? { kind: 'unsaved', text: t('lineup.state.dirty') }
+      : lineup === null
+        ? { kind: 'none', text: t('lineup.state.none') }
+        : emptySlots > 0
+          ? { kind: 'draft', text: fill(t('lineup.state.draft'), { count: String(emptySlots) }) }
+          : { kind: 'saved', text: t('lineup.state.saved') };
 
     return {
       lang,
@@ -575,6 +592,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       lockIso: week.lockAt?.toISOString() ?? '',
       lockText,
       remaining: remainingMs === null ? '' : formatRemaining(remainingMs),
+      timer: remainingMs === null ? [] : timerCells(remainingMs),
+      saveState,
       // The last hour before the lock is the one urgent state of the app (coral lock panel).
       lastHour: remainingMs !== null && remainingMs < LAST_HOUR_MS,
       copied: lineup?.copiedFromLineupId != null,

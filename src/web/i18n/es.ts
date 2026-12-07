@@ -468,4 +468,11 @@ export const es: Record<MessageKey, string> = {
   'join.button': 'Unirme a la liga',
   'join.signIn': 'Inicia sesión para aceptar la invitación. Volverás a esta página para confirmar.',
   'join.toCompetitions': 'Ir a las competiciones',
+  // E2 lineup
+  'lineup.help': 'Cómo funciona la alineación',
+  'lineup.choose': 'elige una carta',
+  'lineup.state.none': 'Sin guardar todavía',
+  'lineup.state.draft': 'Borrador: {count} sin elegir',
+  'lineup.state.saved': 'Guardada',
+  'lineup.state.dirty': 'Cambios sin guardar',
 };

@@ -1,122 +1,508 @@
-/* The lineup board (E2): the lock panel, the cost meter, the slots and their card-list pickers. */
+/* The lineup stage (E2): a lit, chalk-marked draft board. On it, the save state, the rail (cost capsule and lock
+   timer), the six cards (each one the picker of its slot), the bench a slot opens and the save bar.
+   Without JavaScript every slot is an open list of radios. The script sets `.is-live` on the board, which lays the
+   six slots over each other on one grid so that only the chosen cards show, and `.is-open` on the slot whose bench
+   (the other cards, as rows) is out. Light comes from above; every chosen card throws its tier's color on the board. */
 
-/* ---------- Lock panel ---------- */
-.lock {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px var(--space-3);
-  align-items: end;
-  padding: var(--space-3) 0.875rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 6px solid var(--chalk);
+/* ---------- The room ---------- */
+/* The lineup page is wider than the reading column. */
+body:has(.stage) {
+  --page: 87rem;
+  background:
+    radial-gradient(ellipse 60rem 30rem at 50% 3rem, rgba(110, 122, 255, 0.2), transparent 70%),
+    url("/textures/board-slate.svg") 0 0 / 25rem,
+    linear-gradient(#0f1126, var(--stage) 44rem);
 }
 
-.lock small {
-  display: block;
+/* The title in the face of the cards. Beside it: what waits on the packs page and the rules, behind a "?". */
+main:has(.stage) > h1 {
+  padding-right: 3rem;
+  font: 800 2.5rem / 1 var(--font-card);
+  letter-spacing: 0.01em;
+}
+
+main:has(.stage) > h1 small {
+  margin-top: 2px;
+  font: 700 1.125rem / 1.2 var(--font-card);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lineup-aside {
+  position: relative;
+  z-index: 12;
+}
+
+.lineup-aside:not(:has(.loot)) {
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.loot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-right: 3rem;
+}
+
+.loot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 2.25rem;
+  padding: 2px 0.75rem;
+  background: rgba(42, 46, 92, 0.75);
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   color: var(--muted);
   font-size: var(--text-meta);
+  font-weight: 400;
+  text-decoration: none;
 }
 
-.lock .lock-count {
-  display: block;
-  font: 700 2.125rem / 1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+/* On a phone the chip is its action; the sentence stays for assistive technology. */
+.loot-chip span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
 }
 
-/* The last hour: the only large coral area in the app. It does not blink or pulse. */
-.lock-hot {
-  background: var(--signal);
-  border-color: var(--signal);
-  color: var(--signal-ink);
+.loot-chip b {
+  color: var(--chalk);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
-.lock-hot small {
-  color: inherit;
+.loot-chip .icon {
+  color: var(--signal);
 }
 
-.lock-hot .lock-count {
-  font-size: var(--text-score);
+.help {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
 }
 
-.lock-shut {
-  border-left-color: var(--line-strong);
+.lineup-aside:not(:has(.loot)) .help {
+  bottom: calc(100% + var(--space-3));
 }
 
-/* ---------- M3: meters (lineup cost, inventory) ---------- */
-/* Text first. The bar is chalk; near the maximum it is segmented, over it it is hatched in the signal color. */
-.meter {
-  --knock: var(--stage);
+.help summary {
   display: grid;
-  gap: 5px;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.help summary::-webkit-details-marker {
+  display: none;
+}
+
+/* One bezel: the "?" button, the clock of the lock and the glyph of an empty bay. */
+.help summary > span:first-child,
+.lock-glyph,
+.stage .empty-slot .icon {
+  background: radial-gradient(circle at 35% 28%, #3d4289, #14162f 78%);
+  border-radius: 50%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 0 0 1px var(--line-strong), 0 2px 5px rgba(2, 3, 12, 0.7);
+}
+
+.help summary > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font: 800 1.25rem / 1 var(--font-card);
+}
+
+.help[open] summary > span:first-child {
+  background: var(--chalk);
+  color: var(--stage);
+}
+
+.help p {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: min(23rem, 100vw - 2rem);
+  padding: var(--space-3) var(--space-4);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem 0 0.5rem 0.5rem;
+  box-shadow: 0 1rem 2rem rgba(2, 3, 12, 0.85);
   font-size: var(--text-note);
 }
 
-.meter > p {
+/* ---------- The stage ---------- */
+.stage {
+  --cut-stage: 1.25rem;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--space-4));
+  margin-top: var(--space-2);
+  padding: 1.25rem var(--space-3) var(--space-3);
+  background: linear-gradient(225deg, transparent calc(var(--cut-stage) * 0.707), rgba(138, 144, 208, 0.55) 0);
+}
+
+.stage > *,
+.stage-form > * {
+  min-width: 0;
+}
+
+/* The board itself: slate, chalk marks of a playbook, three lamps above and the dark around them. */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 1.5px 0;
+  z-index: -1;
+  background:
+    url("/textures/grain.svg") 0 0 / 11.25rem,
+    radial-gradient(ellipse 85% 75% at 50% 42%, rgba(5, 6, 16, 0) 48%, rgba(5, 6, 16, 0.74) 100%),
+    conic-gradient(from 166deg at 18% -5rem, transparent, rgba(150, 162, 255, 0.12) 14deg, transparent 28deg),
+    conic-gradient(from 166deg at 50% -5rem, transparent, rgba(150, 162, 255, 0.16) 14deg, transparent 28deg),
+    conic-gradient(from 166deg at 82% -5rem, transparent, rgba(150, 162, 255, 0.12) 14deg, transparent 28deg),
+    url("/textures/board-playbook.svg") 50% 100% / max(100%, 60rem) auto no-repeat,
+    linear-gradient(#1d204d, #121433 42%, #0a0b1d);
+  background-blend-mode: overlay, normal, screen, screen, screen, normal, normal;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  clip-path: polygon(0 0, calc(100% - var(--cut-stage)) 0, 100% var(--cut-stage), 100% 100%, 0 100%);
+}
+
+.stage-idle {
+  opacity: 0.6;
+}
+
+/* The save state, a tag on the frame. */
+.stage-tag {
+  --knock: #23264f;
+  position: absolute;
+  top: 0;
+  left: var(--space-4);
+  z-index: 2;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0.75rem 3px 0.5rem;
+  background: #23264f;
+  border: 1px solid var(--line-strong);
+  border-radius: 2rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 6px rgba(2, 3, 12, 0.8);
+  font: 700 0.75rem / 1.4 var(--font-text);
+  letter-spacing: 0.03em;
+  translate: 0 -50%;
+}
+
+.stage-tag .icon {
+  color: var(--tier-5);
+}
+
+.stage-tag-saved .icon {
+  color: var(--tier-2);
+}
+
+.stage-tag-unsaved,
+.stage-tag.is-dirty {
+  border-color: var(--signal);
+}
+
+.stage-tag-unsaved .icon,
+.stage-tag.is-dirty .icon {
+  color: var(--signal);
+}
+
+.stage-say {
+  color: var(--muted);
+  font-size: var(--text-note);
+  text-align: center;
+}
+
+/* ---------- The rail: cost capsule and lock timer ---------- */
+.stage-hud {
+  display: grid;
   gap: var(--space-2);
 }
 
-.meter b {
-  font: 700 1.125rem / 1 var(--font-display);
-  font-variant-numeric: tabular-nums;
+.stage .meter,
+.lock {
+  padding: 6px 0.75rem;
+  background: linear-gradient(rgba(52, 57, 116, 0.8), rgba(21, 23, 52, 0.88));
+  border: 1px solid rgba(138, 144, 208, 0.36);
+  border-radius: 0.5rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.17), inset 0 -1px 0 rgba(0, 0, 0, 0.45), 0 0.75rem 1.25rem -0.75rem rgba(2, 3, 12, 0.95);
+}
+
+/* A meter (lineup cost, inventory): numbers first, then a capsule in a groove. */
+.meter {
+  --mc: #86a8ff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px var(--space-3);
+  font-size: var(--text-note);
+}
+
+.meter-label,
+.lock small {
+  color: var(--muted);
+  font: 700 0.6875rem / 1.3 var(--font-text);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.meter-value {
+  margin-left: 4px;
+  font: 800 1.5rem / 1 var(--font-card);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.meter-value i {
+  color: var(--muted);
+  font-size: 0.6em;
+  font-style: normal;
 }
 
 .meter-note {
   display: flex;
   align-items: center;
   gap: 5px;
+  color: var(--muted);
 }
 
 .meter-track {
   display: block;
-  height: 12px;
-  background: var(--raised);
-  border: 1px solid var(--line-strong);
+  grid-column: 1 / -1;
+  height: 1.125rem;
+  padding: 3px 9px;
+  background: #080914;
+  border-radius: 1rem;
+  box-shadow: inset 0 2px 3px #000, inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .meter-bar {
   display: block;
   width: 100%;
   height: 100%;
-  fill: var(--chalk);
+  overflow: visible;
+  filter: drop-shadow(0 0 0.3rem var(--mc));
 }
 
-.meter-near .meter-bar {
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
-  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+/* The fill takes its gradient from its own markup (a reference inside the page, never a request). */
+.meter-fill,
+.meter-edge {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 12px;
+  vector-effect: non-scaling-stroke;
 }
 
-.meter-over .meter-track {
-  border: 2px solid var(--signal);
+.meter-edge {
+  stroke: #fff;
+  stroke-width: 6px;
 }
 
-.meter-over .meter-bar {
-  fill: var(--signal);
-  -webkit-mask: repeating-linear-gradient(135deg, #000 0 4px, transparent 4px 8px);
-  mask: repeating-linear-gradient(135deg, #000 0 4px, transparent 4px 8px);
+.meter-g0 {
+  stop-color: color-mix(in srgb, var(--mc) 55%, #1b1e6e);
 }
 
-.meter-over b,
-.meter-over .meter-note {
-  color: var(--signal);
+.meter-g1 {
+  stop-color: var(--mc);
+}
+
+.meter-g2 {
+  stop-color: color-mix(in srgb, var(--mc) 35%, #fff);
+}
+
+.meter-near {
+  --mc: #ffb03a;
+}
+
+.meter-over {
+  --mc: #ff5d55;
+}
+
+.meter-near .meter-note,
+.meter-over .meter-note,
+.meter-over .meter-value {
+  color: color-mix(in srgb, var(--mc) 70%, #fff);
   font-weight: 700;
 }
 
-/* ---------- Lineup board ---------- */
-.board {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) 10px;
+.meter-over .meter-track {
+  box-shadow: inset 0 2px 3px #000, 0 0 0 2px var(--mc);
 }
 
-/* A slot is a fieldset of radios. Without JavaScript every list is open; the script folds each slot down to its
-   chosen card (`is-collapsed`) and reveals the toggle button. */
-.slot {
+.stage .meter {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.stage .meter-read {
+  display: grid;
+}
+
+.stage .meter-track {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.stage .meter-value {
+  margin: 0;
+  font-size: 2.25rem;
+}
+
+.stage .meter-note {
+  font: 700 1.125rem / 1.2 var(--font-card);
+  letter-spacing: 0.03em;
+}
+
+.stage .meter-track {
+  height: 1.375rem;
+  padding-inline: 11px;
+}
+
+.stage .meter-fill {
+  stroke-width: 16px;
+}
+
+.stage .meter-edge {
+  stroke-width: 8px;
+}
+
+/* The lock timer: when it locks, and what is left on split flaps. */
+.lock {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--space-3);
+}
+
+.lock small {
+  display: block;
+}
+
+.lock-glyph {
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 0.4rem;
+}
+
+.lock-when b {
+  font: 700 1rem / 1.2 var(--font-card);
+  letter-spacing: 0.02em;
+}
+
+.lock-left {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+
+.lock-digits,
+.lock-cell {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.lock-digits {
+  gap: var(--space-2);
+}
+
+.lock-cell b {
+  min-width: 2rem;
+  padding: 3px 4px 2px;
+  background: linear-gradient(#2e3269 0 47%, #05060d 47% 53%, #1e2150 53%);
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 0 1px #05060d, 0 3px 4px rgba(0, 0, 0, 0.55);
+  font: 800 1.5rem / 1 var(--font-card);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: center;
+  text-shadow: 0 1px 0 #000;
+}
+
+.lock-cell i {
+  color: var(--muted);
+  font: 700 1rem / 1.4 var(--font-card);
+  font-style: normal;
+}
+
+/* The last hour: coral, the one urgent state of the app, with a slow pulse around the module. */
+.lock-hot {
+  border-color: var(--signal);
+}
+
+.lock-hot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1px var(--signal), 0 0 1.5rem rgba(255, 122, 102, 0.65);
+  animation: lock-pulse 1.3s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.lock-hot small,
+.lock-hot .lock-glyph,
+.lock-warn {
+  color: var(--signal);
+}
+
+.lock-hot .lock-cell b {
+  background: linear-gradient(#ff9a8a 0 47%, #7a2a1f 47% 53%, #f26f5b 53%);
+  color: var(--signal-ink);
+  text-shadow: none;
+}
+
+.lock-warn {
   grid-column: 1 / -1;
+  font-size: var(--text-meta);
+  font-weight: 700;
+}
+
+.lock-shut {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.lock-stamp {
+  padding: 5px 0.75rem 4px;
+  border: 2px solid var(--chalk);
+  border-radius: 4px;
+  font: 800 1.25rem / 1 var(--font-card);
+  letter-spacing: 0.12em;
+  rotate: -3deg;
+  text-transform: uppercase;
+}
+
+@keyframes lock-pulse {
+  from {
+    opacity: 0.2;
+  }
+}
+
+/* ---------- Slots ---------- */
+.board,
+.stage-form,
+.stage-notes {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.stage-notes {
+  gap: var(--space-2);
+  justify-self: center;
+  width: min(100%, 46rem);
+}
+
+/* A slot is a fieldset of radios. The radio stays in the page for the keyboard and assistive technology; its
+   label draws the control. */
+.slot {
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -129,7 +515,8 @@
   gap: 6px;
   margin-bottom: 6px;
   padding: 0;
-  font: 700 var(--text-head) / 1.2 var(--font-display);
+  font: 800 1.375rem / 1.2 var(--font-card);
+  letter-spacing: 0.02em;
 }
 
 .slot-in {
@@ -143,7 +530,6 @@
   gap: var(--space-2);
 }
 
-/* The radio stays in the page for the keyboard and assistive technology; its label draws the control. */
 .pick-input {
   position: absolute;
   width: 1px;
@@ -153,8 +539,10 @@
 }
 
 .pick-face {
+  position: relative;
   display: block;
   min-width: 0;
+  border-radius: 0.8rem;
   cursor: pointer;
 }
 
@@ -178,298 +566,741 @@
   cursor: not-allowed;
 }
 
-.pick-input:disabled + .pick-face .card-art,
-.pick-input:disabled + .pick-face .card-splash {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-.slot-toggle {
-  justify-self: start;
-  min-width: 9rem;
-}
-
 .slot-toggle[aria-expanded="true"] .when-closed,
 .slot-toggle[aria-expanded="false"] .when-open {
   display: none;
 }
 
-/* Open list: the compact row. The frame becomes a left rail in the tier color, the art is 44 px. */
-.slot:not(.is-collapsed) .pick-face {
+/* A card as a row (the bench of a slot, and every card without JavaScript): the card dissolves into the label's
+   grid, its art becomes a 44 px tile, its tier a rail and its name in words, its cost stays on the gem. */
+.pick-input:not(.is-live :checked) + .pick-face {
   display: grid;
-  grid-template-columns: 1.25rem 2.75rem minmax(0, 1fr);
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   align-content: center;
   align-items: center;
   column-gap: 10px;
   min-height: 3.875rem;
-  padding: var(--space-2) 10px var(--space-2) 9px;
-  background: var(--surface);
+  padding: 6px 10px 6px 8px;
+  background: linear-gradient(rgba(46, 50, 102, 0.94), rgba(26, 28, 62, 0.94));
   border: 1px solid var(--line);
-  border-left: 5px solid var(--tc, var(--line-strong));
+  border-left: 4px solid var(--tc, var(--line-strong));
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 5px rgba(2, 3, 12, 0.5);
+
+  &:hover {
+    border-color: var(--chalk);
+    border-left-color: var(--tc, var(--chalk));
+  }
+
+  .card,
+  .card-in,
+  .card-body,
+  .card-plate,
+  .card-meta,
+  .empty-slot {
+    display: contents;
+  }
+
+  .card::before,
+  .card::after,
+  .card-in::before,
+  .card-in::after,
+  .card-body::after,
+  .card-tier::before,
+  .card-tier::after {
+    content: none;
+  }
+
+  .card-role,
+  .card-chin,
+  .card-shine,
+  .card-splash,
+  .empty-slot b {
+    display: none;
+  }
+
+  .card-art,
+  .emblem-card,
+  .empty-slot .icon {
+    display: block;
+    grid-row: 1 / span 4;
+    grid-column: 1;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    transform: none;
+  }
+
+  .card-art {
+    background: var(--raised);
+    border-radius: 3px;
+    outline: 2px solid var(--tc, var(--line-strong));
+    outline-offset: -2px;
+  }
+
+  .card-art-glyph,
+  .emblem-card {
+    display: grid;
+  }
+
+  .card-art-glyph {
+    background: repeating-linear-gradient(135deg, var(--raised) 0 4px, var(--surface) 4px 8px);
+  }
+
+  .card-art-glyph .icon {
+    width: 54%;
+    height: 54%;
+    margin: 0;
+    filter: none;
+  }
+
+  .emblem-card {
+    --emblem-tr: 6px;
+    --emblem-bl: 6px;
+    padding: 0;
+    font-size: 1.125rem;
+    filter: none;
+  }
+
+  .emblem-card.emblem-n3 {
+    font-size: 0.9375rem;
+  }
+
+  .emblem-card.emblem-n4 {
+    font-size: 0.75rem;
+  }
+
+  .empty-slot .icon {
+    padding: 0.5rem;
+  }
+
+  .card-cost {
+    position: static;
+    grid-row: 1 / span 4;
+    grid-column: 3;
+    width: 2.375rem;
+    height: 2.375rem;
+  }
+
+  .card-cost > b {
+    font-size: 1.125rem;
+  }
+
+  .card-tier {
+    grid-row: 1;
+    grid-column: 2;
+    gap: 5px;
+    margin: 0;
+    color: var(--tc);
+    font: 700 0.75rem / 1.2 var(--font-text);
+    filter: none;
+  }
+
+  .card-tier .icon {
+    font-size: 1em;
+  }
+
+  .card-tier-name {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+  }
+
+  .card-name,
+  .empty-slot span {
+    display: block;
+    grid-row: 2;
+    grid-column: 2;
+    height: auto;
+    overflow: visible;
+    background: none;
+    color: var(--chalk);
+    font: 800 1.25rem / 1.1 var(--font-card);
+    letter-spacing: 0.015em;
+    filter: none;
+    text-align: left;
+    text-shadow: none;
+    white-space: normal;
+  }
+
+  .card-team,
+  .card-sub {
+    grid-row: 3;
+    grid-column: 2;
+    overflow: visible;
+    color: var(--muted);
+    font-size: var(--text-meta);
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .card-note {
+    position: static;
+    grid-row: 4;
+    grid-column: 2;
+    margin: 2px 0 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+    font-size: var(--text-meta);
+  }
+
+  .card-flagged .card-note {
+    color: var(--signal);
+  }
 }
 
-.slot:not(.is-collapsed) .pick-face::before {
-  content: "";
-  grid-row: 1 / span 4;
-  grid-column: 1;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 2px solid var(--line-strong);
-  border-radius: 50%;
-}
-
-.slot:not(.is-collapsed) .pick-input:checked + .pick-face {
-  border-color: var(--chalk);
-  border-left-color: var(--tc, var(--chalk));
-  box-shadow: 0 0 0 2px var(--chalk);
-}
-
-.slot:not(.is-collapsed) .pick-input:checked + .pick-face::before {
-  background: radial-gradient(var(--chalk) 42%, transparent 48%);
-  border-color: var(--chalk);
-}
-
-.slot:not(.is-collapsed) .pick-input:disabled + .pick-face {
+.pick-input:disabled + .pick-face {
   background: none;
   border-style: dashed;
   border-left-style: solid;
 }
 
-.slot:not(.is-collapsed) .pick-input:disabled + .pick-face .card-name {
+.pick-input:disabled + .pick-face .card-name {
   color: var(--muted);
 }
 
-/* The card dissolves into the row: its parts become cells of the label's grid, its material stays behind. */
-.slot:not(.is-collapsed) .card,
-.slot:not(.is-collapsed) .card-in,
-.slot:not(.is-collapsed) .card-body,
-.slot:not(.is-collapsed) .card-plate,
-.slot:not(.is-collapsed) .card-meta,
-.slot:not(.is-collapsed) .empty-slot {
-  display: contents;
+.pick-input:disabled + .pick-face .card-art {
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 
-.slot:not(.is-collapsed) .card::before,
-.slot:not(.is-collapsed) .card::after,
-.slot:not(.is-collapsed) .card-in::before,
-.slot:not(.is-collapsed) .card-in::after,
-.slot:not(.is-collapsed) .card-body::after,
-.slot:not(.is-collapsed) .card-tier::before,
-.slot:not(.is-collapsed) .card-tier::after {
-  content: none;
+/* Without JavaScript the chosen row is ringed in chalk. */
+.board:not(.is-live) .pick-input:checked + .pick-face {
+  border-color: var(--chalk);
+  border-left-color: var(--tc, var(--chalk));
+  box-shadow: 0 0 0 2px var(--chalk);
 }
 
-.slot:not(.is-collapsed) .card-role,
-.slot:not(.is-collapsed) .card-cost,
-.slot:not(.is-collapsed) .card-chin,
-.slot:not(.is-collapsed) .card-shine,
-.slot:not(.is-collapsed) .card-splash,
-.slot:not(.is-collapsed) .empty-slot b {
-  display: none;
+/* ---------- The live board: the six slots share one grid ---------- */
+.board.is-live {
+  --cols: 6;
+  --rows: 2;
+  --bench: 3;
+  grid-template: auto / minmax(0, 1fr);
 }
 
-.slot:not(.is-collapsed) .card-art,
-.slot:not(.is-collapsed) .emblem-card,
-.slot:not(.is-collapsed) .empty-slot .icon {
-  display: block;
-  grid-row: 1 / span 4;
-  grid-column: 2;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin: 0;
-  transform: none;
+.is-live .slot {
+  grid-area: 1 / 1;
+  pointer-events: none;
 }
 
-.slot:not(.is-collapsed) .card-art {
-  background: var(--raised);
-  outline: 2px solid var(--tc, var(--line-strong));
-  outline-offset: -2px;
+.is-live .slot:nth-child(3n + 2) {
+  --col: 3;
 }
 
-.slot:not(.is-collapsed) .card-art-glyph,
-.slot:not(.is-collapsed) .emblem-card {
-  display: grid;
+.is-live .slot:nth-child(3n) {
+  --col: 5;
 }
 
-.slot:not(.is-collapsed) .card-art-glyph {
-  background: repeating-linear-gradient(135deg, var(--raised) 0 4px, var(--surface) 4px 8px);
+.is-live .slot:nth-child(n + 4) {
+  --row: 2;
+  --ghost: 1;
 }
 
-.slot:not(.is-collapsed) .card-art-glyph .icon {
-  width: 54%;
-  height: 54%;
-  margin: 0;
-  filter: none;
-}
-
-.slot:not(.is-collapsed) .emblem-card {
-  --emblem-tr: 6px;
-  --emblem-bl: 6px;
-  font-size: 1.125rem;
-  filter: none;
-}
-
-.slot:not(.is-collapsed) .emblem-card.emblem-n3 {
-  font-size: 0.9375rem;
-}
-
-.slot:not(.is-collapsed) .emblem-card.emblem-n4 {
-  font-size: 0.75rem;
-}
-
-.slot:not(.is-collapsed) .empty-slot .icon {
-  padding: 0.5rem;
-}
-
-.slot:not(.is-collapsed) .card-tier {
-  grid-row: 1;
-  grid-column: 3;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  background: none;
-  color: var(--tc);
-  font: 700 0.75rem / 1.2 var(--font-text);
-  filter: none;
-}
-
-.slot:not(.is-collapsed) .card-tier .icon {
-  font-size: 1em;
-}
-
-.slot:not(.is-collapsed) .card-tier-name {
-  position: static;
-  width: auto;
-  height: auto;
-  margin: 0;
-  overflow: visible;
-  clip: auto;
-}
-
-.slot:not(.is-collapsed) .card-name,
-.slot:not(.is-collapsed) .empty-slot span {
-  display: block;
-  grid-row: 2;
-  grid-column: 3;
-  height: auto;
-  margin: 0;
-  padding: 0;
-  overflow: visible;
-  background: none;
-  border: 0;
-  color: var(--chalk);
-  font: 700 1.125rem / 1.15 var(--font-display);
-  letter-spacing: 0;
-  filter: none;
-  text-shadow: none;
-  white-space: normal;
-}
-
-.slot:not(.is-collapsed) .empty-slot span {
-  text-align: left;
-}
-
-.slot:not(.is-collapsed) .card-team,
-.slot:not(.is-collapsed) .card-sub {
-  grid-row: 3;
-  grid-column: 3;
-  overflow: visible;
-  color: var(--muted);
-  font-size: var(--text-meta);
-  line-height: 1.35;
-  white-space: normal;
-}
-
-.slot:not(.is-collapsed) .card-note {
-  position: static;
-  grid-row: 4;
-  grid-column: 3;
-  margin: 2px 0 0;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--muted);
-  font-size: var(--text-meta);
-}
-
-.slot:not(.is-collapsed) .card-flagged .card-note {
-  color: var(--signal);
-}
-
-/* Folded slot: only the chosen radio remains, drawn as the full card. */
-.slot.is-collapsed {
-  grid-column: auto;
-}
-
-.slot.is-collapsed legend {
+.is-live legend {
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
 }
 
-.slot.is-collapsed,
-.slot.is-collapsed .picks,
-.slot.is-collapsed .pick-face {
+.is-live .slot-in {
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--space-3) var(--space-2);
+}
+
+/* Keeps the bench out of the rows the cards stand on; on two rows, a ghost holds the row of the other three. */
+.is-live .slot-in::before {
+  content: "";
+  grid-area: 1 / 1 / span var(--rows) / -1;
+}
+
+.is-live .slot-in::after {
+  content: "";
+  grid-area: var(--ghost, 2) / 1 / auto / span 2;
+}
+
+.is-live .picks {
+  display: contents;
+}
+
+.is-live .slot-in > :not(.picks),
+.is-live .pick-face {
+  pointer-events: auto;
+}
+
+.is-live .pick-input:checked + .pick-face,
+.is-live .tag-error,
+.is-live .slot-toggle {
+  grid-area: var(--row, 1) / var(--col, 1) / auto / span 2;
+}
+
+.is-live .pick-input:checked + .pick-face {
   display: grid;
 }
 
-.slot.is-collapsed .slot-in {
-  grid-template-rows: 1fr;
-}
-
-.slot.is-collapsed .pick-input:not(:checked),
-.slot.is-collapsed .pick-input:not(:checked) + .pick-face {
+.is-live .slot:not(.is-open) .pick-input:not(:checked) + .pick-face {
   display: none;
 }
 
-.slot.is-collapsed .slot-toggle {
-  width: 100%;
+.is-live .pick-input:not(:checked) + .pick-face {
+  grid-column: 1 / -1;
+}
+
+/* The chosen card and the locked card take the shape of their bay: the art window fills what the plate leaves.
+   Under them, a pool of the tier's light on the board. */
+.is-live .pick-input:checked + .pick-face,
+.is-live .slot-in::after,
+.board-slot {
+  aspect-ratio: var(--bay, 5 / 7.4);
+}
+
+:is(.is-live :checked + .pick-face, .board-slot) .card-body {
+  flex: 1 1 0;
+  aspect-ratio: auto;
+}
+
+:is(.is-live :checked + .pick-face, .board-slot) .card-plate {
+  flex: none;
+}
+
+.is-live .pick-input:checked + .pick-face::after,
+.board-slot::after {
+  content: "";
+  position: absolute;
+  inset: auto 3% -0.7rem;
+  height: 0.9rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tc, transparent) 80%, #fff), color-mix(in srgb, var(--tc, transparent) 60%, transparent) 45%, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* While a bench is open the other cards step back into the dark. */
+.is-live .pick-input:checked + .pick-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: rgba(9, 10, 24, 0.66);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.has-open .slot:not(.is-open) .pick-input:checked + .pick-face::before {
+  opacity: 1;
+}
+
+/* The coach's crest shines: rays turn slowly behind it. */
+:is(.is-live :checked + .pick-face, .board-slot) .card-coach .card-body::before {
+  content: "";
+  grid-area: 1 / 1;
+  place-self: center;
+  width: 175%;
+  aspect-ratio: 1;
+  margin-bottom: 16%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--tc) 42%, transparent) 0 5deg, transparent 5deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, #000 16%, transparent 74%);
+  mask: radial-gradient(closest-side, #000 16%, transparent 74%);
+  animation: coach-rays 70s linear infinite;
+}
+
+@keyframes coach-rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* An empty slot: a bay chalked on the board. */
+:is(.is-live :checked + .pick-face, .board-locked) .empty-slot {
+  aspect-ratio: auto;
+  background: radial-gradient(circle at 50% 42%, rgba(138, 144, 208, 0.24), rgba(8, 9, 22, 0.62) 70%);
+  border-color: rgba(191, 194, 226, 0.75);
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0.4rem 1rem rgba(2, 3, 12, 0.85);
+  font-size: var(--text-meta);
+}
+
+.stage .empty-slot b {
+  font: 800 1.375rem / 1.1 var(--font-card);
+  letter-spacing: 0.02em;
+}
+
+:is(.is-live :checked + .pick-face, .board-locked) .empty-slot .icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: var(--space-2);
+  padding: 0.75rem;
+  color: var(--chalk);
+}
+
+/* The swap button of a slot: a glyph on the corner of its card, "Done" on the bar of its bench. */
+.is-live .slot-toggle {
+  z-index: 7;
+  place-self: start end;
+  width: 2.75rem;
   min-width: 0;
+  padding: 0 0 0.4rem 0.4rem;
+  background: none;
+  border: 0;
+}
+
+.slot-toggle .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.3rem;
+  background: rgba(10, 11, 28, 0.8);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 2px 4px rgba(0, 0, 0, 0.6);
+  transition: background-color 0.15s;
+}
+
+.picks:hover ~ .slot-toggle .icon,
+.slot-toggle:hover .icon {
+  background: var(--chalk);
+  color: var(--stage);
+}
+
+/* A slot's rule broken by a refused save, across the foot of its card. */
+.is-live .tag-error {
+  --knock: var(--signal);
+  z-index: 6;
+  align-self: end;
+  margin: 0 5px 12%;
+  padding: 4px 6px;
+  background: var(--signal);
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  color: var(--signal-ink);
+  pointer-events: none;
+}
+
+/* The bench of the open slot: its title bar (the list names itself), then the other cards as rows. */
+.is-open .picks::before {
+  content: attr(data-bench);
+  grid-area: var(--bench) / 1 / auto / -1;
+  min-height: 3rem;
+  padding: 0.75rem 6rem 0 0;
+  border-bottom: 1px solid var(--line-strong);
+  font: 800 1.375rem / 1.2 var(--font-card);
+  letter-spacing: 0.02em;
+}
+
+.is-open .slot-toggle {
+  grid-area: var(--bench) / 1 / auto / -1;
+  place-self: center end;
+  width: auto;
+  min-height: 2.25rem;
+  padding: 0 var(--space-4);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+}
+
+.is-open .slot-toggle .icon {
+  display: none;
+}
+
+.is-open .pick-input:checked + .pick-face {
+  outline: 2px solid var(--chalk);
+  outline-offset: 4px;
+}
+
+.is-open .pick-input:not(:checked) + .pick-face {
+  animation: bench-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.pick-face.is-new {
+  animation: hero-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+@keyframes bench-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4rem);
+  }
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1rem) scale(0.94);
+  }
 }
 
 /* Read-only board: the same cards, without controls. */
+.board-locked {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-2);
+}
+
 .board-slot {
+  position: relative;
   display: grid;
 }
 
-@media (max-width: 21.5rem) {
-  .board {
-    grid-template-columns: minmax(0, 1fr);
+/* ---------- Save bar ---------- */
+.save-bar {
+  display: grid;
+  justify-items: center;
+}
+
+/* The one primary action: an ivory plate with the cut corner, bevelled, lit from above. */
+.stage .button-save {
+  position: relative;
+  isolation: isolate;
+  justify-self: center;
+  width: min(100%, 23rem);
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-6);
+  background: none;
+  border: 0;
+  color: #15172f;
+  font: 800 1.5rem / 1 var(--font-card);
+  letter-spacing: 0.035em;
+  filter: drop-shadow(0 0.5rem 0.5rem rgba(2, 3, 12, 0.85)) drop-shadow(0 0 1rem rgba(244, 241, 232, 0.3));
+  transition: transform 0.12s;
+}
+
+.stage .button-save::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.95) 0 2px, transparent 2px),
+    linear-gradient(0deg, rgba(70, 60, 34, 0.62) 0 3px, transparent 3px),
+    linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.8) 47%, transparent 56%),
+    linear-gradient(#fffdf4, #efe9d8 55%, #cbc4ad);
+  clip-path: polygon(0 0, calc(100% - 0.875rem) 0, 100% 0.875rem, 100% 100%, 0 100%);
+}
+
+/* Unsaved changes call for it: a warm halo breathes behind the plate. */
+.stage .button-save::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -1.5rem;
+  z-index: -2;
+  background: radial-gradient(closest-side, rgba(255, 205, 110, 0.75), transparent);
+  opacity: 0;
+}
+
+.is-dirty .button-save::after {
+  animation: save-call 1.1s ease-in-out infinite alternate;
+}
+
+.stage .button-save:hover {
+  transform: translateY(-2px);
+}
+
+.stage .button-save:active {
+  transform: translateY(1px);
+}
+
+/* While the save travels the button rests. */
+.htmx-request .button-save {
+  opacity: 0.55;
+  cursor: progress;
+  pointer-events: none;
+}
+
+@keyframes save-call {
+  from {
+    opacity: 0.3;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  /* The crest fits the lower window of a phone's card. */
+  :is(.is-live :checked + .pick-face, .board-slot) .emblem-card {
+    margin-bottom: 30%;
+    scale: 0.7;
   }
 }
 
 @media (min-width: 45rem) {
-  .board {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  main:has(.stage) > h1 {
+    font-size: 3.25rem;
+  }
+
+  .loot-chip span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+  }
+
+  .lineup-aside,
+  .lineup-aside:not(:has(.loot)) {
+    margin-top: calc(-1 * var(--space-3));
+  }
+
+  .loot,
+  .lineup-aside .help {
+    position: absolute;
+    right: 3.25rem;
+    bottom: calc(100% + var(--space-3) + 0.5rem);
+    padding: 0;
+  }
+
+  .lineup-aside .help {
+    right: 0;
+    bottom: calc(100% + var(--space-3) + 0.125rem);
+  }
+
+  .stage {
+    gap: var(--space-4);
+    margin-inline: 0;
+    padding: 1.75rem var(--space-5) var(--space-5);
+  }
+
+  .stage-form {
+    gap: var(--space-4);
+  }
+
+  .stage .meter,
+  .lock {
+    padding: var(--space-2) 0.875rem;
+  }
+
+  .stage::before {
+    inset: 1.5px;
+    clip-path: polygon(0 0, calc(100% - var(--cut-stage) + 0.9px) 0, 100% calc(var(--cut-stage) - 0.9px), 100% 100%, 0 100%);
   }
 }
 
-@media (min-width: 68rem) {
-  .board {
+@media (min-width: 48rem) {
+  .stage-hud {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-4);
+  }
+
+  .stage .meter {
+    column-gap: var(--space-4);
+  }
+
+  .lock {
+    column-gap: var(--space-4);
+  }
+
+  .lock-glyph {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0.5rem;
+  }
+
+  .lock-when b {
+    font-size: 1.125rem;
+  }
+
+  .lock-cell b {
+    min-width: 2.375rem;
+    font-size: 1.875rem;
+  }
+
+  .slot-toggle .icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0.375rem;
+  }
+
+  .board.is-live {
+    --cols: 12;
+    --rows: 1;
+    --bench: 2;
+  }
+
+  .is-live .slot-in {
+    column-gap: var(--space-3);
+  }
+
+  .is-live .slot:nth-child(n + 4) {
+    --row: 1;
+  }
+
+  .is-live .slot-in::after {
+    display: none;
+  }
+
+  .is-live .slot:nth-child(4) {
+    --col: 7;
+  }
+
+  .is-live .slot:nth-child(5) {
+    --col: 9;
+  }
+
+  .is-live .slot:nth-child(6) {
+    --col: 11;
+  }
+
+  .is-live .pick-input:not(:checked) + .pick-face {
+    grid-column: span 4;
+  }
+
+  .board-locked {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: var(--space-3);
+  }
+
+  .board {
+    --bay: 5 / 9.6;
+  }
+}
+
+@media (min-width: 75rem) {
+  .is-live .slot-in,
+  .board-locked {
+    column-gap: var(--space-4);
+  }
+
+  .is-live .pick-input:not(:checked) + .pick-face {
+    grid-column: span 3;
+  }
+}
+
+/* ---------- User preferences ---------- */
+/* Reduced motion: the same board at rest. The urgent lock keeps its coral frame, the dirty save its halo. */
+@media (prefers-reduced-motion: reduce) {
+  .lock-hot::after,
+  .is-dirty .button-save::after,
+  .card-coach .card-body::before,
+  .is-open .pick-input:not(:checked) + .pick-face,
+  .pick-face.is-new {
+    animation: none;
+  }
+
+  .is-dirty .button-save::after {
+    opacity: 1;
   }
 }
 
 @media (forced-colors: active) {
-  .lock-hot,
-  .meter-track {
+  .stage,
+  .lock,
+  .meter-track,
+  .lock-cell b,
+  .stage .button-save {
     border: 2px solid CanvasText;
   }
 
-  .meter-bar {
-    fill: CanvasText;
+  .meter-fill,
+  .meter-edge {
+    stroke: CanvasText;
   }
 
-  .slot:not(.is-collapsed) .pick-input:checked + .pick-face {
+  .board:not(.is-live) .pick-input:checked + .pick-face {
     outline: 3px solid Highlight;
-  }
-
-  .slot:not(.is-collapsed) .pick-input:checked + .pick-face::before {
-    border-width: 6px;
   }
 
   .pick-input:focus-visible + .pick-face {

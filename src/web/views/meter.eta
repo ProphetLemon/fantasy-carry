@@ -1,5 +1,7 @@
-<% /* A count against its maximum: the numbers as text first, then a bar. States differ by pattern and by words. */ %>
+<% /* A count against its maximum: the numbers as text first, then a capsule filled to the value (the stroke of a
+     line, so its leading edge stays round at any width). States differ by words and a glyph, never by color alone. */ %>
     <div class="meter<% if (it.meter.state !== 'ok') { %> meter-<%= it.meter.state %><% } %>">
-      <p><span><%= it.meter.label %> <b><%= it.meter.value %> / <%= it.meter.max %></b></span><span class="meter-note"><% if (it.meter.state === 'over') { %><%~ include('icon', { id: 'n-e' }) %><% } %><%= it.meter.note %></span></p>
-      <span class="meter-track"><svg class="meter-bar" viewBox="0 0 <%= it.meter.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.meter.fill %>" height="1"/></svg></span>
+      <p class="meter-read"><span class="meter-label"><%= it.meter.label %></span> <b class="meter-value"><%= it.meter.value %><i> / <%= it.meter.max %></i></b></p>
+      <p class="meter-note"><% if (it.meter.state !== 'ok') { %><%~ include('icon', { id: it.meter.state === 'over' ? 'n-e' : 'n-w' }) %><% } %><%= it.meter.note %></p>
+      <span class="meter-track"><svg class="meter-bar" viewBox="0 0 <%= it.meter.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><% if (it.meter.fill > 0) { %><linearGradient id="meter-glow" gradientUnits="userSpaceOnUse" x2="<%= it.meter.fill %>" y2="0"><stop class="meter-g0" offset="0"/><stop class="meter-g1" offset=".72"/><stop class="meter-g2" offset="1"/></linearGradient><path class="meter-fill" stroke="url(#meter-glow)" d="M0 .5H<%= it.meter.fill %>"/><path class="meter-edge" d="M<%= it.meter.fill %> .5h-.01"/><% } %></svg></span>
     </div>

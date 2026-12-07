@@ -1,4 +1,5 @@
-<% /* What waits on the packs page, said once at the top of the lineup. The Packs tab carries the same as a badge. */ %>
+<% /* What waits on the packs page: compact links beside the title of the lineup. The Packs tab carries the same as
+     a badge. */ %>
 <% if (it.nav.badge > 0) { %>
-    <p class="notice"><%~ include('icon', { id: 'n-i' }) %><span><% if (it.nav.daily) { %><%= it.t('notify.daily') %> <a href="/c/<%= it.nav.slug %>/packs"><%= it.t('notify.dailyLink') %></a><% } %><% if (it.nav.daily && it.nav.unopened > 0) { %><br><% } %><% if (it.nav.unopened > 0) { %><%= it.t('notify.packs').replace('{count}', it.nav.unopened) %> <a href="/c/<%= it.nav.slug %>/packs"><%= it.t('notify.packsLink') %></a><% } %></span></p>
+      <p class="loot"><% if (it.nav.daily) { %><a class="loot-chip" href="/c/<%= it.nav.slug %>/packs"><%~ include('icon', { id: 'pk' }) %><span><%= it.t('notify.daily') %></span> <b><%= it.t('notify.dailyLink') %></b></a><% } %><% if (it.nav.unopened > 0) { %><a class="loot-chip" href="/c/<%= it.nav.slug %>/packs"><%~ include('icon', { id: 'pk' }) %><span><%= it.t('notify.packs').replace('{count}', it.nav.unopened) %></span> <b><%= it.t('notify.packsLink') %></b></a><% } %></p>
 <% } %>

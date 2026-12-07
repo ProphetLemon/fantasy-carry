@@ -226,7 +226,7 @@ const e2: ElementSpec = {
       shots: [
         { name: 'open-near-cap' },
         { name: 'open-board', clip: BOARD, pad: 16 },
-        { name: 'open-lock-and-cost', clip: ['#lineup .lock', '.lock'], pad: 10 },
+        { name: 'open-lock-and-cost', clip: ['.stage-hud', '.lock'], pad: 10 },
         { name: 'open-meter', clip: ['#lineup .meter', '.meter'], pad: 10 },
         { name: 'open-first-screen', viewportOnly: true },
         { name: 'open-item-panel', clip: ['.equip', '#items-heading'], pad: 12 },
@@ -236,14 +236,28 @@ const e2: ElementSpec = {
           pad: 12,
           actions: [{ do: 'click', selector: 'details.equip-slot summary' }, { do: 'wait', ms: 250 }],
         },
-        { name: 'open-slot-picker', clip: ['#slot-Top', '.slot'], pad: 12 },
+        { name: 'open-slot-picker', clip: ['#slot-Top .pick-input:checked + .pick-face', '.slot'], pad: 24 },
+        { name: 'open-save', clip: ['.save-bar'], pad: 28 },
         {
-          // The list of one slot, opened from its card: the compact rows every card of the roster is drawn as.
+          // The bench of one slot, opened from its card: the compact rows every other card of the roster is drawn as.
           name: 'open-slot-picker-list',
-          clip: ['#slot-Top', '.slot'],
+          clip: BOARD,
           pad: 12,
-          actions: [{ do: 'click', selector: '#slot-Top [data-slot-toggle]' }, { do: 'wait', ms: 250 }],
+          actions: [{ do: 'click', selector: '#slot-Top [data-slot-toggle]' }, { do: 'wait', ms: 400 }],
         },
+      ],
+    },
+    {
+      // The bench of a slot on the first screen, then a card of it chosen: unsaved changes (tag and save button).
+      url: lec('lineup'),
+      shots: [
+        { name: 'open-bench', viewportOnly: true, actions: [{ do: 'click', selector: '#slot-Mid [data-slot-toggle]' }, { do: 'eval', script: 'scrollTo(0, 0)' }, { do: 'wait', ms: 400 }] },
+        {
+          name: 'open-dirty',
+          viewportOnly: true,
+          actions: [{ do: 'click', selector: '#slot-Mid .pick-input:not(:checked):not(:disabled) + .pick-face', nth: 3 }, { do: 'eval', script: 'scrollTo(0, 0)' }, { do: 'wait', ms: 700 }],
+        },
+        { name: 'open-help', clip: ['.stage-hud'], pad: 90, actions: [{ do: 'click', selector: '.help summary' }, { do: 'wait', ms: 100 }] },
       ],
     },
     {
