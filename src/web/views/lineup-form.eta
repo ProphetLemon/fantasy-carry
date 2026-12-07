@@ -14,7 +14,7 @@
             <p class="tag lock-stamp"><%~ include('icon', { id: 'lock' }) %><%= it.t('lineup.lockedTag') %></p>
           </div>
 <% } else if (it.lockIso) { %>
-          <div class="lock<% if (it.lastHour) { %> lock-hot<% } %>" data-lock>
+          <div class="lock<% if (it.lastHour) { %> lock-hot<% } else if (it.lastDay) { %> lock-soon<% } %>" data-lock>
             <svg class="icon lock-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8.8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5.8v3.2l2 1.3M6.2 1.3h3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             <p class="lock-when"><small><%= it.t('lineup.lockLabel') %></small> <b><time datetime="<%= it.lockIso %>" data-local><%= it.lockText %></time></b></p>
             <p class="lock-left"><small class="visually-hidden"><%= it.t('lineup.remainingLabel') %></small> <b class="lock-count visually-hidden" data-countdown="<%= it.lockIso %>" data-closed="<%= it.t('lineup.lockedTag') %>"><%= it.remaining %></b><span class="lock-digits" aria-hidden="true" data-digits data-units="<%= ['d', 'h', 'm', 's'].map((unit) => it.t('lineup.unit.' + unit)).join(',') %>"><% for (const cell of it.timer) { %><span class="lock-cell"><b><%= cell.value %></b><i><%= it.t('lineup.unit.' + cell.unit) %></i></span><% } %></span></p>
@@ -32,7 +32,7 @@
         <p class="stage-say"><%= it.t('lineup.locked') %></p>
         <ul class="board board-locked" aria-labelledby="your-lineup">
 <% for (const slot of it.slots) { %>
-          <li class="board-slot t<%= slot.chosen ? slot.chosen.tier : 0 %>"><% if (slot.name === 'coach') { %><span class="slot-role" aria-hidden="true"><%~ include('icon', { id: slot.icon }) %><%= slot.label %></span><% } %><% if (slot.chosen) { %><%~ include('card', { t: it.t, card: slot.chosen }) %><% } else { %><%~ include('slot-empty', { icon: slot.icon, label: slot.label, text: it.t('lineup.empty') }) %><% } %></li>
+          <li class="board-slot t<%= slot.chosen ? slot.chosen.tier : 0 %>"><% if (slot.name === 'coach') { %><span class="slot-role t<%= slot.chosen ? slot.chosen.tier : 0 %>" aria-hidden="true"><%~ include('icon', { id: slot.icon }) %><%= slot.label %></span><% } %><% if (slot.chosen) { %><%~ include('card', { t: it.t, card: slot.chosen }) %><% } else { %><%~ include('slot-empty', { icon: slot.icon, label: slot.label, text: it.t('lineup.empty') }) %><% } %></li>
 <% } %>
         </ul>
         <div class="save-bar">
@@ -59,7 +59,7 @@
                 <p class="tag tag-error" id="<%= slot.errorId %>"><%~ include('icon', { id: 'n-e' }) %><span><%= slot.errors.join(' ') %></span></p>
 <% } %>
 <% if (slot.name === 'coach') { %>
-                <span class="slot-role" aria-hidden="true"><%~ include('icon', { id: slot.icon }) %><%= slot.label %></span>
+                <span class="slot-role t<%= slot.chosen ? slot.chosen.tier : 0 %>" aria-hidden="true"><%~ include('icon', { id: slot.icon }) %><%= slot.label %></span>
 <% } %>
                 <button class="button button-small slot-toggle t<%= slot.chosen ? slot.chosen.tier : 0 %>" type="button" data-slot-toggle aria-expanded="true" aria-controls="<%= slot.id %>-picks" hidden><%~ include('icon', { id: 'swap' }) %><span class="when-closed visually-hidden"><%= it.t('lineup.change') %></span><span class="when-open"><%= it.t('lineup.done') %></span><span class="visually-hidden"> <%= slot.label %></span></button>
               </div>
@@ -80,7 +80,7 @@
           </div>
 <% } %>
           <div class="save-bar">
-            <a class="stage-link" href="<%= it.resultsHref %>"><%= it.t('lineup.resultsLink') %></a>
+            <a class="button button-small stage-link" href="<%= it.resultsHref %>"><%= it.t('lineup.resultsLink') %></a>
             <p class="save-state save-state-<%= it.saveState.kind %>" data-save-state data-dirty-text="<%= it.t('lineup.state.dirty') %>"><%~ include('icon', { id: stateIcon }) %><span><%= it.saveState.text %></span></p>
             <button class="button button-primary button-save" type="submit" id="save-lineup"><%= it.t('lineup.save') %></button>
           </div>

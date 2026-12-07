@@ -76,6 +76,7 @@
       const panel = element.closest('[data-lock]');
       if (!panel) continue;
       panel.classList.toggle('lock-hot', left > 0 && left < HOUR);
+      panel.classList.toggle('lock-soon', left >= HOUR && left < 24 * HOUR);
       const digits = panel.querySelector('[data-digits]');
       if (digits && digits.firstElementChild) showFlaps(digits, left);
     }
@@ -135,12 +136,12 @@
     glyph.setAttribute('href', dirty ? '#n-w' : tag.dataset.cleanGlyph);
   }
 
-  // The swap badge of a slot is ringed in the tier of the card it sits on.
+  // The swap badge of a slot (and the coach's banner) take the tier of the card they sit on.
   function tint(slot) {
     const face = slot.querySelector('.pick-input:checked + .pick-face');
     const tier = face && /\bt\d\b/.exec(face.className);
-    const toggle = toggleOf(slot);
-    if (tier && toggle) toggle.className = toggle.className.replace(/\bt\d\b/, tier[0]);
+    if (!tier) return;
+    for (const mark of slot.querySelectorAll('.slot-toggle, .slot-role')) mark.className = mark.className.replace(/\bt\d\b/, tier[0]);
   }
 
   document.addEventListener('change', (event) => {

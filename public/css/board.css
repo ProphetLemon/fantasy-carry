@@ -13,33 +13,58 @@ body:has(.stage) {
     linear-gradient(#191c40, #10122a 30rem, #0d0e22);
 }
 
-/* The title on a lit plate with a rule of gold, in the face of the cards; the week beside it. On the plate's
-   right: what waits on the packs page and the rules, behind a "?". */
+/* The title: a plaque of the slab's metal (chamfered, a lit rim, fine grain, a lamp over its left end), the name
+   struck heavy with a light of its own, the week on a seal. On its right: what waits on the packs page and the
+   rules, behind a "?". The bar and the tabs above are the game shell's. */
 main:has(.stage) > h1 {
-  padding: 0.625rem 3.5rem 0.625rem 0.875rem;
+  --chamfer: 0.625rem;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0.875rem;
+  padding: 0.625rem 3.75rem 0.625rem 1.125rem;
+  font: 900 2.25rem / 1 var(--font-card);
+  letter-spacing: 0.015em;
+  text-shadow: 0 0 0.9rem rgba(176, 186, 255, 0.6), 0 2px 0 rgba(0, 0, 4, 0.7);
+}
+
+main:has(.stage) > h1::before,
+main:has(.stage) > h1::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(150deg, #d5d8ff 0%, #7b81d0 12%, #2c2f63 42%, #0a0b1c 78%, #555ba6 100%);
+  clip-path: polygon(var(--chamfer) 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, var(--chamfer) 100%, 0 calc(100% - var(--chamfer)), 0 var(--chamfer));
+}
+
+main:has(.stage) > h1::after {
+  --chamfer: calc(0.625rem - 1.2px);
+  inset: 2px;
   background:
-    linear-gradient(90deg, var(--tier-5), rgba(246, 200, 68, 0) 64%) 0 100% / 100% 2px no-repeat,
-    linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 1.5px),
-    linear-gradient(100deg, rgba(66, 72, 150, 0.8), rgba(32, 35, 84, 0.5) 52%, rgba(20, 22, 52, 0) 96%);
-  border-left: 4px solid var(--tier-5);
-  font: 800 2.25rem / 1 var(--font-card);
-  letter-spacing: 0.01em;
-  text-shadow: 0 2px 0 rgba(0, 0, 4, 0.55);
+    linear-gradient(rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 2px),
+    linear-gradient(0deg, rgba(0, 0, 4, 0.5), rgba(0, 0, 4, 0) 5px),
+    linear-gradient(90deg, var(--tier-5) 0 4px, #05060f 4px 5.5px, rgba(5, 6, 15, 0) 5.5px),
+    radial-gradient(ellipse 34rem 9rem at 12% 0, rgba(140, 150, 255, 0.5), rgba(140, 150, 255, 0) 72%),
+    url("/textures/grain.svg") 0 0 / 7rem,
+    linear-gradient(#2c3072, #171a45);
+  background-blend-mode: normal, normal, normal, normal, soft-light, normal;
 }
 
 main:has(.stage) > h1 small {
-  display: inline-block;
-  margin: 0 0 0 0.625rem;
-  font: 700 1.125rem / 1.2 var(--font-card);
-  letter-spacing: 0.08em;
+  display: inline-flex;
+  margin: 0;
+  padding: 4px 0.75rem 3px;
+  background: linear-gradient(#151838, #0a0b1e);
+  border-radius: 2rem;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 4, 0.8), 0 0 0 1.5px var(--tier-5), 0 0 0 3px #05060f, 0 0 0.75rem rgba(246, 200, 68, 0.3);
+  color: var(--tier-5);
+  font: 800 1rem / 1.2 var(--font-card);
+  letter-spacing: 0.14em;
+  text-shadow: none;
   text-transform: uppercase;
-}
-
-/* The current tab: a rule of gold and its glow. */
-body:has(.stage) .tabs a[aria-current] {
-  background: radial-gradient(ellipse 70% 80% at 50% 0, rgba(246, 200, 68, 0.3), rgba(246, 200, 68, 0) 75%);
-  border-color: var(--tier-5);
-  text-shadow: 0 0 0.75rem rgba(246, 200, 68, 0.55);
 }
 
 .lineup-aside {
@@ -224,18 +249,35 @@ body:has(.stage) .tabs a[aria-current] {
   text-align: center;
 }
 
-/* The tray: a matte well in the slab. Its metal lip is lit from above, its wall throws a shadow on its floor, and
-   one soft light falls where the cards lie. */
+/* The tray is the stage: a matte well in the slab. Its metal lip is lit from above, its wall throws a shadow on
+   its floor; a key light falls from the top, a back-light stands behind the row of cards, the floor at their feet
+   catches the light and mirrors them, and a faint grain keeps it from being flat. */
 .stage .board {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   padding: var(--space-3) var(--space-2) 1.125rem;
   background:
+    linear-gradient(0deg, rgba(132, 144, 255, 0.2), rgba(132, 144, 255, 0) 4.5rem),
+    radial-gradient(ellipse 58% 9rem at 50% 0, rgba(196, 204, 255, 0.24), rgba(196, 204, 255, 0) 75%),
     radial-gradient(ellipse 46% 15rem at 50% 12rem, rgba(150, 160, 255, 0.3), rgba(150, 160, 255, 0) 72%),
     radial-gradient(ellipse 80% 24rem at 50% 11rem, rgba(92, 104, 226, 0.36), rgba(92, 104, 226, 0) 74%),
     linear-gradient(#0f1130, #07081a 30rem);
   border: 3px solid;
   border-color: #a2a8f4 #1b1d47 #0b0c20 #5e64b6;
   border-radius: 0.75rem;
-  box-shadow: inset 0 0.8rem 1.25rem rgba(0, 0, 4, 0.92), inset 0 0 0 1.5px #03040a, 0 2px 3px rgba(0, 0, 4, 0.7);
+  box-shadow: inset 0 0.8rem 1.25rem rgba(0, 0, 4, 0.92), inset 0 0 0 1.5px #03040a, inset 0 0 3.5rem rgba(0, 0, 4, 0.7), 0 2px 3px rgba(0, 0, 4, 0.7);
+}
+
+.stage .board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/textures/grain.svg") 0 0 / 6rem;
+  border-radius: inherit;
+  opacity: 0.09;
+  pointer-events: none;
 }
 
 /* ---------- The rail: cost gauge and lock timer ---------- */
@@ -294,14 +336,26 @@ body:has(.stage) .tabs a[aria-current] {
   margin-right: 5px;
 }
 
+/* The bar runs in a glass tube: dark inside, a shadow under its upper wall and a streak of light along it. */
 .meter-track {
+  position: relative;
   display: block;
   grid-column: 1 / -1;
   height: 1.125rem;
   padding: 3px;
-  background: #04050d;
-  border-radius: 5px;
-  box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(255, 255, 255, 0.22), 0 -1px 0 rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(#020308, #0b0d20);
+  border-radius: 2rem;
+  box-shadow: inset 0 3px 5px #000, inset 0 -1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 rgba(255, 255, 255, 0.26), 0 -1px 0 rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+.meter-track::after {
+  content: "";
+  position: absolute;
+  inset: 3px 0.5rem auto;
+  height: 32%;
+  background: linear-gradient(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.06));
+  border-radius: 1rem;
+  pointer-events: none;
 }
 
 .meter-bar {
@@ -309,7 +363,7 @@ body:has(.stage) .tabs a[aria-current] {
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 0 0.3rem color-mix(in srgb, var(--mc) 65%, transparent));
+  clip-path: inset(0 round 2rem);
 }
 
 /* The bar is the stroke of a line as tall as the channel, one seamless fill (its gradient comes from its own
@@ -334,6 +388,20 @@ body:has(.stage) .tabs a[aria-current] {
 .meter-bar .meter-bloom {
   stroke-opacity: 0.3;
   stroke-width: 13px;
+}
+
+/* Near the cap the edge of the bar beats from amber to red. */
+.meter-near .meter-bloom {
+  stroke: #ff3526;
+  stroke-opacity: 0.9;
+  stroke-width: 26px;
+  animation: meter-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes meter-pulse {
+  from {
+    opacity: 0.1;
+  }
 }
 
 .meter-g0 {
@@ -406,6 +474,18 @@ body:has(.stage) .tabs a[aria-current] {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* The cost is the loudest number on the rail. */
+.stage .meter-value {
+  font-size: 2.75rem;
+  font-weight: 900;
+  text-shadow: 0 0 0.9rem color-mix(in srgb, var(--mc) 55%, transparent), 0 2px 0 rgba(0, 0, 4, 0.7);
+}
+
+.stage .meter-value i {
+  font-size: 0.5em;
+  text-shadow: none;
+}
+
 .stage .meter-note b {
   grid-row: 2;
 }
@@ -426,11 +506,12 @@ body:has(.stage) .tabs a[aria-current] {
   padding: 4px;
 }
 
-/* The lock timer: when it locks, and what is left on tiles set into the slab, each over its unit. */
+/* The lock timer: what is left leads, on large tiles framed in the slab, each over its unit; when it locks is the
+   line beside them (under them on wide screens). It warms up on the last day and burns in the last hour. */
 .lock {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   gap: 2px var(--space-3);
 }
@@ -445,9 +526,18 @@ body:has(.stage) .tabs a[aria-current] {
   padding: 0.4rem;
 }
 
+.lock-when {
+  grid-area: 1 / 3;
+  text-align: right;
+}
+
 .lock-when b {
-  font: 700 1rem / 1.2 var(--font-card);
-  letter-spacing: 0.02em;
+  color: var(--muted);
+  font: 600 var(--text-meta) / 1.3 var(--font-text);
+}
+
+.lock-left {
+  grid-area: 1 / 2;
 }
 
 .lock-digits {
@@ -462,20 +552,43 @@ body:has(.stage) .tabs a[aria-current] {
 }
 
 .lock-cell b {
-  min-width: 2.125rem;
-  padding: 4px 4px 3px;
+  min-width: 2.5rem;
+  padding: 5px 4px 3px;
   background: linear-gradient(#272b60 0 47%, #03040a 47% 53%, #1a1d49 53%);
-  border-radius: 4px;
-  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.8), inset 0 0 0 1px #03040a, 0 1px 0 rgba(255, 255, 255, 0.22);
-  font: 800 1.5rem / 1 var(--font-card);
+  border-radius: 5px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85), inset 0 0 0 1px #03040a, 0 0 0 1.5px rgba(138, 144, 208, 0.6), 0 1.5px 0 1.5px rgba(255, 255, 255, 0.16);
+  font: 900 1.875rem / 1 var(--font-card);
   font-variant-numeric: lining-nums tabular-nums;
   text-align: center;
-  text-shadow: 0 1px 0 #000;
+  text-shadow: 0 1px 0 #000, 0 0 0.6rem rgba(176, 186, 255, 0.45);
 }
 
 .lock-cell i {
   font-style: normal;
   line-height: 1;
+}
+
+.lock-shut .lock-when {
+  grid-area: auto;
+  text-align: left;
+}
+
+.lock-shut .lock-when b {
+  color: var(--chalk);
+  font: 700 1rem / 1.2 var(--font-card);
+}
+
+/* The last day: amber. */
+.lock-soon small,
+.lock-soon .lock-glyph,
+.lock-soon .lock-cell i {
+  color: #ffc45c;
+}
+
+.lock-soon .lock-cell b {
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85), inset 0 0 0 1px #03040a, 0 0 0 1.5px #ffae35, 0 0 0.75rem rgba(255, 174, 53, 0.4);
+  color: #ffd98f;
+  text-shadow: 0 1px 0 #000, 0 0 0.6rem rgba(255, 174, 53, 0.6);
 }
 
 /* The last hour: coral, the one urgent state of the app, with a slow pulse around the module. */
@@ -934,6 +1047,16 @@ body:has(.stage) .tabs a[aria-current] {
   pointer-events: none;
 }
 
+/* The floor mirrors the cards (where the engine can); not while a bench lies under them. */
+.is-live .pick-input:checked + .pick-face,
+.board-slot {
+  -webkit-box-reflect: below 2px linear-gradient(rgba(0, 0, 0, 0) 88%, rgba(0, 0, 0, 0.36));
+}
+
+.has-open .pick-input:checked + .pick-face {
+  -webkit-box-reflect: none;
+}
+
 /* While a bench is open the other cards step back into the dark. */
 .is-live .pick-input:checked + .pick-face::before {
   content: "";
@@ -961,28 +1084,48 @@ body:has(.stage) .tabs a[aria-current] {
   display: grid;
 }
 
-/* The coach's slot says so: a plate hung on the top edge of its card. */
+/* The coach's slot says so: a banner in the metal of its card's frame, hung on the top edge. Behind the crest,
+   a light of the tier's color. */
 .slot-role {
   display: none;
 }
 
 .is-live .slot-in > .slot-role,
 .board-slot > .slot-role {
+  position: relative;
+  isolation: isolate;
   z-index: 6;
   grid-area: var(--row, 1) / var(--col, 1) / auto / span 2;
   place-self: start center;
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin-top: -0.625rem;
-  padding: 4px 0.75rem 3px;
-  background: linear-gradient(#46539c, #1a2350 60%, #121838);
-  border-radius: 3px 3px 0.6rem 0.6rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 1.5px #c9cdfa, 0 0 0 3px #05060f, 0 3px 6px rgba(0, 0, 4, 0.85);
-  font: 800 0.8125rem / 1.2 var(--font-card);
-  letter-spacing: 0.16em;
+  gap: 6px;
+  margin-top: -0.5rem;
+  padding: 3px 1rem 2px;
+  color: #0a1026;
+  font: 900 0.75rem / 1.2 var(--font-card);
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 4, 0.9));
   pointer-events: none;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
   text-transform: uppercase;
+}
+
+.slot-role::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 2px),
+    linear-gradient(0deg, rgba(0, 0, 4, 0.5), rgba(0, 0, 4, 0) 4px),
+    linear-gradient(color-mix(in srgb, var(--tc, #aeb3c9) 50%, #fff), var(--tc, #aeb3c9) 46%, color-mix(in srgb, var(--tc, #aeb3c9) 58%, #000));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6rem) 50%, 100% 100%, 0 100%, 0.6rem 50%);
+}
+
+:is(.is-live :checked + .pick-face, .board-slot) .card-logo {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tc) 55%, transparent), color-mix(in srgb, var(--tc) 20%, transparent) 62%, transparent 78%);
 }
 
 .board-slot > *,
@@ -1133,19 +1276,26 @@ body:has(.stage) .tabs a[aria-current] {
   padding: var(--space-1) var(--space-2) var(--space-2);
 }
 
+/* The state of the save, beside the plate: a lit check when it is saved. */
 .save-state {
-  --knock: #1f2250;
+  --knock: #171a45;
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--muted);
+  gap: 7px;
   font: 700 1rem / 1.2 var(--font-card);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.save-state .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--tier-5);
 }
 
 .save-state-saved .icon {
   color: var(--tier-2);
+  filter: drop-shadow(0 0 0.4rem rgba(84, 211, 142, 0.9));
 }
 
 .save-state-unsaved,
@@ -1153,17 +1303,34 @@ body:has(.stage) .tabs a[aria-current] {
   color: var(--tier-5);
 }
 
-.stage-link {
-  order: 3;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--muted);
-  font-size: var(--text-note);
+.save-state.is-dirty .icon {
+  color: var(--tier-5);
+  filter: none;
 }
 
-/* The primary action: a plate struck in gold, filled, its face set inside a bevelled rim and lit along its top
-   edge, the words pressed into it. The brightest thing to press on the board. */
+/* The secondary action: a ghost of the plate. */
+.stage .stage-link {
+  order: 3;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  background: linear-gradient(rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0));
+  border: 1.5px solid rgba(191, 194, 226, 0.6);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 4px rgba(0, 0, 4, 0.5);
+  color: var(--chalk);
+  font: 800 1rem / 1 var(--font-card);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stage .stage-link:hover {
+  background: rgba(138, 144, 208, 0.25);
+  border-color: var(--chalk);
+}
+
+/* The primary action: a plate struck in gold, filled. Its face sits inside a wide bevelled rim, lit along its top
+   edge and shaded along its foot and its sides; a sheen crosses it under the pointer; the words are pressed into
+   it. The brightest thing to press on the board. */
 .stage .button-save {
   --nick: 0.8rem;
   --rim: linear-gradient(165deg, #fffbe2 0%, #ffe680 9%, #f6c844 24%, #a87412 50%, #e9b83c 74%, #7c5208 100%);
@@ -1194,14 +1361,15 @@ body:has(.stage) .tabs a[aria-current] {
 }
 
 .stage .button-save::after {
-  --nick: calc(0.8rem - 2px);
-  inset: 3.5px;
+  --nick: calc(0.8rem - 3px);
+  inset: 5px;
   background:
-    linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 2.5px),
-    linear-gradient(0deg, rgba(88, 52, 0, 0.6), rgba(88, 52, 0, 0) 5px),
-    linear-gradient(104deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, var(--sheen, 0.7)) 46%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 3px) 0 0 / 100% 100% no-repeat,
+    linear-gradient(0deg, rgba(88, 52, 0, 0.7), rgba(88, 52, 0, 0) 7px) 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, rgba(88, 52, 0, 0.45), rgba(88, 52, 0, 0) 5px, rgba(88, 52, 0, 0) calc(100% - 5px), rgba(88, 52, 0, 0.45)) 0 0 / 100% 100% no-repeat,
+    linear-gradient(104deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, var(--sheen, 0.75)) 50%, rgba(255, 255, 255, 0) 60%) 62% 0 / 260% 100% no-repeat,
     var(--face);
-  transition: filter 0.1s;
+  transition: filter 0.1s, background-position 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 /* Nothing to save (the script knows): the same gold at rest, a shade deeper and without its glow. It lights up
@@ -1217,7 +1385,8 @@ body:has(.stage) .tabs a[aria-current] {
 }
 
 .stage .button-save:hover::after {
-  filter: brightness(1.1);
+  background-position: 0 0, 0 0, 0 0, 22% 0, 0 0;
+  filter: brightness(1.08);
 }
 
 /* Pressed: it sinks and the light leaves its face. */
@@ -1277,17 +1446,12 @@ body:has(.stage) .tabs a[aria-current] {
 
 @media (min-width: 45rem) {
   main:has(.stage) > h1 {
-    padding-left: 1.125rem;
+    padding-left: 1.5rem;
     font-size: 3rem;
   }
 
   main:has(.stage) > h1 small {
-    font-size: 1.25rem;
-  }
-
-  body:has(.stage) .tabs a[aria-current] {
-    background-position: 0 100%;
-    background-image: radial-gradient(ellipse 70% 80% at 50% 100%, rgba(246, 200, 68, 0.3), rgba(246, 200, 68, 0) 75%);
+    font-size: 1.125rem;
   }
 
   .loot-chip span {
@@ -1305,13 +1469,13 @@ body:has(.stage) .tabs a[aria-current] {
   .loot,
   .lineup-aside .help {
     position: absolute;
-    right: 3.75rem;
-    bottom: calc(100% + var(--space-3) + 1rem);
+    right: 4rem;
+    bottom: calc(100% + var(--space-3) + 0.875rem);
     padding: 0;
   }
 
   .lineup-aside .help {
-    right: 0.5rem;
+    right: 0.625rem;
     bottom: calc(100% + var(--space-3) + 0.75rem);
   }
 
@@ -1323,7 +1487,7 @@ body:has(.stage) .tabs a[aria-current] {
   }
 
   .stage-form {
-    gap: var(--space-4);
+    gap: var(--space-3);
   }
 
   .stage .meter,
@@ -1349,17 +1513,47 @@ body:has(.stage) .tabs a[aria-current] {
     padding: 0.5rem;
   }
 
-  .lock-when b {
-    font-size: 1.125rem;
+  .lock {
+    grid-template-columns: auto auto;
+  }
+
+  .lock-glyph {
+    grid-row: 1 / span 2;
+  }
+
+  .lock-when {
+    grid-area: 2 / 2;
+    text-align: left;
+  }
+
+  .lock-when small {
+    display: inline;
+    margin-right: 6px;
+  }
+
+  .lock-warn {
+    grid-column: 2;
   }
 
   .lock-cell b {
-    min-width: 2.5rem;
-    font-size: 1.75rem;
+    min-width: 3rem;
+    font-size: 2.125rem;
+  }
+
+  .is-live .slot-in > .slot-role,
+  .board-slot > .slot-role {
+    margin-top: -0.75rem;
+    padding: 5px 1.5rem 4px;
+    font-size: 0.9375rem;
+    letter-spacing: 0.2em;
+  }
+
+  .stage .meter-value {
+    font-size: 3.5rem;
   }
 
   .stage .board {
-    padding: var(--space-5) var(--space-4) 1.75rem;
+    padding: var(--space-5) var(--space-4) 2.5rem;
   }
 
   .board.is-live {
@@ -1414,7 +1608,7 @@ body:has(.stage) .tabs a[aria-current] {
     padding: 0 var(--space-1);
   }
 
-  .stage-link {
+  .stage .stage-link {
     order: 0;
     margin-right: auto;
   }
@@ -1447,6 +1641,7 @@ body:has(.stage) .tabs a[aria-current] {
 /* Reduced motion: the same board at rest. The urgent lock keeps its coral frame, the dirty save its halo. */
 @media (prefers-reduced-motion: reduce) {
   .lock-hot::after,
+  .meter-near .meter-bloom,
   .is-dirty .save-bar::before,
   .is-open .pick-input:not(:checked) + .pick-face,
   .pick-face.is-new {

@@ -138,14 +138,22 @@ describe('lineup stage (E2)', () => {
     assert.deepEqual(digits(open), [['05', 'days'], ['04', 'hrs'], ['00', 'min']]);
     assert.match(open, /<b class="lock-count visually-hidden" data-countdown="[^"]+" data-closed="Locked">5d 4h<\/b>/);
 
+    // The last day before the lock is a state of its own (amber), between the calm timer and the last hour.
+    assert.match(open, /<div class="lock" data-lock>/);
+    clock.now = new Date(WEEK2_LOCK.getTime() - 5 * 3_600_000);
+    const soon = (await browser.get('/c/lec/lineup')).body;
+    assert.match(soon, /<div class="lock lock-soon" data-lock>/);
+    assert.deepEqual(digits(soon), [['00', 'days'], ['05', 'hrs'], ['00', 'min']]);
+
     clock.now = WEEK2_LAST_HOUR;
     const hot = (await browser.get('/c/lec/lineup')).body;
+    assert.match(hot, /<div class="lock lock-hot" data-lock>/);
     assert.deepEqual(digits(hot), [['42', 'min'], ['00', 'sec']], 'the last hour counts minutes and seconds');
 
     clock.now = WEEK2_LOCKED;
     const locked = (await browser.get('/c/lec/lineup')).body;
     assert.doesNotMatch(locked, /data-digits|lock-cell/);
-    assert.match(locked, /<li class="board-slot t\d"><span class="slot-role" aria-hidden="true">/, 'the locked coach slot keeps its plate');
+    assert.match(locked, /<li class="board-slot t\d"><span class="slot-role t\d" aria-hidden="true">/, 'the locked coach slot keeps its plate');
     assert.match(locked, /<section class="stage stage-shut"/);
   });
 
@@ -202,11 +210,11 @@ describe('lineup stage (E2)', () => {
     assert.equal(benches[0], `${say('slot.Top')}: ${say('lineup.choose')}`);
     assert.match(html, /<form class="stage-form" method="post" action="\/c\/lec\/lineup"[^>]*data-lineup-form>/);
     // The coach's slot carries a plate with its role; the group is already named by its legend.
-    const plates = [...html.matchAll(/<span class="slot-role" aria-hidden="true">([\s\S]*?)<\/span>/g)].map((m) => textOf(m[1] ?? ''));
+    const plates = [...html.matchAll(/<span class="slot-role t\d" aria-hidden="true">([\s\S]*?)<\/span>/g)].map((m) => textOf(m[1] ?? ''));
     assert.deepEqual(plates, [say('slot.Coach')]);
-    assert.ok(html.indexOf('class="slot-role"') > html.indexOf('id="slot-coach"'), 'inside the coach slot');
+    assert.ok(html.indexOf('class="slot-role ') > html.indexOf('id="slot-coach"'), 'inside the coach slot');
     // The week's results are one step from the save.
-    assert.match(html, /<div class="save-bar">\s*<a class="stage-link" href="\/c\/lec\/weeks\/[^"]+">/);
+    assert.match(html, /<div class="save-bar">\s*<a class="button button-small stage-link" href="\/c\/lec\/weeks\/[^"]+">/);
   });
 
   test('every new string exists in both catalogs', () => {

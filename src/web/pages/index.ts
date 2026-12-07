@@ -634,6 +634,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       saveState,
       // The last hour before the lock is the one urgent state of the app (coral lock panel).
       lastHour: remainingMs !== null && remainingMs < LAST_HOUR_MS,
+      // The day before it: the timer warms up.
+      lastDay: remainingMs !== null && remainingMs >= LAST_HOUR_MS && remainingMs < 24 * LAST_HOUR_MS,
       copied: lineup?.copiedFromLineupId != null,
       flags,
       slots,
