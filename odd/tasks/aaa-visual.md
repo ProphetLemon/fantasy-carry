@@ -25,6 +25,15 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L18 (2026-12-07, parent):
+  - **E0 round 1 blind (9c7f661): 6–4, clear, not impressed** (`round-1-E0.md`). The defects moved from "a website header" to grid, a unified right tray and craft.
+  - **Independent verification of the viewer in the shared layout: PASS, no blockers.**
+    - Signed-in pages end `private, no-store` or `no-store`; signed-out caching is unchanged.
+    - The name is escaped (`Q"'&<x>` → `Q&quot;&#39;&amp;&lt;x&gt;`); 68/68 tests.
+    - Advisory fixed inline, test-first (10fff72): `viewer` is now spread after `...data`, so no route can rename the viewer. RED observed with a test-only spoof route registered on the test's own instance; GREEN 27/27 shell tests and 1016/1016 suite. The verifier's quote/ampersand probe is pinned.
+    - Accepted: the pack-wallet count in the layout is the viewer's own data, on `no-store` pages.
+    - Verifier scratch: `~/lol-fantasy-aaa/e0-verify.dgHlhU`.
+  - **Merge.** `aaa/e0` merged into `feat/aaa-visual` (5fa16e9): 1032/1032, typecheck clean. The shell now reaches every branch on its next merge, and E0 r2 can wire the competition-logo data (P3).
 - L17 (2026-12-07 21:50, parent):
   - **Usage limit.** The 5-hour limit stopped the writers again at ~20:20; the window reset at 21:20. E0 r1 resumed from its partial edits. E7 r1 restarted (no edits yet). E4 r1 (packs; new designer, `aaa/e4`) and E8 r1 (results; new designer, `aaa/e8`) launched. Results styles stay in `ranking.css` as one appended, scoped section, because E6 is idle.
   - **E0 out-of-surface request.** E0 asked to put the signed-in viewer in the layout through `reply.page` in `src/web/app.ts`. The parent checked that `getUser()` is a per-request WeakMap lookup and that HTML pages have no global cache-control, then approved it with a condition: `private, no-store` on pages with a viewer, without weakening a route's own header; the name escaped; tests for both. Risk: item 2 (identity in a shared layout and caching), so an independent verifier follows.
