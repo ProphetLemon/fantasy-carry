@@ -55,25 +55,25 @@
   --m5: #0e2c63;
   --metal: linear-gradient(135deg, var(--m1) 0%, var(--m2) 9%, var(--m3) 27%, var(--m5) 50%, var(--m3) 68%, var(--m4) 84%, var(--m5) 100%);
   --field: #1b4690;
-  --em: #6f93c9;
-  --en: #5db2ff;
+  --em: #5f8fe0;
+  --en: #a5e6ff;
   --r1: var(--lip);
   --aura: rgba(98, 174, 255, 0.2);
   --gloss: 0.4;
 }
 
-/* Violet is satin enamel: deep, saturated and smooth (no brushing, one rim), under holographic foil. */
+/* Violet is anodised amethyst: a saturated metal with fine scratches and hard reflections, one rim, and a satin
+   enamel field under holographic foil. */
 .item.t4 {
   --m1: #f1e8ff;
   --m2: #b891ff;
   --m3: #7b46e2;
   --m4: #40199a;
   --m5: #230f57;
-  --metal: linear-gradient(135deg, var(--m1) 0%, var(--m2) 6%, var(--m3) 20%, var(--m5) 46%, #8a55f0 60%, var(--m4) 78%, var(--m5) 100%);
+  --metal: linear-gradient(135deg, #f3eaff 0%, #a97dff 4%, #6c36dc 15%, #3a168c 38%, #9763ff 50%, #5a25c0 58%, #3a168c 74%, #230f57 100%);
   --field: #3a1b86;
-  --em: #7d66c8;
-  --en: #d08cff;
-  --texture: linear-gradient(transparent, transparent);
+  --em: #9b5cf6;
+  --en: #6ff2ff;
   --r1: var(--lip);
   --aura: rgba(170, 120, 255, 0.34);
   --gloss: 0.6;
@@ -92,7 +92,7 @@
   --metal: linear-gradient(135deg, var(--m1) 0%, var(--m2) 7%, var(--m3) 20%, var(--m4) 40%, #f3c64a 54%, #c08a1c 66%, #8a5c0d 82%, #b8861f 100%);
   --field: #3c2205;
   --em: #dea320;
-  --en: #e0283c;
+  --en: #ff4458;
   --r1: var(--lip);
   --r2: #05060f;
   --r3: var(--lip);
@@ -126,7 +126,7 @@
   inset: 3% 2% 0;
   z-index: -1;
   border-radius: 0.75rem;
-  box-shadow: 0 0 0.45rem 0.02rem var(--aura), 0 0.45rem 0.4rem -0.2rem #010209, 0 0.9rem 1rem -0.35rem rgba(1, 2, 9, 0.9), 0 1.6rem 1.8rem -0.7rem rgba(1, 2, 9, 0.75);
+  box-shadow: 0 0 0.45rem 0.02rem var(--aura), 0.15rem 0.5rem 0.45rem -0.1rem #000, 0.3rem 1.1rem 1.1rem -0.3rem rgba(0, 0, 0, 0.95), 0.4rem 1.9rem 1.9rem -0.7rem rgba(0, 0, 0, 0.8);
 }
 
 .item-in {
@@ -147,14 +147,14 @@
   clip-path: var(--cut);
 }
 
-/* Bevel: a sharp specular on the top and left edges and on the upper cut, a glint in the lit corner, shade on the
-   bottom, the right and the lower cut. */
+/* One key light, top left: a sharp specular on the top and left edges and on the upper cut, a glint in the lit
+   corner, the whole object darker toward the bottom right, and its lower and right bevels in shade. */
 .item-in::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 4;
-  background: linear-gradient(225deg, transparent var(--nick), #fff calc(var(--nick) + 0.6px), transparent calc(var(--nick) + 1.8px)), linear-gradient(45deg, transparent var(--nick), rgba(0, 0, 0, 0.7) calc(var(--nick) + 0.7px), transparent calc(var(--nick) + 2.4px)), radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.6), transparent 24%);
+  background: linear-gradient(225deg, transparent var(--nick), #fff calc(var(--nick) + 0.6px), transparent calc(var(--nick) + 1.8px)), linear-gradient(45deg, transparent var(--nick), rgba(0, 0, 0, 0.7) calc(var(--nick) + 0.7px), transparent calc(var(--nick) + 2.4px)), radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.6), transparent 24%), linear-gradient(135deg, transparent 52%, rgba(0, 0, 0, 0.34) 100%);
   border-radius: inherit;
   box-shadow: inset 0 1.5px 0 #fff, inset 1.5px 0 0 var(--lip), inset 0 -2px 0 rgba(0, 0, 0, 0.7), inset -2px 0 0 rgba(0, 0, 0, 0.5);
   pointer-events: none;
@@ -204,8 +204,8 @@
   align-items: center;
   justify-content: space-between;
   min-width: 0;
-  padding: 12.9cqi var(--pad) var(--base);
-  background: radial-gradient(ellipse 66% 34% at 50% 34%, var(--glow), transparent), var(--foil), linear-gradient(135deg, var(--field) 0, color-mix(in srgb, var(--field) 40%, #05060f) 42%, #05060f 100%);
+  padding: 15.5cqi var(--pad) var(--base);
+  background: radial-gradient(circle at 50% 37%, color-mix(in srgb, var(--en) 50%, transparent) 0, color-mix(in srgb, var(--tc) 30%, transparent) 22%, transparent 44%), var(--foil), linear-gradient(135deg, var(--field) 0, color-mix(in srgb, var(--field) 40%, #05060f) 42%, #05060f 100%);
   border-radius: clamp(3px, 2.2cqi, 6px);
   box-shadow: inset 0 0 0 1.5px #010208, inset 0 0 0 3px var(--r1), inset 0 0 0 4.5px var(--r2), inset 0 0 0 6px var(--r3), inset 0.2rem 0.4rem 0.5rem rgba(0, 0, 0, 0.85);
   clip-path: var(--cut);
@@ -248,7 +248,7 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 46cqi;
+  width: 44cqi;
   aspect-ratio: 1 / 1.1547;
   filter: drop-shadow(0.12rem 0.3rem 0.25rem rgba(0, 0, 0, 0.85)) drop-shadow(0 0 0.3rem var(--aura));
 }
@@ -287,7 +287,7 @@
 
 .item-well::after {
   inset: 2.5%;
-  background: radial-gradient(ellipse 50% 42% at 55% 60%, rgba(0, 0, 0, 0.8), transparent 74%), linear-gradient(150deg, rgba(0, 0, 0, 0.92) 8%, transparent 46%), radial-gradient(circle at 64% 70%, color-mix(in srgb, var(--m3) 42%, #05060f), color-mix(in srgb, var(--m5) 55%, #04050c) 52%, #020308 100%);
+  background: radial-gradient(ellipse 50% 42% at 55% 60%, rgba(0, 0, 0, 0.8), transparent 74%), linear-gradient(150deg, rgba(0, 0, 0, 0.92) 8%, transparent 46%), radial-gradient(circle at 60% 66%, color-mix(in srgb, var(--en) 40%, #05060f), color-mix(in srgb, var(--m5) 55%, #04050c) 52%, #020308 100%);
 }
 
 .item-glyph {
@@ -302,9 +302,9 @@
 }
 
 /* ---------- Name ribbon ---------- */
-/* One size and one spacing for every name: heavy capitals between two studs of the tier's metal, with the same
-   room on both sides, on a dark ribbon let into the field from edge to edge. Above the ribbon, in the two lower
-   corners of the art, the filigree of gold. */
+/* The name: heavy capitals between two studs of the tier's metal, with the same room on both sides and the same
+   spacing for every name, on a dark plate with gilded edges let into the field from edge to edge. A long name is
+   fitted one step down, never further. Above it, in the two lower corners of the art, the filigree of gold. */
 .item-name {
   --rise: 13.4cqi;
   display: flex;
@@ -312,13 +312,17 @@
   align-self: stretch;
   justify-content: center;
   gap: 3.4cqi;
-  min-height: 11cqi;
+  min-height: calc(var(--rise) + 12.4cqi);
   margin: calc(-1 * var(--rise)) calc(-1 * var(--pad)) 0;
   padding: var(--rise) 3.6cqi 0;
-  background: var(--corner) 50% 0 / calc(100% - 4cqi) auto no-repeat, linear-gradient(var(--lip), var(--lip)) 0 100% / 100% 1px no-repeat, linear-gradient(to bottom, #000 0, #010207 34%, color-mix(in srgb, var(--m5) 46%, #060716)) 0 100% / 100% calc(100% - var(--rise)) no-repeat;
+  background: var(--corner) 50% 0 / calc(100% - 4cqi) auto no-repeat, linear-gradient(90deg, var(--m4), var(--m1) 30%, var(--m2) 70%, var(--m4)) 0 100% / 100% 1.5px no-repeat, linear-gradient(90deg, var(--m4), var(--m1) 30%, var(--m2) 70%, var(--m4)) 0 var(--rise) / 100% 1.5px no-repeat, linear-gradient(to bottom, #000 0, #010207 34%, color-mix(in srgb, var(--m5) 46%, #060716)) 0 100% / 100% calc(100% - var(--rise)) no-repeat;
   font: 900 clamp(0.74rem, 7.3cqi, 1.35rem) / 1 var(--font-card);
   letter-spacing: 0.03em;
   text-transform: uppercase;
+}
+
+.item-name-long {
+  font-size: clamp(0.66rem, 6.3cqi, 1.16rem);
 }
 
 .item-name > b {
@@ -348,8 +352,8 @@
 }
 
 /* ---------- Data plate ---------- */
-/* One plate recessed into the field: a rim of the tier's metal, lit on its top edge, around a dark bed in the
-   tier's tint. A label row (the role, "per game") over the one large number: the number to beat, lit. */
+/* One quiet plate recessed into the field: a thin rim of the tier's metal around a dark bed in the tier's tint.
+   A label row (the role, "per game") over the number to beat. It is second to the bonus: no glow, a thin rim. */
 .item-goal {
   --c: 2.6cqi;
   position: relative;
@@ -357,17 +361,17 @@
   display: grid;
   align-self: stretch;
   gap: 1.6cqi;
-  padding: 2.2cqi 3.4cqi 2.6cqi;
-  background: var(--plate);
+  padding: 2cqi 3.4cqi 2.2cqi;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--m2) 70%, transparent), color-mix(in srgb, var(--m4) 60%, transparent));
   clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
 }
 
 .item-goal::before {
   content: "";
   position: absolute;
-  inset: 1.5px;
+  inset: 1px;
   z-index: -1;
-  background: linear-gradient(to bottom, #000 0, #03040c 26%, color-mix(in srgb, var(--m5) 62%, #060716) 100%);
+  background: linear-gradient(to bottom, #04050d 0, color-mix(in srgb, var(--m5) 46%, #080919) 100%);
   clip-path: inherit;
 }
 
@@ -415,14 +419,14 @@
 }
 
 .item-op {
-  font-size: clamp(0.9rem, 9cqi, 1.6rem);
+  font-size: clamp(0.8rem, 8cqi, 1.45rem);
 }
 
 .item-goal-line > b {
   color: var(--m1);
-  font: 800 clamp(1.4rem, 15.6cqi, 2.8rem) / 0.9 var(--font-card);
+  font: 800 clamp(1.2rem, 13.2cqi, 2.4rem) / 0.9 var(--font-card);
   font-variant-numeric: lining-nums;
-  text-shadow: 0 0 0.45rem var(--tc), 0 1px 0 #000;
+  text-shadow: 0 1px 0 #000;
 }
 
 /* Gold: the number is struck in foil. */
@@ -432,84 +436,99 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 1px 0 rgba(20, 12, 0, 0.95)) drop-shadow(0 0 0.3rem rgba(246, 200, 68, 0.5));
+    filter: drop-shadow(0 1px 0 rgba(20, 12, 0, 0.95));
     text-shadow: none;
   }
 }
 
 /* ---------- Bonus and cost ---------- */
-/* The bonus is the one dominant badge: a banner cast in the tier's bright metal, folded over the top edge of the
-   frame (the dark fold behind it shows on both sides) and hanging into the field, both lower corners cut like the
-   item's. It casts a real shadow on the frame and the field. */
+/* The bonus is the one focal point: a struck plate, larger than anything else on the item. A bright bevel of the
+   tier's metal around a dark enamel inlay (deep amber on gold), the figure lit in it. It is folded over the top
+   edge of the frame (the dark fold behind it shows on both sides) and hangs into the field, both lower corners cut
+   like the item's, with a real shadow on the frame and the field. */
 .item-bonus {
   --c: 6cqi;
   position: absolute;
   top: -2.2cqi;
-  left: 5.4cqi;
+  left: 4cqi;
   z-index: 2;
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 0.6cqi;
-  width: 27cqi;
-  height: 30.4cqi;
-  padding-top: 3cqi;
-  color: var(--ink);
-  filter: drop-shadow(0.2rem 0.42rem 0.2rem rgba(0, 0, 0, 0.92));
+  gap: 0.8cqi;
+  width: 29cqi;
+  height: 32cqi;
+  padding-top: 2.6cqi;
+  color: var(--m1);
+  filter: drop-shadow(0.2rem 0.42rem 0.2rem rgba(0, 0, 0, 0.92)) drop-shadow(0 0 0.35rem color-mix(in srgb, var(--tc) 70%, transparent));
 }
 
-/* The fold: the back of the banner, darker, wider than its face by a notch on each side. */
-.item-bonus::before {
-  content: "";
-  position: absolute;
-  inset: 0 -1.8cqi auto;
-  z-index: -2;
-  height: 5cqi;
-  background: linear-gradient(to bottom, var(--m4), var(--m5));
-  clip-path: polygon(1.8cqi 0, calc(100% - 1.8cqi) 0, 100% 2.4cqi, calc(100% - 1.8cqi) 5cqi, 1.8cqi 5cqi, 0 2.4cqi);
-}
-
+/* The bevel (with the fold behind its top, wider by a notch on each side) and, inside it, the enamel. */
+.item-bonus::before,
 .item-bonus::after {
   content: "";
   position: absolute;
-  inset: 0;
   z-index: -1;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.85) 0 1.5px, rgba(0, 0, 0, 0.28) 1.5px 2.6cqi, rgba(0, 0, 0, 0.5) 2.6cqi calc(2.6cqi + 1px), transparent 0), linear-gradient(90deg, rgba(255, 255, 255, 0.65) 0 1.5px, transparent 1.5px calc(100% - 1.5px), rgba(0, 0, 0, 0.45) calc(100% - 1.5px)), linear-gradient(105deg, transparent 26%, rgba(255, 255, 255, 0.5) 40%, transparent 54%), var(--texture) 0 0 / 15rem 7.5rem, var(--plate);
-  background-blend-mode: normal, normal, normal, overlay, normal;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)));
 }
 
+.item-bonus::before {
+  inset: 0;
+  background: linear-gradient(135deg, #fff 0, var(--m1) 14%, var(--m2) 34%, var(--m4) 72%, var(--m5) 100%);
+  box-shadow: 0 0 0 1px #000;
+}
+
+.item-bonus::after {
+  --c: 5.2cqi;
+  inset: 1.4cqi;
+  background: linear-gradient(105deg, transparent 22%, rgba(255, 255, 255, 0.14) 36%, transparent 50%), linear-gradient(to bottom, #000 0, color-mix(in srgb, var(--m5) 62%, #050409) 26%, color-mix(in srgb, var(--m4) 46%, #050409) 100%);
+  box-shadow: inset 0 0.2rem 0.24rem #000;
+}
+
 .item-bonus b {
-  font: 800 clamp(1.35rem, 15cqi, 2.7rem) / 0.86 var(--font-card);
+  font: 800 clamp(1.45rem, 16.4cqi, 3rem) / 0.86 var(--font-card);
   font-variant-numeric: lining-nums;
   letter-spacing: -0.01em;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  text-shadow: 0 0 0.5rem var(--tc), 0 1px 0 #000;
 }
 
 .item-bonus small {
+  color: var(--m2);
   font: 800 clamp(0.74rem, 8cqi, 1.45rem) / 0.9 var(--font-card);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-/* The cost is a coin, alone: a milled edge, a gold face, a dark figure. The same on every tier. */
+/* The cost: a small plate of plain steel (the same on every tier, never the tier's metal) with a coin and the
+   number, so it reads as what the item costs in the lineup and nothing else. */
 .item-cost {
   position: absolute;
-  top: 3.8cqi;
-  right: 4cqi;
-  display: grid;
-  place-items: center;
-  width: clamp(1.35rem, 14cqi, 2.5rem);
-  aspect-ratio: 1;
-  background: radial-gradient(circle at 34% 28%, #fffbe0, #f6c844 46%, #a26c0c 100%) 50% / 78% 78% no-repeat, repeating-conic-gradient(#6b440a 0 5deg, #ffe9a0 5deg 10deg);
+  top: 4.2cqi;
+  right: 9cqi;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  min-height: clamp(1rem, 9.6cqi, 1.75rem);
+  padding: 0 0.5em 0 0.4em;
+  background: linear-gradient(to bottom, #f4f6fb 0, #b9c0d2 34%, #6c738a 100%);
+  border-radius: 99px;
+  box-shadow: 0.06rem 0.14rem 0.16rem rgba(0, 0, 0, 0.85), inset 0 0 0 1px #151726, inset 0 1.5px 0 1px #fff;
+  color: #10121f;
+  font: 800 clamp(0.74rem, 7.6cqi, 1.35rem) / 1 var(--font-card);
+}
+
+.item-cost::before {
+  content: "";
+  width: 0.62em;
+  height: 0.62em;
+  border: 0.12em solid currentColor;
   border-radius: 50%;
-  box-shadow: 0.08rem 0.16rem 0.18rem rgba(0, 0, 0, 0.85), inset 0 0 0 1px #241500;
-  color: #2a1800;
+  box-shadow: 0.2em 0.14em 0 -0.02em #10121f, 0.2em 0.14em 0 0.1em #b9c0d2;
 }
 
 .item-cost b {
-  font: 800 clamp(0.82rem, 8.6cqi, 1.5rem) / 1 var(--font-card);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  margin-left: 0.22em;
+  font: inherit;
 }
 
 /* ---------- Chin: a rail carved into the frame ---------- */
@@ -520,13 +539,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 2cqi;
-  margin: clamp(2px, 1.6cqi, 4px) clamp(2px, 1.6cqi, 4px) clamp(3px, 2.6cqi, 6px) clamp(8px, 7cqi, 16px);
-  min-height: clamp(1.05rem, 9.6cqi, 1.7rem);
+  margin: clamp(2px, 1.6cqi, 4px) clamp(2px, 1.6cqi, 4px) clamp(5px, 4cqi, 9px) clamp(8px, 7cqi, 16px);
+  min-height: clamp(1.1rem, 10.4cqi, 1.85rem);
   padding: 0 2.4cqi 0 2cqi;
   background: linear-gradient(to bottom, #010207 0, color-mix(in srgb, var(--m5) 55%, #05060f) 100%);
   border-radius: 0.14rem;
   box-shadow: inset 0 0.16rem 0.2rem #000, inset 0 -1px 0 color-mix(in srgb, var(--m2) 40%, transparent), 0 1px 0 var(--lip), 0 -1px 0 rgba(0, 0, 0, 0.6);
   color: color-mix(in srgb, var(--m1) 70%, var(--m2));
+  font-size: clamp(0.76rem, 7.5cqi, 1.3rem);
   font-weight: 800;
   text-shadow: 0 -1px 0 #000;
   white-space: nowrap;
@@ -553,9 +573,14 @@
   border-radius: 50%;
 }
 
+/* Equipped: the ring is filled and lit in the tier's own light, never in a foreign colour. */
 .is-equipped .item-pill i {
-  background: radial-gradient(circle at 36% 30%, #fff 0, var(--en) 36%, color-mix(in srgb, var(--en) 60%, #000) 100%);
-  box-shadow: 0 0 0.45em 0.08em var(--en);
+  background: radial-gradient(circle at 36% 30%, #fff 0, var(--m1) 40%, var(--m2) 100%);
+  box-shadow: 0 0 0.5em 0.1em var(--m2);
+}
+
+.is-equipped .item-pill {
+  color: #fff;
 }
 
 :is(.is-consumed, .is-discarded, .is-expired) .item-pill {

@@ -8,8 +8,9 @@
  * one bevel facet per edge, shaded by how its normal faces the key light (top left, as everywhere in the game), and
  * a dark outline. The figure is an object seated in the socket of the medallion: it casts a shadow down and to the
  * right onto the socket's floor, its body shows under its face (the same outline, lower and darker), its dark edges
- * catch a rim light in the colour of the enamel, and it has one specular highlight, on the largest facet that faces
- * the light. Metal parts take the inherited `fill` and enamel parts take `currentColor`, so one drawing serves every
+ * catch a rim light in the colour of the enamel, a band of light crosses the face of its main metal part, and it
+ * has one specular highlight, on the largest facet that faces the light. Its enamel is emissive: it glows around
+ * itself and has a hot core. Metal parts take the inherited `fill` and enamel parts take `currentColor`, so one drawing serves every
  * tier (`public/css/items.css` sets both). Around its foot, a faint swollen copy of its outline is the occlusion
  * where it meets the floor. No filters, no gradients, no images: the relief is geometry, so it holds at any size
  * and costs nothing to draw.
@@ -90,6 +91,8 @@ interface Chamfered {
   rim: string;
   /** The largest facet that faces the light, and its area. */
   best: { quad: Point[]; area: number } | null;
+  /** The face inside the bevel. */
+  face: Point[];
 }
 
 /** One chamfered part: its outline, its facets by shade, its lit ridges, its dark edges. */
@@ -133,7 +136,7 @@ function chamfer(part: Part): Chamfered {
       rim.push(`M${num(point[0] + nx * 0.9)} ${num(point[1] + ny * 0.9)}L${num(toX + nx * 0.9)} ${num(toY + ny * 0.9)}`);
     }
   });
-  return { outline: path(points), facets, ridges: ridges.join(''), rim: rim.join(''), best };
+  return { outline: path(points), facets, ridges: ridges.join(''), rim: rim.join(''), best, face: inner };
 }
 
 /** A facet drawn smaller, around its own centre: the highlight sits inside the facet. */
@@ -141,6 +144,27 @@ function shrink(quad: Point[], factor: number): Point[] {
   const cx = quad.reduce((sum, [x]) => sum + x, 0) / quad.length;
   const cy = quad.reduce((sum, [, y]) => sum + y, 0) / quad.length;
   return quad.map(([x, y]) => [cx + (x - cx) * factor, cy + (y - cy) * factor]);
+}
+
+/** What is left of a polygon on the side of a line where `side(point)` is not negative (Sutherland-Hodgman). */
+function clip(points: Point[], side: (point: Point) => number): Point[] {
+  const out: Point[] = [];
+  points.forEach((from, index) => {
+    const to = points[(index + 1) % points.length] as Point;
+    const a = side(from);
+    const b = side(to);
+    if (a >= 0) out.push(from);
+    if (a >= 0 !== b >= 0) out.push([from[0] + ((to[0] - from[0]) * a) / (a - b), from[1] + ((to[1] - from[1]) * a) / (a - b)]);
+  });
+  return out;
+}
+
+/** A band of light across a face, at right angles to the light: the face between two diagonals. */
+function sweep(face: Point[], offset: number, width: number): string {
+  const along = ([x, y]: Point): number => (x + y) / Math.SQRT2;
+  const middle = face.reduce((sum, point) => sum + along(point), 0) / face.length + offset;
+  const band = clip(clip(face, (point) => along(point) - (middle - width / 2)), (point) => middle + width / 2 - along(point));
+  return band.length >= 3 ? path(band) : '';
 }
 
 /** How far the body shows under the face, and how far the shadow falls on the floor of the socket. */
@@ -162,18 +186,31 @@ function emblem(id: string, parts: Part[]): string {
     out.push(`<path d="${body}"${FILL[material]} stroke="#04050c" stroke-width="1.3" paint-order="stroke" transform="${BODY}"/>`);
     out.push(`<path d="${body}" fill="#000" fill-opacity=".62" transform="${BODY}"/>`);
   }
+  // The band of light crosses the face of the main metal part: the largest one.
+  const main = raised.filter((part) => part.material === 'metal').sort((a, b) => Math.abs(signedArea(b.points)) - Math.abs(signedArea(a.points)))[0];
   let highlight: { quad: Point[]; area: number } | null = null;
   for (const part of parts) {
     if (part.material === 'void') {
       out.push(`<path d="${path(part.points)}"${FILL.void}/>`);
       continue;
     }
-    const { outline, facets, ridges, rim, best } = chamfer(part);
+    const { outline, facets, ridges, rim, best, face } = chamfer(part);
+    // Enamel is emissive: under it, two swollen copies of its outline in its own colour are its glow.
+    if (part.material === 'enamel') {
+      out.push(`<path d="${outline}" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="8" stroke-linejoin="round"/>`);
+      out.push(`<path d="${outline}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="4" stroke-linejoin="round"/>`);
+    }
     out.push(`<path d="${outline}"${FILL[part.material]} stroke="#04050c" stroke-width="1.3" paint-order="stroke"/>`);
     for (const shade of Object.keys(SHADES) as Shade[]) {
       if (facets[shade].length > 0) out.push(`<path d="${facets[shade].join('')}" fill="${SHADES[shade][0]}" fill-opacity="${SHADES[shade][1]}"/>`);
     }
     if (ridges && !part.sunk) out.push(`<path d="${ridges}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".8" stroke-linecap="round"/>`);
+    // The hot core of the enamel, and the band of light on the main metal face (a wide one and its thin echo).
+    if (part.material === 'enamel') out.push(`<path d="${path(shrink(face, 0.5))}" fill="#fff" fill-opacity=".5"/>`);
+    if (part === main) {
+      const bands = sweep(face, -2.2, 3.4) + sweep(face, 1.8, 1.1);
+      out.push(`<path data-sweep="" d="${bands}" fill="#fff" fill-opacity=".4"/>`);
+    }
     // The rim light of a part is drawn with the part, so the parts laid over it cover it.
     if (rim && part.material === 'metal') {
       out.push(`<path d="${rim}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1" stroke-linecap="round"/>`);

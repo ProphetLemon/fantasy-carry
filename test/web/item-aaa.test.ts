@@ -65,6 +65,10 @@ describe('item view model (E3)', () => {
         assert.match(symbol, /fill="#000" fill-opacity="[.\d]+"\/>/, `${view.emblem}: shaded facets`);
         assert.match(symbol, /fill="none" stroke="currentColor"/, `${view.emblem}: rim light`);
         assert.equal(symbol.split(' fill="#fff"/>').length - 1, 1, `${view.emblem}: one specular highlight`);
+        // Emissive: the enamel glows around itself (a swollen, faint copy in its own colour) and a band of light
+        // crosses the face of the metal.
+        assert.match(symbol, /fill="none" stroke="currentColor" stroke-opacity="[.\d]+" stroke-width="[6-9]"/, `${view.emblem}: enamel glow`);
+        assert.match(symbol, /data-sweep/, `${view.emblem}: specular sweep`);
         // Two materials: the metal takes the inherited fill, the enamel takes the current colour.
         assert.match(symbol, /fill="currentColor"/, `${view.emblem}: enamel`);
         ids.add(view.emblem);
@@ -144,8 +148,9 @@ describe('item card markup (E3)', () => {
     assert.match(html, /<\/span><span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span><\/span>$/);
     // The cost is a coin with its number; the word is read and is in the title, not printed.
     assert.match(html, /<span class="item-cost" title="Cost"><span class="visually-hidden">Cost <\/span><b>4<\/b><\/span>/);
-    // One name, one size: no class shrinks a long one.
-    assert.match(html, /<span class="item-name"><b>Damage to champions<\/b><\/span>/);
+    // A long name is fitted one step down (never below it); a short one keeps the full size.
+    assert.match(html, /<span class="item-name item-name-long"><b>Damage to champions<\/b><\/span>/);
+    assert.match(render(itemView(t, 'en', definition({ stat: 'kills' }))), /<span class="item-name"><b>Kills<\/b><\/span>/);
     // One data plate: its label row (the role, and "per game") and, under it, the only large number.
     assert.match(html, /<span class="item-goal"><span class="item-label"><span class="item-role">.*<use href="#ri-top">.*Top<\/span><small aria-hidden="true">\/ game<\/small><\/span><span class="item-goal-line" aria-hidden="true"[^>]*><span class="item-op">≥<\/span> <b>23,000<\/b><\/span>/s);
     // The tier's name is read (and shown in forced colors); the cost, 1 to 4, tells the tier without colour.

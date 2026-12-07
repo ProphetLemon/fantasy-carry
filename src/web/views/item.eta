@@ -10,7 +10,7 @@
   const expires = item.expires;
 %><span class="item t<%= item.tier %><% if (item.why) { %> item-off<% } %><% if (item.state) { %> is-<%= item.state %><% } %><% if (expires && expires.urgent) { %> is-urgent<% } %>"><span class="item-in"><span class="item-panel">
 <span class="item-medal" aria-hidden="true"><span class="item-well"><svg class="item-glyph" viewBox="0 0 60 60"><use href="/textures/item-emblems.svg#<%= item.emblem %>" width="60" height="60"></use></svg></span></span>
-<span class="item-name"><b><%= item.name %></b></span>
+<span class="item-name<% if (item.name.length > 15) { %> item-name-long<% } %>"><b><%= item.name %></b></span>
 <span class="item-tier"><%= item.tierLabel %></span>
 <span class="item-goal"><span class="item-label"><span class="item-role"><%~ include('icon', { id: item.roleIcon }) %><%= item.role %></span><small aria-hidden="true"><%= item.goalPer %></small></span><span class="item-goal-line" aria-hidden="true" title="<%= item.goal %>"><span class="item-op"><%= item.goalOp %></span> <b><%= item.goalValue %></b></span><span class="visually-hidden"><%= item.goal %></span></span>
 <span class="item-cost" title="<%= item.costLabel %>"><span class="visually-hidden"><%= item.costLabel %> </span><b><%= item.costValue %></b></span>
