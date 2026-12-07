@@ -22,6 +22,7 @@ const tEs = (key: MessageKey): string => es[key];
 const NOW = new Date('2027-02-17T12:00:00Z');
 const SPLIT_END = new Date('2027-03-15T00:00:00Z');
 const SPRITE = new URL('../../src/web/views/icons.eta', import.meta.url);
+const EMBLEMS = new URL('../../public/textures/item-emblems.svg', import.meta.url);
 const STYLE = new URL('../../public/css/items.css', import.meta.url);
 
 function definition(over: Partial<ItemDefinition> = {}): ItemDefinition {
@@ -44,29 +45,38 @@ function definition(over: Partial<ItemDefinition> = {}): ItemDefinition {
 const render = (item: unknown, translate = t) => createEta().render('item.eta', { t: translate, item });
 
 describe('item view model (E3)', () => {
-  test('every stat an item can be about has its own emblem, drawn once in the page sprite', async () => {
+  test('every stat an item can be about has its own emblem: a faceted medal in our own SVG file, not in the page sprite', async () => {
+    const emblems = await readFile(EMBLEMS, 'utf8');
     const sprite = await readFile(SPRITE, 'utf8');
-    assert.match(sprite, /<!-- E3 item emblems -->/);
-    const emblems = new Set<string>();
+    const ids = new Set<string>();
     for (const [target, stats] of [['player', PLAYER_ITEM_STATS], ['coach', COACH_ITEM_STATS]] as const) {
       for (const stat of stats) {
         const view = itemView(t, 'en', definition({ target, stat, role: null }));
         assert.match(view.emblem, /^e-[a-z-]+$/, `${target}:${stat}`);
-        assert.equal(sprite.split(`<symbol id="${view.emblem}"`).length - 1, 1, `symbol ${view.emblem}`);
-        emblems.add(view.emblem);
+        const [, symbol = ''] = emblems.match(new RegExp(`<symbol id="${view.emblem}" viewBox="[^"]+">(.*?)</symbol>`)) ?? [];
+        assert.ok(symbol.length > 0, `symbol ${view.emblem}`);
+        assert.equal(emblems.split(`<symbol id="${view.emblem}"`).length - 1, 1, `symbol ${view.emblem} is drawn once`);
+        // One construction for the whole set: a contact shadow, then facets lit and shaded by geometry, and lit ridges.
+        assert.match(symbol, /^<path d="[^"]+" fill="#02030a" fill-opacity="[.\d]+" transform="translate\([\d. ]+\)"\/>/, `${view.emblem}: contact shadow`);
+        assert.match(symbol, /fill="#fff" fill-opacity="[.\d]+"/, `${view.emblem}: lit facets`);
+        assert.match(symbol, /fill="#000" fill-opacity="[.\d]+"/, `${view.emblem}: shaded facets`);
+        assert.match(symbol, /stroke="#fff" stroke-opacity="[.\d]+"/, `${view.emblem}: specular ridges`);
+        // Two materials: the metal takes the inherited fill, the enamel takes the current colour.
+        assert.match(symbol, /fill="currentColor"/, `${view.emblem}: enamel`);
+        ids.add(view.emblem);
       }
     }
     // Player kills and team kills are different goals: they do not share a drawing.
-    assert.equal(emblems.size, PLAYER_ITEM_STATS.length + COACH_ITEM_STATS.length);
+    assert.equal(ids.size, PLAYER_ITEM_STATS.length + COACH_ITEM_STATS.length);
+    assert.equal(emblems.split('<symbol ').length - 1, ids.size);
+    // Geometry only, drawn by us: no filter, no gradient, no image, nothing from another origin, no script.
+    assert.doesNotMatch(emblems, /<filter|Gradient|<image|<script|href=|url\(|style=/);
+    // The page sprite keeps the small marks only: the emblems are loaded where items are shown.
+    assert.match(sprite, /<!-- E3 item emblems -->/);
+    assert.doesNotMatch(sprite, /<symbol id="e-|e-relief|<filter/);
     for (const id of ['ri-top', 'ri-jgl', 'ri-mid', 'ri-adc', 'ri-sup', 'ri-co', 'ri-any', 'i-clock']) {
       assert.equal(sprite.split(`<symbol id="${id}"`).length - 1, 1, `symbol ${id}`);
     }
-    // Every emblem is struck by the same relief filter: one key light for the whole set.
-    assert.equal(sprite.split('<filter id="e-relief"').length - 1, 1);
-    assert.equal(sprite.split('<feDistantLight azimuth="225"').length - 1, 2);
-    // Drawn by us: no image and nothing from another origin.
-    const block = sprite.slice(sprite.indexOf('<!-- E3 item emblems -->'));
-    assert.doesNotMatch(block, /<image|href="http|url\(http/);
   });
 
   test('the goal is a stat line (sign, number, per game) and the sentence is kept', () => {
@@ -121,16 +131,20 @@ describe('what the item view model already did (preserved)', () => {
 });
 
 describe('item card markup (E3)', () => {
-  test('the card draws the emblem in relief, the bonus tab, the cost gem, the goal well and the role with its mark', () => {
+  test('the card draws the emblem, the name between tier marks, the goal, the role, the cost coin and the bonus tab over the frame', () => {
     const html = render(itemView(t, 'en', definition()));
     assert.match(html, /^<span class="item t5"/);
     assert.match(html, /<span class="item-medal" aria-hidden="true">/);
-    assert.match(html, /<use href="#e-damage" filter="url\(#e-relief\)"><\/use>/);
-    assert.match(html, /<span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span>/);
-    assert.match(html, /<span class="item-cost" title="Cost">.*<use href="#gem">.*<span class="visually-hidden">Cost <\/span><b>4<\/b><\/span>/s);
+    assert.match(html, /<svg class="item-glyph" viewBox="0 0 54 54"><use href="\/textures\/item-emblems\.svg#e-damage" width="54" height="54"><\/use><\/svg>/);
+    // The bonus tab is outside the clipped frame, so it can overlap it.
+    assert.match(html, /<\/span><span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span><\/span>$/);
+    // The cost is a coin with its number; the word is read and is in the title.
+    assert.match(html, /<span class="item-cost" title="Cost"><span class="visually-hidden">Cost <\/span><b>4<\/b><\/span>/);
+    assert.doesNotMatch(html, /<use href="#gem">/);
     assert.match(html, /<use href="#ri-top">/);
-    // The tier's name is not a line of the card any more: it is read (and shown in forced colors).
-    assert.match(html, /<span class="item-tier"><i aria-hidden="true"><\/i><span>Gold item<\/span><\/span>/);
+    // The tier without colour: its ornament on both sides of the name, and its name read (shown in forced colors).
+    assert.equal(html.split('<use href="#t5">').length - 1, 2);
+    assert.match(html, /<span class="item-tier">Gold item<\/span>/);
     const text = textOf(html);
     for (const words of ['Damage to champions', 'Gold item', 'Top', '≥ 23,000 / game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
       assert.ok(text.includes(words), `${words} in: ${text}`);
