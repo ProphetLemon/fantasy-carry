@@ -1,5 +1,6 @@
 <%~ include('competition-nav') %>
-<%~ include('ranking-switch') %>
+<div class="rk">
+<%~ include('ranking-switch', { help: it.t('leagues.intro'), total: it.total }) %>
 <% if (it.error) { %>
     <div class="notice notice-error" role="alert" id="league-error"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('leagues.errorTitle') %></p><p><%= it.error %></p></div></div>
 <% } %>
@@ -8,32 +9,79 @@
 <%~ include('notice', { icon: 'n-ok', text: it.t('leagues.left') }) %>
     </div>
 <% } %>
-    <p class="muted"><%= it.t('leagues.intro') %></p>
-    <section class="stack" aria-labelledby="my-leagues-heading">
-      <h2 id="my-leagues-heading"><%= it.t('leagues.mine') %></h2>
-<% if (it.leagues.length === 0) { %>
-      <p class="muted"><%= it.t('leagues.none') %></p>
-<% } else { %>
-      <ul class="league-list">
+    <section class="rk-stage" aria-labelledby="my-leagues-heading">
+      <h2 class="visually-hidden" id="my-leagues-heading"><%= it.t('leagues.mine') %></h2>
+      <ul class="rk-grid">
 <% for (const league of it.leagues) { %>
-        <li><a class="panel league-row" href="<%= league.href %>"><b><%= league.name %></b><span class="muted small"><%= league.members %></span><% if (league.isOwner) { %><span class="tag"><%~ include('icon', { id: 'n-ok' }) %><%= it.t('leagues.owner') %></span><% } %></a></li>
+        <li class="rk-card rk-f<%= league.mine.place %> c<%= league.crest.hue %>">
+<% if (league.mine.place === 1) { %>
+          <span class="rk-sheen" aria-hidden="true"></span>
 <% } %>
-      </ul>
+<% if (league.isOwner) { %>
+          <span class="rk-ribbon"><span><%~ include('icon', { id: 't5' }) %><%= it.t('leagues.owner') %></span></span>
 <% } %>
-    </section>
-    <section class="panel panel-narrow" aria-labelledby="create-league-heading">
-      <h2 id="create-league-heading"><%= it.t('leagues.createHeading') %></h2>
+          <div class="rk-banner">
+<%~ include('ranking', { part: 'crest', crest: league.crest, metal: league.isOwner ? 'm5' : 'm1' }) %>
+          </div>
+          <h3><a href="<%= league.href %>"><%= league.name %></a></h3>
+          <div class="rk-stats">
+            <p><small><%= it.t('ranking.yourRank') %></small> <b class="rk-medal rk-m<%= league.mine.place %>"><span><%= league.mine.rank %><sup><%= league.mine.suffix %></sup></span></b></p>
+            <div class="rk-facts">
+              <p><small><%= league.gap.label %></small> <b><%= league.gap.value %></b></p>
+<% if (league.move) { %>
+              <p><small><%= it.t('rk.thisWeek') %></small> <b class="rk-move <%= league.move.dir %>"><svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="<%= league.move.path %>"/></svg><span aria-hidden="true"><%= league.move.short %></span><span class="visually-hidden"><%= league.move.label %></span></b></p>
+<% } %>
+            </div>
+          </div>
+          <ol class="rk-mini" aria-label="<%= it.t('rk.topThree') %>">
+<% for (const entry of league.top) { %>
+            <li<% if (entry.you) { %> class="is-me"<% } %>><b class="rk-coin rk-m<%= entry.place %>"><%= entry.rank %></b><span><%= entry.name %><% if (entry.you) { %> <%= it.t('ranking.you') %><% } %></span><b><%= entry.points %></b></li>
+<% } %>
+          </ol>
+<%~ include('ranking', { part: 'seats', seat: league.seat }) %>
+        </li>
+<% } %>
+<% if (it.leagues.length === 0) { %>
+        <li class="rk-card">
+          <div class="rk-banner">
+<%~ include('ranking', { part: 'crest', crest: { letters: '', hue: 0, shape: 0, mark: 3 } }) %>
+          </div>
+          <p class="rk-note"><%= it.t('leagues.none') %></p>
+        </li>
+<% } %>
+        <li class="rk-card rk-new">
 <% if (it.atCap) { %>
-      <p><%= it.capText %></p>
+          <p class="rk-note"><%= it.capText %></p>
 <% } else { %>
-      <form class="stack" method="post" action="/c/<%= it.slug %>/leagues">
-        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
-        <div class="field">
-          <label for="league-name"><%= it.t('leagues.nameLabel') %></label>
-          <input class="input" id="league-name" name="name" type="text" value="<%= it.name %>" required minlength="<%= it.nameLimits.min %>" maxlength="<%= it.nameLimits.max %>" autocomplete="off" aria-describedby="league-name-hint<% if (it.error) { %> league-error<% } %>"<% if (it.error) { %> aria-invalid="true"<% } %>>
-        </div>
-        <p class="hint" id="league-name-hint"><%= it.t('leagues.nameHint') %></p>
-        <button class="button button-primary" type="submit"><%= it.t('leagues.createButton') %></button>
-      </form>
+          <details<% if (it.error) { %> open<% } %>>
+            <summary>
+              <span class="rk-banner">
+<%~ include('ranking', { part: 'crest', crest: { letters: '+', hue: 0, shape: 0, mark: 3 }, metal: 'm5' }) %>
+              </span>
+              <span class="rk-new-title"><%= it.t('leagues.createHeading') %></span>
+<% for (const perk of it.perks) { %>
+              <span class="rk-perk"><%~ include('icon', { id: 'n-ok' }) %><%= perk %></span>
 <% } %>
+              <span class="button button-primary" aria-hidden="true"><%= it.t('leagues.createButton') %></span>
+            </summary>
+            <form class="stack" method="post" action="/c/<%= it.slug %>/leagues">
+              <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+              <div class="field">
+                <label for="league-name"><%= it.t('leagues.nameLabel') %></label>
+                <input class="input" id="league-name" name="name" type="text" value="<%= it.name %>" required minlength="<%= it.nameLimits.min %>" maxlength="<%= it.nameLimits.max %>" autocomplete="off" aria-describedby="league-name-hint<% if (it.error) { %> league-error<% } %>"<% if (it.error) { %> aria-invalid="true"<% } %>>
+              </div>
+              <p class="hint" id="league-name-hint"><%= it.t('leagues.nameHint') %></p>
+              <button class="button button-primary" type="submit"><%= it.t('leagues.createButton') %></button>
+            </form>
+          </details>
+<% } %>
+        </li>
+      </ul>
     </section>
+    <form class="rk-code rk-plate" method="post" action="/leagues/join">
+      <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+      <label for="join-code"><%= it.t('rk.haveInvite') %></label>
+      <input class="input" id="join-code" name="code" type="text" required maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="<%= it.t('rk.codePlaceholder') %>">
+      <button class="button" type="submit"><%= it.t('rk.joinWithCode') %></button>
+    </form>
+</div>

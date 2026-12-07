@@ -65,7 +65,7 @@ describe('verifier probes: web alpha', () => {
   test('item 2: every POST route rejects a missing or foreign CSRF token with 403 and no side effect', async () => {
     clock.now = BEFORE_W1;
     // The whole mutation surface, enumerated from the router: the four M2 routes, the six of M3 (cards, packs, items)
-    // and the six of M4 (private leagues).
+    // and the seven of private leagues.
     const posts = postRoutes(app);
     assert.deepEqual(posts, [
       '/account/delete',
@@ -82,6 +82,7 @@ describe('verifier probes: web alpha', () => {
       '/c/:slug/packs/:id/open',
       '/c/:slug/packs/daily',
       '/competitions/:slug/join',
+      '/leagues/join',
       '/leagues/join/:code',
     ]);
     const alice = await signIn(app, 'Alice');
@@ -118,6 +119,7 @@ describe('verifier probes: web alpha', () => {
         [`/c/lec/leagues/${owned.league.id}/remove`, { member: String(malloryId) }, olga],
         [`/c/lec/leagues/${owned.league.id}/leave`, {}, olga],
         [`/leagues/join/${code}`, {}],
+        ['/leagues/join', { code }],
       ];
       for (const [url, form, browser = alice] of cases) {
         const res = await browser.post(url, form, { csrf });

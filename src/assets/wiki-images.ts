@@ -73,8 +73,11 @@ export interface ImageDownloadSettings {
 
 export interface DownloadImagesOptions extends ImageDownloadSettings {
   keys: readonly string[];
-  /** The wiki file of each key that has one. */
-  sources: (keys: readonly string[]) => Promise<Map<string, string>>;
+  /**
+   * The wiki file of each key that has one, or several candidates in order of preference: the first one the wiki
+   * has is used (they are looked up together).
+   */
+  sources: (keys: readonly string[]) => Promise<Map<string, string | readonly string[]>>;
   client: Pick<LeaguepediaImageClient, 'imageThumbnails'>;
   /** Width of the thumbnails, in pixels. */
   width: number;
@@ -179,22 +182,31 @@ export async function downloadWikiImages(options: DownloadImagesOptions): Promis
   const images = await options.sources(keys);
   result.withImage = images.size;
 
-  // Keys whose source file did not change keep their image; the others need a thumbnail.
+  // Keys whose preferred source file did not change keep their image; the others need a thumbnail.
   const previous = await readPreviousManifest(options.outDir, options.property);
-  const pending: [string, string][] = [];
-  for (const [key, source] of images) {
+  const unchanged = async (key: string, source: string): Promise<boolean> => {
     const old = previous.get(key);
-    if (old !== undefined && old.source === source && (await exists(join(options.outDir, old.file)))) {
-      entries[key] = old;
-      result.kept++;
-    } else {
-      pending.push([key, source]);
-    }
+    if (old === undefined || old.source !== source || !(await exists(join(options.outDir, old.file)))) return false;
+    entries[key] = old;
+    result.kept++;
+    return true;
+  };
+  const pending: [string, readonly string[]][] = [];
+  for (const [key, source] of images) {
+    const candidates = typeof source === 'string' ? [source] : source;
+    if (candidates.length === 0) continue;
+    if (!(await unchanged(key, candidates[0]!))) pending.push([key, candidates]);
   }
 
-  const thumbnails = await options.client.imageThumbnails([...new Set(pending.map(([, source]) => source))], options.width);
-  const queue = pending.filter(([, source]) => thumbnails.has(source));
-  result.withThumbnail = queue.length;
+  const thumbnails = await options.client.imageThumbnails([...new Set(pending.flatMap(([, candidates]) => candidates))], options.width);
+  // The first candidate the wiki has. When that is a fallback already stored from an earlier run, it is kept too.
+  const queue: [string, string][] = [];
+  for (const [key, candidates] of pending) {
+    const source = candidates.find((candidate) => thumbnails.has(candidate));
+    if (source === undefined) continue;
+    result.withThumbnail++;
+    if (!(source !== candidates[0] && (await unchanged(key, source)))) queue.push([key, source]);
+  }
   const worker = async () => {
     for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
       const [key, source] = job;
