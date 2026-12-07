@@ -19,6 +19,8 @@ import { isMember, joinCompetition } from '../../accounts/index.ts';
 import { portraitConfig } from '../../assets/portraits.ts';
 import type { PortraitConfig } from '../../assets/portraits.ts';
 import { teamLogoConfig } from '../../assets/team-logos.ts';
+import { competitionLogoConfig } from '../../assets/competition-logos.ts';
+import type { CompetitionLogoConfig } from '../../assets/competition-logos.ts';
 import type { TeamLogoConfig } from '../../assets/team-logos.ts';
 import type { User } from '../../accounts/index.ts';
 import { getCardTiers } from '../../collection/index.ts';
@@ -62,11 +64,14 @@ import {
   TIMEZONE_COOKIE,
 } from './format.ts';
 import {
+  competitionLogoOf,
   DEFAULT_CHAMPIONS_DIR,
+  DEFAULT_COMPETITION_LOGOS_DIR,
   DEFAULT_PORTRAITS_DIR,
   DEFAULT_TEAM_LOGOS_DIR,
   loadCardArt,
   loadChampionManifest,
+  loadCompetitionLogos,
   loadPortraits,
   loadTeamLogos,
   teamLogoOf,
@@ -108,6 +113,10 @@ export interface PagesOptions {
   logosDir?: string;
   /** Kill switch and withhold list; defaults to `TEAM_LOGOS` and `TEAM_LOGO_WITHHOLD` of the environment. */
   logos?: TeamLogoConfig;
+  /** Directory with the competition logos and `manifest.json` (ADR 0015); defaults to `public/competitions`. */
+  competitionLogosDir?: string;
+  /** Kill switch and withhold list; defaults to `COMPETITION_LOGOS` and `COMPETITION_LOGO_WITHHOLD` of the environment. */
+  competitionLogos?: CompetitionLogoConfig;
   /** Reward wiring; defaults to `createRewards` on `db` (injectable for tests). */
   rewards?: Rewards;
   /** Origin of the league invite links (`AuthConfig.publicBaseUrl`); defaults to the development origin. */
@@ -130,7 +139,8 @@ function integer(value: unknown): number | null {
 
 /**
  * Accent of a competition's emblem and card, keyed by slug (`.competition-<key>` in the stylesheet). The emblems
- * are our own: the acronym in our type inside a cut-corner shape, in colors of our palette. Never an official logo.
+ * are our own: the acronym in our type inside a cut-corner shape, in colors of our palette. They are the fallback of
+ * the competition logos (ADR 0015).
  */
 const COMPETITION_ACCENTS: Record<string, 'lec' | 'les'> = { lec: 'lec', les: 'les' };
 
@@ -199,13 +209,24 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   // Same for the portraits (ADR 0013); changing PLAYER_PORTRAITS or PORTRAIT_WITHHOLD takes a restart, not a deploy.
   const portraits = loadPortraits(options.portraitsDir ?? DEFAULT_PORTRAITS_DIR, options.portraits ?? portraitConfig(process.env));
   const logos = loadTeamLogos(options.logosDir ?? DEFAULT_TEAM_LOGOS_DIR, options.logos ?? teamLogoConfig(process.env));
+  const competitionLogos = loadCompetitionLogos(
+    options.competitionLogosDir ?? DEFAULT_COMPETITION_LOGOS_DIR,
+    options.competitionLogos ?? competitionLogoConfig(process.env),
+  );
+  // Whether any competition logo can be shown, so the layout credits them only then.
+  const competitionLogosOn = (competitionLogos?.size ?? 0) > 0;
+
+  /** `reply.locals` is merged into every view's data by @fastify/view, the layout's included. */
+  function addLocals(reply: FastifyReply, values: Record<string, unknown>): void {
+    const view = reply as FastifyReply & { locals?: Record<string, unknown> };
+    view.locals = { ...view.locals, ...values };
+  }
 
   // --- Whole-app concerns -----------------------------------------------------------------
 
   app.addHook('onRequest', async (request, reply) => {
-    // Layout footer link; `reply.locals` is merged into every view's data by @fastify/view.
-    const view = reply as FastifyReply & { locals?: Record<string, unknown> };
-    view.locals = { ...view.locals, sourceLink };
+    // Layout footer link and credit flag.
+    addLocals(reply, { sourceLink, competitionLogosOn });
     const query = request.query as { lang?: string | string[] } | undefined;
     const requested = Array.isArray(query?.lang) ? query.lang.at(-1) : query?.lang;
     const explicit = languageOf(requested);
@@ -257,6 +278,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       await reply.header('cache-control', GET_ONLY_NO_STORE).redirect('/competitions', 303);
       return null;
     }
+    const { slug: current, name } = competition;
+    addLocals(reply, { currentCompetition: { slug: current, name, logo: competitionLogoOf(competitionLogos, competition) } });
     const { t } = request;
     if (!member) return { user, competition, member, rewards: null, t };
     await ensureRewards(request, user.id, competition.slug);
@@ -297,6 +320,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         accent: COMPETITION_ACCENTS[competition.slug] ?? 'other',
         // Emblem text: the competition's acronym, which is its slug ("lec" -> "LEC").
         acronym: competition.slug.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 4),
+        logo: competitionLogoOf(competitionLogos, competition),
         member: await isMember(db, user.id, competition.slug),
         participants: summary?.participants ?? 0,
         split: split
