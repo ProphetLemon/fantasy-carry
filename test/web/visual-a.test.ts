@@ -4,7 +4,7 @@
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -20,6 +20,7 @@ import type { TestDb } from '../helpers/db.ts';
 import { addRosterCoaches, setHeadCoachEvents } from '../game/staff/staff-seed.ts';
 import { seedLec, WEEK1_LOCK, WEEK2_LOCK } from '../lineups/seed.ts';
 import type { Seed } from '../lineups/seed.ts';
+import { readStyles, scriptPaths, stylesheetPaths } from './helpers.ts';
 import { elementById, pickerOptions, signIn, startApp, textOf } from './pages/helpers.ts';
 import type { Browser, Clock } from './pages/helpers.ts';
 
@@ -418,7 +419,7 @@ describe('card component (S2)', () => {
 
 describe('tokens and base styles (S1)', () => {
   test('direction A tokens are CSS custom properties, with a system font stack, visible focus and reduced motion', async () => {
-    const css = (await readFile(new URL('../../public/css/app.css', import.meta.url), 'utf8')).toLowerCase();
+    const css = (await readStyles()).toLowerCase();
     for (const [name, value] of [
       ['--stage', '#14162f'], ['--surface', '#1e2145'], ['--raised', '#2a2e5c'], ['--line', '#4a4f8a'], ['--line-strong', '#8a90d0'],
       ['--chalk', '#f4f1e8'], ['--muted', '#bfc2e2'], ['--signal', '#ff7a66'],
@@ -430,7 +431,10 @@ describe('tokens and base styles (S1)', () => {
       assert.ok(css.includes(token), token);
     }
     assert.match(css, /system-ui/);
-    assert.doesNotMatch(css, /@font-face|@import|url\(/, 'no web fonts and no other requests from the stylesheet');
+    // One self-hosted font and self-hosted textures (NFR-PERF-3): nothing is requested from another origin.
+    assert.doesNotMatch(css, /@import/);
+    assert.equal(css.match(/@font-face/g)?.length, 1, 'one web font');
+    for (const [, url = ''] of css.matchAll(/url\(["']?([^"')]*)["']?\)/g)) assert.match(url, /^\/(fonts|textures)\//, url);
     assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
     assert.match(css, /:focus-visible/);
     assert.match(css, /@media \(forced-colors:\s*active\)/);
@@ -517,15 +521,20 @@ describe('constraints (S5)', () => {
     }
   });
 
-  test('first visit weight: the landing and the lineup page stay under 200 KB uncompressed (card art excluded), JavaScript under 40 KB compressed', async () => {
+  test('first visit weight: the landing and the lineup page stay under 200 KB uncompressed and transferred (card art excluded), JavaScript under 40 KB compressed', async () => {
     clock.now = WEEK2_OPEN;
     const { browser } = await member();
-    const bytes = (body: string) => Buffer.byteLength(body, 'utf8');
-    const assets: Record<string, string> = {};
-    for (const url of ['/css/app.css', '/js/app.js', '/vendor/htmx.min.js']) {
+    // What a first visit downloads besides the page: every stylesheet and script of the layout, and the font and
+    // textures those stylesheets name.
+    const linked = [...(await readStyles()).matchAll(/url\(["']?([^"')]*)["']?\)/g)].map((m) => m[1] ?? '');
+    const assets: Record<string, Buffer> = {};
+    for (const url of new Set([...(await stylesheetPaths()), ...(await scriptPaths()), ...linked])) {
       const res = await app.inject({ method: 'GET', url });
       assert.equal(res.statusCode, 200, url);
-      assets[url] = res.body;
+      assets[url] = res.rawPayload;
+    }
+    for (const url of ['/css/tokens.css', '/css/card.css', '/js/app.js', '/js/motion.js', '/vendor/htmx.min.js', '/fonts/big-shoulders-display.woff2']) {
+      assert.ok(url in assets, `${url} is counted`);
     }
     const script = Object.entries(assets).filter(([url]) => url.endsWith('.js'));
     const scriptGzip = script.reduce((sum, [, body]) => sum + gzipSync(body).length, 0);
@@ -536,13 +545,18 @@ describe('constraints (S5)', () => {
       ['lineup', await browser.get('/c/lec/lineup')],
     ] as const) {
       assert.equal(res.statusCode, 200);
-      // Every same-origin file the page requests, other than card art, must be one of the three counted assets.
+      // Every same-origin file the page requests, other than card art, must be one of the counted assets.
       const requested = [...res.body.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? '');
       for (const url of requested) {
         assert.ok(url.startsWith('/champions/') || url in assets, `${label}: unexpected request ${url}`);
       }
-      const total = bytes(res.body) + Object.values(assets).reduce((sum, body) => sum + bytes(body), 0);
+      // HTML, CSS and JavaScript before compression, as before the font and the textures existed.
+      const text = Object.entries(assets).filter(([url]) => /\.(css|js)$/.test(url));
+      const total = Buffer.byteLength(res.body, 'utf8') + text.reduce((sum, [, body]) => sum + body.length, 0);
       assert.ok(total <= 200_000, `${label}: ${total} bytes of HTML, CSS and JavaScript before compression`);
+      // NFR-PERF-3 itself: everything a first visit transfers, compressed (the font already is), card art excluded.
+      const sent = gzipSync(res.body).length + Object.entries(assets).reduce((sum, [url, body]) => sum + (url.endsWith('.woff2') ? body.length : gzipSync(body).length), 0);
+      assert.ok(sent <= 200_000, `${label}: ${sent} bytes transferred with the font and the textures`);
     }
   });
 

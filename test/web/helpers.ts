@@ -150,3 +150,27 @@ export async function accountCsrf(app: FastifyInstance, jar: Jar): Promise<strin
   jar.store(page);
   return csrfTokenIn(page.body);
 }
+
+const PUBLIC_DIR = new URL('../../public/', import.meta.url);
+const LAYOUT = new URL('../../src/web/views/layout.eta', import.meta.url);
+
+/** Paths of the stylesheets the layout links, in page order (`/css/tokens.css`, ...). */
+export async function stylesheetPaths(): Promise<string[]> {
+  const { readFile } = await import('node:fs/promises');
+  const layout = await readFile(LAYOUT, 'utf8');
+  return [...layout.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1] ?? '');
+}
+
+/** Paths of the scripts the layout loads, in page order. */
+export async function scriptPaths(): Promise<string[]> {
+  const { readFile } = await import('node:fs/promises');
+  const layout = await readFile(LAYOUT, 'utf8');
+  return [...layout.matchAll(/<script src="([^"]+)" defer><\/script>/g)].map((m) => m[1] ?? '');
+}
+
+/** The whole style of a page: every linked stylesheet, concatenated in page order. */
+export async function readStyles(): Promise<string> {
+  const { readFile } = await import('node:fs/promises');
+  const files = await Promise.all((await stylesheetPaths()).map((path) => readFile(new URL(`.${path}`, PUBLIC_DIR), 'utf8')));
+  return files.join('\n');
+}

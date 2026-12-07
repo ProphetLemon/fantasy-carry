@@ -1,0 +1,478 @@
+/* The lineup board (E2): the lock panel, the cost meter, the slots and their card-list pickers. */
+
+/* ---------- Lock panel ---------- */
+.lock {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-3);
+  align-items: end;
+  padding: var(--space-3) 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--chalk);
+}
+
+.lock small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.lock .lock-count {
+  display: block;
+  font: 700 2.125rem / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* The last hour: the only large coral area in the app. It does not blink or pulse. */
+.lock-hot {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--signal-ink);
+}
+
+.lock-hot small {
+  color: inherit;
+}
+
+.lock-hot .lock-count {
+  font-size: var(--text-score);
+}
+
+.lock-shut {
+  border-left-color: var(--line-strong);
+}
+
+/* ---------- M3: meters (lineup cost, inventory) ---------- */
+/* Text first. The bar is chalk; near the maximum it is segmented, over it it is hatched in the signal color. */
+.meter {
+  --knock: var(--stage);
+  display: grid;
+  gap: 5px;
+  font-size: var(--text-note);
+}
+
+.meter > p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.meter b {
+  font: 700 1.125rem / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meter-track {
+  display: block;
+  height: 12px;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+}
+
+.meter-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--chalk);
+}
+
+.meter-near .meter-bar {
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+
+.meter-over .meter-track {
+  border: 2px solid var(--signal);
+}
+
+.meter-over .meter-bar {
+  fill: var(--signal);
+  -webkit-mask: repeating-linear-gradient(135deg, #000 0 4px, transparent 4px 8px);
+  mask: repeating-linear-gradient(135deg, #000 0 4px, transparent 4px 8px);
+}
+
+.meter-over b,
+.meter-over .meter-note {
+  color: var(--signal);
+  font-weight: 700;
+}
+
+/* ---------- Lineup board ---------- */
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) 10px;
+}
+
+/* A slot is a fieldset of radios. Without JavaScript every list is open; the script folds each slot down to its
+   chosen card (`is-collapsed`) and reveals the toggle button. */
+.slot {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.slot legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 0;
+  font: 700 var(--text-head) / 1.2 var(--font-display);
+}
+
+.slot-in {
+  display: grid;
+  gap: 6px;
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-2);
+}
+
+/* The radio stays in the page for the keyboard and assistive technology; its label draws the control. */
+.pick-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  opacity: 0;
+}
+
+.pick-face {
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.pick-flagged {
+  outline: 3px dashed var(--signal);
+  outline-offset: 1px;
+}
+
+.slot-invalid .pick-input:checked + .pick-face {
+  outline: 3px solid var(--signal);
+  outline-offset: 1px;
+}
+
+/* The unclipped wrapper carries the focus ring, clear of the cut corners. It wins over the state rings. */
+.pick-input:focus-visible + .pick-face {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 3px !important;
+}
+
+.pick-input:disabled + .pick-face {
+  cursor: not-allowed;
+}
+
+.pick-input:disabled + .pick-face .card-art,
+.pick-input:disabled + .pick-face .card-splash {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.slot-toggle {
+  justify-self: start;
+  min-width: 9rem;
+}
+
+.slot-toggle[aria-expanded="true"] .when-closed,
+.slot-toggle[aria-expanded="false"] .when-open {
+  display: none;
+}
+
+/* Open list: the compact row. The frame becomes a left rail in the tier color, the art is 44 px. */
+.slot:not(.is-collapsed) .pick-face {
+  display: grid;
+  grid-template-columns: 1.25rem 2.75rem minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 3.875rem;
+  padding: var(--space-2) 10px var(--space-2) 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--tc, var(--line-strong));
+}
+
+.slot:not(.is-collapsed) .pick-face::before {
+  content: "";
+  grid-row: 1 / span 4;
+  grid-column: 1;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.slot:not(.is-collapsed) .pick-input:checked + .pick-face {
+  border-color: var(--chalk);
+  border-left-color: var(--tc, var(--chalk));
+  box-shadow: 0 0 0 2px var(--chalk);
+}
+
+.slot:not(.is-collapsed) .pick-input:checked + .pick-face::before {
+  background: radial-gradient(var(--chalk) 42%, transparent 48%);
+  border-color: var(--chalk);
+}
+
+.slot:not(.is-collapsed) .pick-input:disabled + .pick-face {
+  background: none;
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.slot:not(.is-collapsed) .pick-input:disabled + .pick-face .card-name {
+  color: var(--muted);
+}
+
+/* The card dissolves into the row: its parts become cells of the label's grid, its material stays behind. */
+.slot:not(.is-collapsed) .card,
+.slot:not(.is-collapsed) .card-in,
+.slot:not(.is-collapsed) .card-body,
+.slot:not(.is-collapsed) .card-plate,
+.slot:not(.is-collapsed) .card-meta,
+.slot:not(.is-collapsed) .empty-slot {
+  display: contents;
+}
+
+.slot:not(.is-collapsed) .card::before,
+.slot:not(.is-collapsed) .card::after,
+.slot:not(.is-collapsed) .card-in::before,
+.slot:not(.is-collapsed) .card-in::after,
+.slot:not(.is-collapsed) .card-body::after,
+.slot:not(.is-collapsed) .card-tier::before,
+.slot:not(.is-collapsed) .card-tier::after {
+  content: none;
+}
+
+.slot:not(.is-collapsed) .card-role,
+.slot:not(.is-collapsed) .card-cost,
+.slot:not(.is-collapsed) .card-chin,
+.slot:not(.is-collapsed) .card-shine,
+.slot:not(.is-collapsed) .card-splash,
+.slot:not(.is-collapsed) .empty-slot b {
+  display: none;
+}
+
+.slot:not(.is-collapsed) .card-art,
+.slot:not(.is-collapsed) .emblem-card,
+.slot:not(.is-collapsed) .empty-slot .icon {
+  display: block;
+  grid-row: 1 / span 4;
+  grid-column: 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  transform: none;
+}
+
+.slot:not(.is-collapsed) .card-art {
+  background: var(--raised);
+  outline: 2px solid var(--tc, var(--line-strong));
+  outline-offset: -2px;
+}
+
+.slot:not(.is-collapsed) .card-art-glyph,
+.slot:not(.is-collapsed) .emblem-card {
+  display: grid;
+}
+
+.slot:not(.is-collapsed) .card-art-glyph {
+  background: repeating-linear-gradient(135deg, var(--raised) 0 4px, var(--surface) 4px 8px);
+}
+
+.slot:not(.is-collapsed) .card-art-glyph .icon {
+  width: 54%;
+  height: 54%;
+  margin: 0;
+  filter: none;
+}
+
+.slot:not(.is-collapsed) .emblem-card {
+  --emblem-tr: 6px;
+  --emblem-bl: 6px;
+  font-size: 1.125rem;
+  filter: none;
+}
+
+.slot:not(.is-collapsed) .emblem-card.emblem-n3 {
+  font-size: 0.9375rem;
+}
+
+.slot:not(.is-collapsed) .emblem-card.emblem-n4 {
+  font-size: 0.75rem;
+}
+
+.slot:not(.is-collapsed) .empty-slot .icon {
+  padding: 0.5rem;
+}
+
+.slot:not(.is-collapsed) .card-tier {
+  grid-row: 1;
+  grid-column: 3;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--tc);
+  font: 700 0.75rem / 1.2 var(--font-text);
+  filter: none;
+}
+
+.slot:not(.is-collapsed) .card-tier .icon {
+  font-size: 1em;
+}
+
+.slot:not(.is-collapsed) .card-tier-name {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+}
+
+.slot:not(.is-collapsed) .card-name,
+.slot:not(.is-collapsed) .empty-slot span {
+  display: block;
+  grid-row: 2;
+  grid-column: 3;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  color: var(--chalk);
+  font: 700 1.125rem / 1.15 var(--font-display);
+  letter-spacing: 0;
+  filter: none;
+  text-shadow: none;
+  white-space: normal;
+}
+
+.slot:not(.is-collapsed) .empty-slot span {
+  text-align: left;
+}
+
+.slot:not(.is-collapsed) .card-team,
+.slot:not(.is-collapsed) .card-sub {
+  grid-row: 3;
+  grid-column: 3;
+  overflow: visible;
+  color: var(--muted);
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.slot:not(.is-collapsed) .card-note {
+  position: static;
+  grid-row: 4;
+  grid-column: 3;
+  margin: 2px 0 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.slot:not(.is-collapsed) .card-flagged .card-note {
+  color: var(--signal);
+}
+
+/* Folded slot: only the chosen radio remains, drawn as the full card. */
+.slot.is-collapsed {
+  grid-column: auto;
+}
+
+.slot.is-collapsed legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.slot.is-collapsed,
+.slot.is-collapsed .picks,
+.slot.is-collapsed .pick-face {
+  display: grid;
+}
+
+.slot.is-collapsed .slot-in {
+  grid-template-rows: 1fr;
+}
+
+.slot.is-collapsed .pick-input:not(:checked),
+.slot.is-collapsed .pick-input:not(:checked) + .pick-face {
+  display: none;
+}
+
+.slot.is-collapsed .slot-toggle {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Read-only board: the same cards, without controls. */
+.board-slot {
+  display: grid;
+}
+
+@media (max-width: 21.5rem) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 45rem) {
+  .board {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 68rem) {
+  .board {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (forced-colors: active) {
+  .lock-hot,
+  .meter-track {
+    border: 2px solid CanvasText;
+  }
+
+  .meter-bar {
+    fill: CanvasText;
+  }
+
+  .slot:not(.is-collapsed) .pick-input:checked + .pick-face {
+    outline: 3px solid Highlight;
+  }
+
+  .slot:not(.is-collapsed) .pick-input:checked + .pick-face::before {
+    border-width: 6px;
+  }
+
+  .pick-input:focus-visible + .pick-face {
+    outline-color: Highlight !important;
+  }
+}

@@ -1,0 +1,224 @@
+/* Items (E3): the item tile, the inventory grid and the item panel of the lineup. */
+
+/* The tier is the left rail, its icon and its name; the bonus is the big number. */
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 10px 10px 10px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--tc);
+  color: var(--chalk);
+  font-weight: 400;
+  text-align: left;
+}
+
+.item-tier {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 5px;
+  color: var(--tc);
+  font: 700 var(--text-meta) / 1.2 var(--font-text);
+}
+
+.item-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.item-name {
+  font: 700 1.125rem / 1.15 var(--font-display);
+}
+
+.item-role {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font: 700 var(--text-meta) / 1.3 var(--font-text);
+}
+
+.item-goal {
+  color: var(--muted);
+  font-size: var(--text-meta);
+  line-height: 1.35;
+}
+
+.item-bonus {
+  text-align: right;
+}
+
+.item-bonus b {
+  display: block;
+  font: 700 1.5rem / 1 var(--font-display);
+}
+
+.item-bonus small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.item-meta,
+.item-why {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px var(--space-3);
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-meta);
+  line-height: 1.3;
+}
+
+.item-meta {
+  flex-wrap: wrap;
+}
+
+.item-meta span:first-child,
+.item-why {
+  font-weight: 700;
+}
+
+.item-why {
+  gap: 5px;
+}
+
+.item-why .icon {
+  margin-top: 1px;
+}
+
+/* Cannot be chosen now: dashed, with the reason in words. */
+.item-off {
+  background: none;
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.item-off .item-name,
+.item-off .item-bonus b {
+  color: var(--muted);
+}
+
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-2);
+}
+
+.items > li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* ---------- M3: item panel of the lineup ---------- */
+.equip {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.equip-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: var(--space-2);
+}
+
+/* One slot: the rail is the tier of its card. Open and closed without a script (a details element). */
+.equip-slot {
+  min-width: 0;
+  padding: 10px 10px 10px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--tc, var(--line-strong));
+}
+
+.equip-slot-none {
+  background: none;
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.equip-slot summary {
+  cursor: pointer;
+}
+
+.equip-title {
+  font: 700 1.0625rem / 1.25 var(--font-display);
+}
+
+.equip-title .icon {
+  margin-right: 5px;
+}
+
+.equip-count {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.equip-label,
+.equip-slot .items,
+.equip-slot .muted,
+.equip-form {
+  margin-top: var(--space-2);
+}
+
+.equip-label {
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
+.equip-slot .item {
+  background: var(--raised);
+}
+
+.equip-slot .item-off {
+  background: none;
+}
+
+.equip-form,
+.item-picks {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.equip-form .button,
+.items form .button {
+  justify-self: start;
+  min-width: 9rem;
+}
+
+/* An item to choose: the same radio-and-label pattern as the card pickers, with the radio drawn in the tile. */
+.item-face .item-tier::before {
+  content: "";
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 3px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.pick-input:checked + .item-face .item {
+  border-color: var(--chalk);
+  border-left-color: var(--tc);
+  box-shadow: 0 0 0 2px var(--chalk);
+}
+
+.pick-input:checked + .item-face .item-tier::before {
+  background: radial-gradient(var(--chalk) 42%, transparent 48%);
+  border-color: var(--chalk);
+}
+
+@media (forced-colors: active) {
+  .pick-input:checked + .item-face .item {
+    outline: 3px solid Highlight;
+  }
+}

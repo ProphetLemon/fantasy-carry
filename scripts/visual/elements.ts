@@ -131,6 +131,18 @@ const week = (world: World, index: number) => world.weeks[index - 1]!;
 /** First card of a tier group on the collection page. */
 const cardOf = (tier: string) => [`#tier-${tier} .card`, `#tier-${tier} li`];
 
+/** Air around a single card: its shadow and its tilt fit, its caption and its neighbours stay out. */
+const CARD_PAD = 13;
+
+/** Air around a card that lifts and turns: its tilt and its longer shadow fit. */
+const MOTION_PAD = 34;
+
+/** Leaves the first card of a tier group alone on the page (its heading, neighbours and captions keep their space). */
+const alone = (tier: string): Action => ({
+  do: 'eval',
+  script: `for (const el of document.querySelectorAll('#tier-${tier} h2, #tier-${tier} li:not(:first-child), #tier-${tier} li:first-child > :not(.card)')) el.style.visibility = 'hidden'`,
+});
+
 /** Pointer path across a card: the four corners, then the centre (fractions of the box). */
 const CORNERS: [number, number][] = [
   [0.5, 0.5],
@@ -150,14 +162,14 @@ const e1: ElementSpec = {
     {
       url: lec('cards'),
       shots: [
-        ...[...TIER_NAMES].reverse().map((tier) => ({ name: `player-${tier}`, clip: cardOf(tier), pad: 16 })),
+        ...[...TIER_NAMES].reverse().map((tier) => ({ name: `player-${tier}`, clip: cardOf(tier), pad: CARD_PAD })),
         ...[...TIER_NAMES].reverse().map((tier) => ({ name: `player-row-${tier}`, clip: [`#tier-${tier} .board`, `#tier-${tier}`], viewports: ['desktop' as const] })),
         { name: 'collection-first-screen', viewportOnly: true },
       ],
     },
     {
       url: lec('cards?show=coaches'),
-      shots: [...[...TIER_NAMES].reverse().map((tier) => ({ name: `coach-${tier}`, clip: cardOf(tier), pad: 16 }))],
+      shots: [...[...TIER_NAMES].reverse().map((tier) => ({ name: `coach-${tier}`, clip: cardOf(tier), pad: CARD_PAD }))],
     },
     {
       // Pointer resting on a card (hover/focus lift). Desktop only: there is no hover on a phone.
@@ -166,8 +178,8 @@ const e1: ElementSpec = {
       shots: ['gold', 'purple', 'gray'].map((tier) => ({
         name: `player-${tier}-hover`,
         clip: cardOf(tier),
-        pad: 28,
-        actions: [{ do: 'hover', selector: `#tier-${tier} .card`, at: [0.78, 0.2] } as Action, { do: 'wait', ms: 450 } as Action],
+        pad: MOTION_PAD,
+        actions: [alone(tier), { do: 'hover', selector: `#tier-${tier} .card`, at: [0.78, 0.2] } as Action, { do: 'wait', ms: 450 } as Action],
       })),
     },
     {
@@ -184,7 +196,8 @@ const e1: ElementSpec = {
       target: '#tier-gold .card',
       path: CORNERS,
       clip: cardOf('gold'),
-      pad: 40,
+      pad: MOTION_PAD,
+      before: [alone('gold')],
     },
     {
       name: 'tilt-purple',
@@ -194,7 +207,8 @@ const e1: ElementSpec = {
       target: '#tier-purple .card',
       path: CORNERS,
       clip: cardOf('purple'),
-      pad: 40,
+      pad: MOTION_PAD,
+      before: [alone('purple')],
     },
   ],
 };
@@ -223,6 +237,13 @@ const e2: ElementSpec = {
           actions: [{ do: 'click', selector: 'details.equip-slot summary' }, { do: 'wait', ms: 250 }],
         },
         { name: 'open-slot-picker', clip: ['#slot-Top', '.slot'], pad: 12 },
+        {
+          // The list of one slot, opened from its card: the compact rows every card of the roster is drawn as.
+          name: 'open-slot-picker-list',
+          clip: ['#slot-Top', '.slot'],
+          pad: 12,
+          actions: [{ do: 'click', selector: '#slot-Top [data-slot-toggle]' }, { do: 'wait', ms: 250 }],
+        },
       ],
     },
     {

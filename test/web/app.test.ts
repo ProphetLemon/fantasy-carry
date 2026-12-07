@@ -62,7 +62,7 @@ describe('web skeleton', () => {
     assert.match(html, /<a href="https:\/\/lol\.fandom\.com"[^>]*>Leaguepedia<\/a>/);
     assert.match(html, /<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/3\.0\/"[^>]*>CC BY-SA<\/a>/);
     assert.match(html, /<script src="\/vendor\/htmx\.min\.js" defer><\/script>/);
-    assert.match(html, /<link rel="stylesheet" href="\/css\/app\.css">/);
+    assert.match(html, /<link rel="stylesheet" href="\/css\/tokens\.css">\s*<link rel="stylesheet" href="\/css\/base\.css">/);
     assert.doesNotMatch(html, /https?:\/\/(?!lol\.fandom\.com|creativecommons\.org)[a-z0-9.-]+\/[^"']*\.(js|css)/i, 'no CDN assets');
   });
 
@@ -166,7 +166,7 @@ describe('web skeleton', () => {
     assert.equal(js.statusCode, 200);
     assert.match(String(js.headers['content-type']), /javascript/);
     assert.ok(js.body.length > 10_000, 'htmx is a real file');
-    const css = await app.inject({ method: 'GET', url: '/css/app.css' });
+    const css = await app.inject({ method: 'GET', url: '/css/base.css' });
     assert.equal(css.statusCode, 200);
     assert.match(String(css.headers['content-type']), /^text\/css/);
   });

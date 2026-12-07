@@ -155,7 +155,7 @@ describe('champion art on cards (S3)', () => {
 
 describe('static caching and CSP (S3)', () => {
   test('/champions/* is immutable for a year while other static files keep their policy', async (t) => {
-    const css = await withArt.inject({ method: 'GET', url: '/css/app.css' });
+    const css = await withArt.inject({ method: 'GET', url: '/css/card.css' });
     assert.equal(css.statusCode, 200);
     assert.equal(css.headers['cache-control'], 'public, max-age=3600');
     if (!existsSync(new URL('../../public/champions/Ahri.png', import.meta.url))) {

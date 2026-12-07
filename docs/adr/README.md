@@ -17,6 +17,7 @@ Each file records one decision: its context, the choice made, what follows from 
 | [0009](0009-testing-strategy.md) | Testing strategy: node:test, test-first, real Postgres, no network | Accepted | `node:test`; test-first; isolated Postgres schemas; no network in tests; CI on push and PR. |
 | [0010](0010-card-art-signature-champion.md) | Card art: the player's signature champion from Data Dragon | Accepted | Most-played champion of the season as card art; Data Dragon icons served from our origin; no player photos. |
 | [0011](0011-visual-direction-noche-de-draft.md) | Visual direction A: "Noche de draft" | Accepted | Dark indigo stage, cut-corner cards, coral reserved for the lock; card-list pickers with champion art. |
+| [0012](0012-card-art-loading-screen.md) | Card art: loading-screen art on large card faces | Proposed | Data Dragon loading-screen art fills large card faces (square icon where the card is small); amends 0010; Riot review of App ID 917712 pending; one-line fallback to icons. |
 
 ## Adding an ADR
 

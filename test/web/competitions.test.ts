@@ -4,7 +4,6 @@
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import type { FastifyInstance } from 'fastify';
 import { upsertMatches, upsertTeams, upsertTournament } from '../../src/esports/repository.ts';
 import { en } from '../../src/web/i18n/en.ts';
@@ -16,6 +15,7 @@ import { createTestDb } from '../helpers/db.ts';
 import type { TestDb } from '../helpers/db.ts';
 import { seedLec } from '../lineups/seed.ts';
 import type { Seed } from '../lineups/seed.ts';
+import { readStyles } from './helpers.ts';
 import { signIn, startApp, textOf } from './pages/helpers.ts';
 import type { Browser, Clock } from './pages/helpers.ts';
 
@@ -113,7 +113,7 @@ describe('competition cards (S6)', () => {
     assert.equal(card(html, 'les').accent, 'les');
     assert.equal(card(html, 'nova').accent, 'other', 'an unknown slug never becomes a class name');
 
-    const css = await readFile(new URL('../../public/css/app.css', import.meta.url), 'utf8');
+    const css = await readStyles();
     const accent = (key: string) =>
       new RegExp(`\\.competition-${key}\\s*\\{[^}]*--accent:\\s*var\\((--[a-z-]+)\\)`).exec(css)?.[1] ?? assert.fail(`no accent for ${key}`);
     const accents = [accent('lec'), accent('les'), accent('other')];

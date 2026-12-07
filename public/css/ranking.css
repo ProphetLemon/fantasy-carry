@@ -1,0 +1,191 @@
+/* Results, ranking and private leagues (E6, E8): status, scores, tables and league lists. */
+
+/* ---------- Results and ranking ---------- */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 2px solid var(--chalk);
+  font: 700 var(--text-note) / 1.4 var(--font-text);
+}
+
+/* Filled means settled: wording, icon shape and fill change, not hue. */
+.status-final {
+  background: var(--chalk);
+  color: var(--stage);
+}
+
+.score {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--space-3);
+  align-items: end;
+  padding: var(--space-3) 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.score small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.score-big {
+  display: block;
+  font: 700 var(--text-score) / 0.95 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.score-side {
+  display: block;
+  font: 700 1.375rem / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.table caption {
+  padding-bottom: var(--space-1);
+  font-weight: 700;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  border-bottom: 2px solid var(--line-strong);
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 700;
+}
+
+.table tbody th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.table td.num {
+  font: 700 1.1875rem / 1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table .num {
+  text-align: right;
+}
+
+.table small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.table tfoot th,
+.table tfoot td {
+  border-top: 2px solid var(--chalk);
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+/* "You": a raised row, a chalk bar, bold text and the word itself. */
+.table .is-you th,
+.table .is-you td {
+  background: var(--raised);
+  font-weight: 700;
+}
+
+.table .is-you th {
+  box-shadow: inset 5px 0 var(--chalk);
+}
+
+.table-rank tbody th {
+  padding-left: var(--space-3);
+  font: 700 1.1875rem / 1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-line {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.card-line .card-art {
+  width: 2.25rem;
+  height: 2.25rem;
+  outline-color: var(--tier-1);
+}
+
+.card-line .card-art-glyph {
+  color: var(--tier-1);
+}
+
+.team-badge {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  font: 700 0.75rem / 1.5 var(--font-text);
+}
+
+/* ---------- Private leagues ---------- */
+.league-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-3);
+}
+
+.league-row {
+  gap: var(--space-1);
+  min-height: 100%;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.league-row:hover {
+  border-color: var(--line-strong);
+}
+
+.league-row b {
+  font: 700 var(--text-head) / 1.2 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.member-list {
+  border-top: 1px solid var(--line);
+}
+
+.member-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: 3.25rem;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.member-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

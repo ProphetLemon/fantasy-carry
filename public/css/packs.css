@@ -1,0 +1,139 @@
+/* Packs (E4): sealed packs, the daily card and the reveal of what a pack held. */
+
+/* A sealed pack: a tall shape with the cut corner and a crimped top edge. Decoration; its name is text beside it. */
+.pack {
+  position: relative;
+  display: grid;
+  flex: none;
+  align-content: space-between;
+  width: 5.75rem;
+  height: 8rem;
+  padding: 20px 6px var(--space-2);
+  background: linear-gradient(225deg, transparent 14px, var(--raised) 0);
+  border-bottom: 6px double var(--chalk);
+  color: var(--chalk);
+  text-align: center;
+}
+
+.pack::before {
+  content: "";
+  position: absolute;
+  inset: 0 14px auto 0;
+  height: 9px;
+  background: repeating-linear-gradient(90deg, var(--chalk) 0 5px, transparent 5px 10px);
+}
+
+.pack b {
+  font: 700 0.8125rem / 1.1 var(--font-display);
+  overflow-wrap: normal;
+}
+
+.pack span {
+  font: 700 1.5rem / 1 var(--font-display);
+}
+
+.pack-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-3);
+}
+
+.pack-row {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.pack-text,
+.pack-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.daily .reveal {
+  grid-template-columns: minmax(0, 13rem);
+  justify-content: center;
+}
+
+.daily .reveal:has(.item) {
+  grid-template-columns: minmax(0, 22rem);
+}
+
+.daily .reveal-slot {
+  grid-column: auto;
+}
+
+/* The contents of a pack. Plain: the cards are there. With `reveal-go` (asked for once, by the request that opened
+   the pack): each card arrives face down and turns on its vertical axis, one after another, same length for every
+   tier. No script: the result was drawn and stored on the server before this page existed. */
+.reveal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-3) 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* An item tile is a sentence: it takes two columns where a card takes one. */
+.reveal-slot:has(.item) {
+  grid-column: span 2;
+}
+
+.reveal-slot,
+.reveal-face {
+  display: grid;
+  min-width: 0;
+}
+
+.reveal-slot > * {
+  grid-area: 1 / 1;
+}
+
+.reveal-face > .item {
+  align-self: start;
+}
+
+.reveal-slot:nth-child(2) { --wait: 0.6s; }
+.reveal-slot:nth-child(3) { --wait: 1.1s; }
+.reveal-slot:nth-child(4) { --wait: 1.6s; }
+.reveal-slot:nth-child(5) { --wait: 2.1s; }
+
+.reveal-go .card-back {
+  animation: card-back-out 0.2s var(--wait, 0.1s) forwards;
+}
+
+.reveal-go .reveal-face {
+  animation: card-face-in 0.22s calc(var(--wait, 0.1s) + 0.2s) forwards;
+  transform: scaleX(0);
+}
+
+@keyframes card-back-out {
+  to {
+    transform: scaleX(0);
+    visibility: hidden;
+  }
+}
+
+@keyframes card-face-in {
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No pack animation at all: the cards are shown at once, with no backs, no delay and no transform. */
+  .reveal-go .card-back {
+    display: none;
+  }
+
+  .reveal-go .reveal-face {
+    animation: none;
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pack {
+    border: 2px solid CanvasText;
+  }
+}

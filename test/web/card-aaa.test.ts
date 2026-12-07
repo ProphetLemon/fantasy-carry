@@ -1,0 +1,287 @@
+/**
+ * The AAA card (odd/tasks/aaa-visual.md, V2): large faces show the champion's loading-screen art (ADR 0012) with the
+ * square icon as the fallback, the cost is a gem with a numeral, item sockets replace their caption, the tier is told
+ * by material and ornament with its name kept for assistive technology, and the style is split into per-element
+ * files with a self-hosted font, self-hosted textures and a progressive motion script.
+ */
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import type { FastifyInstance } from 'fastify';
+import { en } from '../../src/web/i18n/en.ts';
+import type { MessageKey } from '../../src/web/i18n/en.ts';
+import { es } from '../../src/web/i18n/es.ts';
+import { createEta } from '../../src/web/view.ts';
+import { createTestDb } from '../helpers/db.ts';
+import type { TestDb } from '../helpers/db.ts';
+import { seedLec } from '../lineups/seed.ts';
+import type { Seed } from '../lineups/seed.ts';
+import { readStyles, scriptPaths, stylesheetPaths } from './helpers.ts';
+import { pickerOptions, signIn, startApp, textOf } from './pages/helpers.ts';
+import type { Browser, Clock } from './pages/helpers.ts';
+
+const WEEK2_OPEN = new Date('2027-01-19T12:00:00Z');
+const VERSION = '16.99.1';
+const clock: Clock = { now: WEEK2_OPEN };
+
+let testDb: TestDb;
+let seed: Seed;
+let root: string;
+const apps: FastifyInstance[] = [];
+let counter = 0;
+
+const ICONS = JSON.stringify({ version: VERSION, generatedAt: '2026-12-04T00:00:00.000Z', champions: { Ahri: { id: 'Ahri', file: 'Ahri.png' } } });
+
+/** An app whose champions directory has the icon manifest and, when given, this `loading/manifest.json`. */
+async function appWith(name: string, loading: string | null): Promise<FastifyInstance> {
+  const dir = join(root, name);
+  await mkdir(join(dir, 'loading'), { recursive: true });
+  await writeFile(join(dir, 'manifest.json'), ICONS);
+  if (loading !== null) await writeFile(join(dir, 'loading', 'manifest.json'), loading);
+  const app = await startApp(testDb.sql, clock, { championsDir: dir });
+  apps.push(app);
+  return app;
+}
+
+async function memberWithMid(app: FastifyInstance): Promise<Browser> {
+  const browser = await signIn(app, `aaa-user-${counter++}`);
+  assert.equal((await browser.post('/competitions/lec/join', {})).statusCode, 303);
+  const res = await browser.post('/c/lec/lineup', {
+    tournamentId: String(seed.week2.tournamentId),
+    weekLabel: seed.week2.weekLabel,
+    Top: '',
+    Jungle: '',
+    Mid: String(seed.player('Alpha', 'Mid')),
+    Bot: '',
+    Support: '',
+    coach: '',
+  });
+  assert.equal(res.statusCode, 200, res.body);
+  return browser;
+}
+
+const splashes = (html: string) => [...html.matchAll(/<img\b[^>]*class="card-splash"[^>]*>/g)].map((m) => m[0]);
+const icons = (html: string) => [...html.matchAll(/<img\b[^>]*class="card-art"[^>]*>/g)].map((m) => m[0]);
+const weekPath = () => `/c/lec/weeks/${seed.week2.tournamentId}/${encodeURIComponent(seed.week2.weekLabel)}`;
+
+before(async () => {
+  testDb = await createTestDb({ migrate: true });
+  seed = await seedLec(testDb.sql);
+  await testDb.sql`update player_game_stats set champion = 'Ahri' where player_id = ${seed.player('Alpha', 'Mid')}`;
+  root = await mkdtemp(join(tmpdir(), 'card-aaa-'));
+});
+
+after(async () => {
+  for (const app of apps) await app.close();
+  await rm(root, { recursive: true, force: true });
+  await testDb?.cleanup();
+});
+
+describe('loading-screen art on large card faces (ADR 0012)', () => {
+  for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
+    test(`a champion listed in loading/manifest.json adds the portrait art next to the icon (${lang})`, async () => {
+      const app = await appWith(`listed-${lang}`, JSON.stringify({ version: VERSION, generatedAt: '2026-12-06T00:00:00.000Z', ids: ['Ahri'] }));
+      const browser = await memberWithMid(app);
+      const html = (await browser.get(`/c/lec/lineup?lang=${lang}`)).body;
+      const mid = pickerOptions(html, 'Mid')?.find((option) => option.selected)?.html ?? assert.fail('no chosen Mid');
+      const [splash, ...more] = splashes(mid);
+      assert.ok(splash, 'the chosen Mid card has the loading-screen art');
+      assert.equal(more.length, 0);
+      assert.equal(splashes(html).length, 1, 'and no other card has it');
+      assert.match(splash, new RegExp(`src="/champions/loading/Ahri_0\\.jpg\\?v=${VERSION.replaceAll('.', '\\.')}"`));
+      assert.ok(splash.includes(`alt="${catalog['art.alt'].replace('{champion}', 'Ahri')}"`), splash);
+      assert.match(splash, /width="308"/);
+      assert.match(splash, /height="560"/);
+      assert.match(splash, /loading="lazy"/);
+      assert.match(splash, /decoding="async"/);
+      // The square icon stays: it is what the compact picker row and a browser without the art show.
+      assert.equal(icons(mid).length, 1);
+      assert.match(icons(mid)[0] ?? '', new RegExp(`src="/champions/Ahri\\.png\\?v=${VERSION.replaceAll('.', '\\.')}"`));
+    });
+  }
+
+  test('without loading/manifest.json, with an invalid one or without the champion in it, cards fall back to the icon', async () => {
+    for (const [name, loading] of [
+      ['absent', null],
+      ['invalid', '{not json'],
+      ['wrong-shape', JSON.stringify({ version: VERSION, ids: 'Ahri' })],
+      ['other-champion', JSON.stringify({ version: VERSION, ids: ['Zed'] })],
+      ['unsafe-id', JSON.stringify({ version: VERSION, ids: ['../Ahri', 'Ahri/..'] })],
+    ] as const) {
+      const browser = await memberWithMid(await appWith(name, loading));
+      const res = await browser.get('/c/lec/lineup');
+      assert.equal(res.statusCode, 200, name);
+      assert.equal(splashes(res.body).length, 0, `${name}: no loading art`);
+      assert.equal(icons(res.body).length, 1, `${name}: the icon is still there`);
+    }
+  });
+
+  test('result rows keep the small icon only', async () => {
+    const app = await appWith('results', JSON.stringify({ version: VERSION, ids: ['Ahri'] }));
+    const browser = await memberWithMid(app);
+    const res = await browser.get(weekPath());
+    assert.equal(res.statusCode, 200);
+    assert.equal(splashes(res.body).length, 0);
+    assert.equal(icons(res.body).length, 1);
+  });
+});
+
+describe('card face: cost gem, sockets, tier ornament', () => {
+  const render = (card: Record<string, unknown>, catalog: Record<MessageKey, string> = en) =>
+    createEta().render('card', {
+      t: (key: MessageKey) => catalog[key],
+      card: { tier: 4, role: 'Mid', coach: false, name: 'Caps', team: 'G2 Esports', subtitle: '', art: null, note: '', noteId: '', flagged: false, ...card },
+    });
+
+  test('the cost is a numeral on a gem, with the word kept for assistive technology', () => {
+    for (const catalog of [en, es]) {
+      const html = render({ cost: '8' }, catalog);
+      const cost = /<span class="card-cost">([\s\S]*?<\/b>)<\/span>/.exec(html)?.[1] ?? assert.fail(html);
+      assert.match(cost, /<use href="#gem">/);
+      assert.match(cost, /<b>8<\/b>/);
+      assert.match(cost, new RegExp(`<span class="visually-hidden">${catalog['card.cost']} </span>`));
+      assert.ok(textOf(html).includes(`${catalog['card.cost']} 8`));
+    }
+    assert.doesNotMatch(render({}), /card-cost/, 'no cost, no gem');
+  });
+
+  test('item sockets are drawn one per slot, the filled ones marked, and their caption is for assistive technology only', () => {
+    const html = render({ slots: { total: 3, filled: 1, text: '1/3 items' } });
+    const sockets = /<span class="card-slots">([\s\S]*?)<\/span><\/span>/.exec(html)?.[1] ?? assert.fail(html);
+    assert.equal(sockets.match(/<i\b/g)?.length, 3);
+    assert.equal(sockets.match(/<i class="is-filled">/g)?.length, 1);
+    assert.match(sockets, /<span class="visually-hidden">1\/3 items$/);
+    const none = render({ tier: 1, slots: { total: 0, filled: 0, text: 'No item slots' } });
+    assert.doesNotMatch(none, /<i\b/);
+    assert.ok(textOf(none).includes('No item slots'));
+  });
+
+  test('the tier keeps its name and its own ornament; the team and the name are single elements', () => {
+    for (const tier of [1, 2, 3, 4, 5] as const) {
+      const html = render({ tier });
+      assert.match(html, new RegExp(`<span class="card-tier"><svg[^>]*><use href="#t${tier}"></use></svg><span class="card-tier-name">${en[`tier.${tier}`]}</span></span>`));
+    }
+    const html = render({});
+    assert.match(html, /<span class="card-name">Caps<\/span>/);
+    assert.match(html, /<span class="card-team">G2 Esports<\/span>/);
+    assert.doesNotMatch(html, /\sstyle=/);
+  });
+
+  test('a long name is marked so it can be set smaller instead of breaking a word', async () => {
+    assert.match(render({ name: 'Caps' }), /<span class="card-name">Caps<\/span>/);
+    assert.match(render({ name: 'BrokenBlade1' }), /<span class="card-name">BrokenBlade1<\/span>/, '12 characters fit');
+    assert.match(render({ name: 'Nova Syndicate' }), /<span class="card-name card-name-long">Nova Syndicate<\/span>/);
+    assert.match(render({ name: 'Stormcallers Academy' }), /<span class="card-name card-name-xlong">Stormcallers Academy<\/span>/);
+    const css = await readStyles();
+    assert.match(css, /\.card\s*\{[^}]*overflow-wrap: normal/, 'a word is never broken on the card face');
+    for (const name of ['card-team', 'card-name']) {
+      assert.match(css, new RegExp(`\\.${name}\\b[^{]*\\{[^}]*text-overflow: ellipsis`), `${name} is cut with an ellipsis`);
+    }
+  });
+
+  test('the gem is defined once in the page sprite', async () => {
+    const app = await appWith('sprite', null);
+    const html = (await app.inject({ method: 'GET', url: '/' })).body;
+    assert.equal(html.split('<symbol id="gem"').length - 1, 1);
+  });
+});
+
+describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
+  const ORDER = ['tokens', 'base', 'card', 'board', 'items', 'packs', 'collection', 'ranking', 'pages'].map((name) => `/css/${name}.css`);
+
+  test('the layout links one stylesheet per element in a fixed order, and every one is served as CSS', async () => {
+    assert.deepEqual(await stylesheetPaths(), ORDER);
+    const app = await appWith('styles', null);
+    const html = (await app.inject({ method: 'GET', url: '/' })).body;
+    const linked = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
+    assert.deepEqual(linked, ORDER);
+    for (const url of ORDER) {
+      const res = await app.inject({ method: 'GET', url });
+      assert.equal(res.statusCode, 200, url);
+      assert.match(String(res.headers['content-type']), /^text\/css/, url);
+      assert.ok(res.body.trim().length > 0, `${url} is not empty`);
+    }
+  });
+
+  test('the stylesheets only request our own font and textures', async () => {
+    const css = await readStyles();
+    assert.doesNotMatch(css, /@import/);
+    const urls = [...css.matchAll(/url\(([^)]*)\)/g)].map((m) => (m[1] ?? '').replace(/^["']|["']$/g, ''));
+    assert.ok(urls.length > 0);
+    for (const url of urls) assert.match(url, /^\/(fonts|textures)\/[a-z0-9-]+\.(woff2|svg|webp)$/, url);
+    const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+    assert.equal(faces.length, 1, 'one self-hosted font');
+    assert.match(faces[0] ?? '', /font-display:\s*swap/);
+    assert.match(faces[0] ?? '', /src:\s*url\(["']?\/fonts\/big-shoulders-display\.woff2["']?\)\s*format\(["']woff2["']\)/);
+  });
+
+  test('the font and every texture are served from our origin, the font with its license next to it', async () => {
+    const app = await appWith('assets', null);
+    const css = await readStyles();
+    const urls = new Set([...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1] ?? ''));
+    let fontBytes = 0;
+    let textureBytes = 0;
+    for (const url of urls) {
+      const res = await app.inject({ method: 'GET', url });
+      assert.equal(res.statusCode, 200, url);
+      if (url.startsWith('/fonts/')) {
+        assert.match(String(res.headers['content-type']), /font\/woff2/, url);
+        fontBytes += res.rawPayload.length;
+      } else {
+        assert.match(String(res.headers['content-type']), /image\/(svg\+xml|webp)/, url);
+        assert.doesNotMatch(res.body, /<script|href="http|url\(http/i, `${url}: a texture requests nothing`);
+        textureBytes += res.rawPayload.length;
+      }
+    }
+    assert.ok(fontBytes > 0 && fontBytes <= 40_000, `font is ${fontBytes} bytes`);
+    assert.ok(textureBytes <= 12_000, `textures are ${textureBytes} bytes`);
+    const license = await readFile(new URL('../../public/fonts/OFL.txt', import.meta.url), 'utf8');
+    assert.match(license, /SIL Open Font License, Version 1\.1/);
+    assert.match(license, /Big Shoulders/);
+  });
+
+  test('the motion script is a deferred same-origin file and the scripts stay under 40 KB compressed', async () => {
+    const scripts = await scriptPaths();
+    assert.deepEqual(scripts, ['/vendor/htmx.min.js', '/js/app.js', '/js/motion.js']);
+    const app = await appWith('motion', null);
+    let gzip = 0;
+    for (const url of scripts) {
+      const res = await app.inject({ method: 'GET', url });
+      assert.equal(res.statusCode, 200, url);
+      assert.match(String(res.headers['content-type']), /javascript/, url);
+      gzip += gzipSync(res.body).length;
+    }
+    assert.ok(gzip <= 40_000, `scripts are ${gzip} bytes gzipped`);
+  });
+
+  test('motion is an enhancement: springs on animation frames, nothing for reduced motion, no inline style attribute', async () => {
+    const js = await readFile(new URL('../../public/js/motion.js', import.meta.url), 'utf8');
+    assert.match(js, /prefers-reduced-motion: reduce/);
+    assert.match(js, /requestAnimationFrame/);
+    assert.match(js, /pointermove/);
+    assert.match(js, /setProperty\(/, 'the highlight follows the pointer through custom properties');
+    assert.doesNotMatch(js, /setAttribute\(\s*['"]style|innerHTML|eval\(|new Function/);
+  });
+
+  test('reduced motion and forced colors keep a static, readable card', async () => {
+    const css = await readStyles();
+    const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1] ?? '').join('\n');
+    assert.match(reduced, /\.card[^{]*\{[^}]*animation: none/, 'no sheen animation');
+    assert.match(reduced, /\.card-in\s*\{[^}]*transform: none/, 'no tilt');
+    const forced = [...css.matchAll(/@media \(forced-colors: active\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1] ?? '').join('\n');
+    assert.match(forced, /\.card-tier-name\s*\{/, 'the tier name is shown as text');
+    assert.match(forced, /\.card-in\s*\{[^}]*border:/);
+  });
+
+  test('the card keeps one silhouette: no tier changes its shape or its size', async () => {
+    const css = await readStyles();
+    const tierRules = [...css.matchAll(/([^{}]*\.t[1-5]\b[^{}]*)\{([^}]*)\}/g)].map((m) => [m[1] ?? '', m[2] ?? ''] as const);
+    assert.ok(tierRules.length >= 5);
+    for (const [selector, body] of tierRules) {
+      assert.doesNotMatch(body, /clip-path|aspect-ratio|(?:^|[\s;])(?:min-|max-)?(?:width|height)\s*:|border-radius|padding/, selector.trim());
+    }
+  });
+});

@@ -338,7 +338,7 @@ describe('packs', () => {
   });
 
   test('the reveal is CSS only and reduced motion shows the cards at once', async () => {
-    const css = (await app.inject({ method: 'GET', url: '/css/app.css' })).body;
+    const css = (await app.inject({ method: 'GET', url: '/css/packs.css' })).body;
     assert.match(css, /\.reveal-go \.reveal-face\s*\{[^}]*animation:/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\.reveal-go \.reveal-face\s*\{[^}]*animation: none/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\.reveal-go \.card-back\s*\{[^}]*display: none/);

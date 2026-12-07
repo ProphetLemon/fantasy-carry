@@ -1,0 +1,721 @@
+/* Base: reset, type, the page frame (header, tabs, footer), controls and plain surfaces. Mobile first.
+   Hue belongs to the cards (the five tiers) and coral means the lock. */
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* A focused control is never fully under the bottom tab bar (WCAG 2.4.11). */
+  scroll-padding-bottom: 5.5rem;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--stage);
+  color: var(--chalk);
+  font: var(--text-body) / 1.45 var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: 85%;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-title);
+  line-height: 1.05;
+}
+
+h1 small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font: 400 0.9375rem / 1.3 var(--font-text);
+}
+
+h2 {
+  font-size: var(--text-head);
+  line-height: 1.2;
+}
+
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+main:focus {
+  outline: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -5rem;
+  left: var(--space-4);
+  z-index: 30;
+  padding: var(--space-3) var(--space-4);
+  background: var(--chalk);
+  color: var(--stage);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+}
+
+.sprite {
+  position: absolute;
+}
+
+.icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+  vertical-align: -0.12em;
+}
+
+/* The mark cut out of a filled icon takes the color behind the icon. */
+.knock {
+  stroke: var(--knock, var(--surface));
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: var(--text-note);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.stack > * {
+  min-width: 0;
+}
+
+/* ---------- Page frame ---------- */
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  font: 700 1.125rem / 1 var(--font-display);
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: linear-gradient(225deg, transparent 6px, var(--chalk) 0);
+  color: var(--stage);
+  font: 700 0.75rem / 1 var(--font-text);
+}
+
+.site-nav {
+  margin-left: auto;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: var(--text-note);
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+}
+
+main > * {
+  min-width: 0;
+}
+
+main > p,
+.prose {
+  max-width: var(--measure);
+}
+
+.prose,
+.prose section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.prose section {
+  margin-top: var(--space-2);
+}
+
+/* Plain-language lists (the privacy policy): bullets come back, which the global reset removes. */
+.bullets {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.site-footer {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.site-footer > * {
+  width: 100%;
+  max-width: calc(var(--page) - 2 * var(--space-4));
+  margin-inline: auto;
+}
+
+.site-footer a {
+  color: var(--chalk);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  font-size: var(--text-note);
+}
+
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.footer-links a[aria-current] {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Competition tabs: a bottom bar on phones, a row of text tabs above the heading on wide screens. */
+.tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.tabs ul {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+
+.tabs a {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 3.5rem;
+  padding: 7px 2px var(--space-2);
+  border-top: 3px solid transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tabs .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Five tabs share a phone's width: a label never spills over its neighbors. */
+.tabs a > span:not(.badge) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* On the phone bar the current tab is marked by color and the top rule, not bold: bold widens "Clasificación"
+   past its fifth of a 390 px screen. The desktop tabs (below) keep the bold weight. */
+.tabs a[aria-current] {
+  border-top-color: var(--chalk);
+  color: var(--chalk);
+}
+
+.tabs a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Room for the bar under the footer; everywhere when :has() is not supported. */
+.site-footer {
+  padding-bottom: 5rem;
+}
+
+@supports selector(:has(*)) {
+  .site-footer {
+    padding-bottom: var(--space-4);
+  }
+
+  body:has(.tabs) .site-footer {
+    padding-bottom: 5rem;
+  }
+}
+
+/* ---------- Controls ---------- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-4);
+  background: none;
+  border: 2px solid var(--chalk);
+  border-radius: var(--radius);
+  color: var(--chalk);
+  cursor: pointer;
+  font: 700 var(--text-body) / 1.2 var(--font-text);
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.button:hover {
+  background-color: var(--raised);
+}
+
+/* The primary action: chalk with the signature corner cut. One per screen. */
+.button-primary {
+  background: linear-gradient(225deg, transparent var(--cut-button), var(--chalk) 0);
+  border: 0;
+  color: var(--stage);
+}
+
+.button-primary:hover {
+  background: linear-gradient(225deg, transparent var(--cut-button), #fff 0);
+}
+
+.button-danger {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.button-small {
+  min-height: 2.75rem;
+  border: 1px solid var(--line-strong);
+  font-size: var(--text-note);
+}
+
+.button-block,
+.button-save,
+.panel > .button {
+  display: flex;
+  width: 100%;
+}
+
+.button[aria-disabled="true"] {
+  border: 2px dashed var(--line-strong);
+  color: var(--muted);
+  cursor: default;
+}
+
+.button[aria-disabled="true"]:hover {
+  background: none;
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.actions .button {
+  display: flex;
+  width: 100%;
+}
+
+.field label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 700;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 var(--space-3);
+  background: var(--stage);
+  border: 2px solid var(--line-strong);
+  border-radius: 0;
+  color: var(--chalk);
+  font: inherit;
+}
+
+.input[aria-invalid="true"] {
+  border-style: dashed;
+  border-color: var(--signal);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: var(--text-note);
+}
+
+/* ---------- Surfaces ---------- */
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.panel > * {
+  min-width: 0;
+}
+
+.panel-danger {
+  border: 2px dashed var(--signal);
+}
+
+.notice {
+  --knock: var(--surface);
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.625rem var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-size: 0.9375rem;
+}
+
+.notice > .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 1px;
+}
+
+/* Dashed means "needs attention"; solid coral means "refused". Never color alone: icon, title and border style. */
+.notice-warn {
+  border: 2px dashed var(--signal);
+}
+
+.notice-warn > .icon,
+.notice-error > .icon {
+  color: var(--signal);
+}
+
+.notice-error {
+  --knock: var(--error-tint);
+  background: var(--error-tint);
+  border: 2px solid var(--signal);
+}
+
+.notice-title {
+  font-weight: 700;
+}
+
+.notice ul {
+  margin-top: var(--space-1);
+  padding-left: 1.125rem;
+  list-style: disc;
+}
+
+.status-region {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* An empty live region stays in the page (so later messages are announced) without leaving a gap. */
+.status-region:not(:has(*)) {
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.tag {
+  --knock: var(--stage);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 700 var(--text-meta) / 1.3 var(--font-text);
+}
+
+.panel .tag {
+  --knock: var(--surface);
+}
+
+.tag-error {
+  align-items: flex-start;
+  color: var(--signal);
+}
+
+.tag-error .icon {
+  margin-top: 2px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-size: var(--text-note);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.chips a[aria-current] {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: var(--stage);
+  font-weight: 700;
+}
+
+h2 small {
+  color: var(--muted);
+  font: 400 0.9375rem / 1.3 var(--font-text);
+}
+
+h3 {
+  margin: 0;
+  font: 700 1.125rem / 1.2 var(--font-display);
+}
+
+.badge {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 5px);
+  min-width: 17px;
+  padding: 0 4px;
+  background: var(--signal);
+  border-radius: 9px;
+  color: var(--signal-ink);
+  font: 700 0.6875rem / 17px var(--font-text);
+  text-align: center;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding-top: var(--space-2);
+}
+
+.check input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 2px 0 0;
+  accent-color: var(--chalk);
+}
+
+.panel > form + form {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+/* Not a control: what the claim button turns into until tomorrow. */
+.button-off,
+.button-off:hover {
+  background: none;
+  border: 2px dashed var(--line-strong);
+  color: var(--muted);
+  cursor: default;
+}
+
+@media (max-width: 22.5rem) {
+  .tabs a {
+    font-size: 0.6875rem;
+  }
+}
+
+@media (min-width: 45rem) {
+  html {
+    scroll-padding-bottom: 0;
+  }
+
+  h1 {
+    font-size: 2.375rem;
+  }
+
+  main {
+    padding-inline: var(--space-5);
+  }
+
+  /* The header and footer content line up with the page column. */
+  .site-header,
+  .site-footer,
+  body:has(.tabs) .site-footer {
+    padding: var(--space-1) max(var(--space-5), calc(50vw - var(--page) / 2 + var(--space-5)));
+  }
+
+  .site-footer,
+  body:has(.tabs) .site-footer {
+    padding-block: var(--space-4);
+  }
+
+  .site-footer > * {
+    max-width: none;
+  }
+
+  .tabs {
+    position: static;
+    order: -1;
+    margin-top: calc(-1 * var(--space-4));
+    background: none;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tabs ul {
+    display: flex;
+    gap: 1.375rem;
+  }
+
+  .tabs a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: var(--space-3) 0 10px;
+    border-top: 0;
+    border-bottom: 3px solid transparent;
+    font-size: 0.9375rem;
+  }
+
+  .tabs a[aria-current] {
+    border-bottom-color: var(--chalk);
+    font-weight: 700;
+  }
+
+  .tabs .icon {
+    display: none;
+  }
+
+  .badge {
+    position: static;
+    margin-left: 6px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .actions .button {
+    width: auto;
+  }
+
+  .button-save {
+    justify-self: end;
+    width: auto;
+    min-width: 16rem;
+  }
+
+  .stack > a.button {
+    justify-self: start;
+    min-width: 16rem;
+  }
+
+  .sign-in,
+  .panel-narrow {
+    max-width: 30rem;
+  }
+}
+
+/* ---------- User preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Gradients disappear in forced colors: borders and system colors take over. */
+@media (forced-colors: active) {
+  .button-primary {
+    border: 2px solid ButtonText;
+  }
+
+  .badge {
+    border: 2px solid CanvasText;
+  }
+}

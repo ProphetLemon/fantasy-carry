@@ -56,7 +56,7 @@ A provider without both credentials is disabled and shown as unavailable; the ap
 
 Sessions are server-side: the cookie holds a random id, the database only its hash; sign-out revokes it and account deletion removes every session of the user. Rate limits (per IP on `/auth/*`, per user on other POST requests and on account deletion) are proposals in `src/web/auth/limits.ts`; counters live in memory per instance.
 
-Card art (each player's signature champion, [ADR 0010](docs/adr/0010-card-art-signature-champion.md)) comes from Riot's Data Dragon. `npm run assets:champions` downloads the latest square icons and a `manifest.json` into `public/champions/` (git-ignored build artifacts; a re-run for the same version downloads nothing). Deployment: the Render build command must be `npm ci && npm run assets:champions`, which needs network access to `ddragon.leagueoflegends.com` during the build.
+Card art (each player's signature champion, [ADR 0010](docs/adr/0010-card-art-signature-champion.md) and [ADR 0012](docs/adr/0012-card-art-loading-screen.md)) comes from Riot's Data Dragon. `npm run assets:champions` downloads the latest square icons and a `manifest.json` into `public/champions/`, and the portrait loading-screen art of large card faces with its own `manifest.json` into `public/champions/loading/` (git-ignored build artifacts; a re-run for the same version downloads nothing). Deployment: the Render build command must be `npm ci && npm run assets:champions`, which needs network access to `ddragon.leagueoflegends.com` during the build.
 
 `ingest` is idempotent: re-running it for the same competition and season overwrites stored values with Leaguepedia's current data and records each run in `ingestion_runs`. Requests are throttled, so a season takes several minutes (about 7 for LES).
 
@@ -67,6 +67,8 @@ In production, run it from GitHub Actions: **Actions > Item catalog > Run workfl
 ## License
 
 [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). If you run a modified version on a server, you must make its source code available to its users.
+
+The cards are set in [Big Shoulders Display](https://github.com/xotypeco/big_shoulders) (Copyright 2019 The Big Shoulders Project Authors), self-hosted in `public/fonts/` as a subset (weights 600 to 900, Latin and Latin Extended-A) under the [SIL Open Font License 1.1](public/fonts/OFL.txt).
 
 ## Legal
 
