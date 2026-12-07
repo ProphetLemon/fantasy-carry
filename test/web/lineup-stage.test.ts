@@ -81,12 +81,16 @@ describe('lineup stage (E2)', () => {
     const html = (await (await member()).get('/c/lec/lineup')).body;
     const chips = [...html.matchAll(/<a class="loot-chip" href="\/c\/lec\/packs">([\s\S]*?)<\/a>/g)].map((m) => textOf(m[1] ?? ''));
     const packs = chips.find((chip) => chip.includes(say('notify.packs', { count: '1' }))) ?? assert.fail(`no welcome pack in ${chips.join(' | ')}`);
-    assert.ok(packs.includes(say('notify.packsLink')), packs);
-    assert.match(html, /<i class="loot-count" aria-hidden="true">1<\/i>/, 'the count stands on the badge');
+    // One call to action that carries the count; the sentence stays for assistive technology only.
+    assert.ok(packs.includes(say('notify.openPack')), packs);
+    assert.match(html, /<span class="visually-hidden">Unopened packs: 1\.<\/span> <b>Open pack<\/b>/);
+    assert.doesNotMatch(html, /loot-count/);
     // The daily card, when one waits, is a chip of its own with its own action.
     const nav = { slug: 'lec', badge: 2, daily: true, unopened: 1 };
     const both = createEta().render('rewards-banner', { nav, t: (key: MessageKey) => en[key] });
     assert.equal(both.match(/<a class="loot-chip" href="\/c\/lec\/packs">/g)?.length, 2);
+    const five = createEta().render('rewards-banner', { nav: { ...nav, unopened: 5 }, t: (key: MessageKey) => en[key] });
+    assert.ok(textOf(five).includes(say('notify.openPacks', { count: '5' })), textOf(five));
     assert.ok(textOf(both).includes(`${say('notify.daily')} ${say('notify.dailyLink')}`), textOf(both));
     assert.equal(createEta().render('rewards-banner', { nav: { ...nav, badge: 0, daily: false, unopened: 0 }, t: (key: MessageKey) => en[key] }).trim(), '');
     assert.doesNotMatch(html, /<p class="notice">(?:(?!<\/p>)[\s\S])*Unopened packs/);
@@ -101,17 +105,17 @@ describe('lineup stage (E2)', () => {
     assert.match(ok, /<div class="meter">/);
     assert.ok(textOf(ok).includes('Cost 17 / 48') && textOf(ok).includes('31 left'), textOf(ok));
     assert.match(ok, /<svg class="meter-bar" viewBox="0 0 48 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">/);
-    assert.match(ok, /<path class="meter-ticks" stroke-dasharray="\.08 7\.92" stroke-dashoffset="\.04" d="M0 \.5H48"\/>/, 'a tick every 8 points, up to the cap');
+    assert.match(ok, /<path class="meter-ticks" stroke-dasharray="\.12 7\.88" stroke-dashoffset="\.06" d="M0 \.5H48"\/>/, 'a tick every 8 points, up to the cap');
     assert.match(ok, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H17"\/>/);
     assert.match(ok, /<path class="meter-edge" d="M17 0V1"\/>/, 'the leading edge');
-    assert.match(eta.render('meter', { meter: { label: 'Items', value: 3, max: 15, fill: 3, state: 'ok', note: 'free: 12' } }), /stroke-dasharray="\.08 4\.92"/, 'a short scale ticks every 5');
+    assert.match(eta.render('meter', { meter: { label: 'Items', value: 3, max: 15, fill: 3, state: 'ok', note: 'free: 12' } }), /stroke-dasharray="\.12 4\.88"/, 'a short scale ticks every 5');
     assert.match(ok, /<p class="meter-note"><b>31<\/b><span> left<\/span><\/p>/, 'what is left stands out as a number');
     assert.doesNotMatch(ok, /<use href="#n-[ew]">/);
 
     const near = meter(47, 'near', '1 left');
     assert.match(near, /<div class="meter meter-near[ "]/);
     assert.match(near, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H47"\/>/);
-    assert.match(near, /<use href="#n-w">/, 'near the cap carries the warning glyph, not only a color');
+    assert.doesNotMatch(near, /<use href="#n-[ew]">/, 'a valid cost near the cap is not a warning');
 
     const over = meter(50, 'over', '2 over the cap');
     assert.match(over, /<div class="meter meter-over">/);
@@ -127,8 +131,10 @@ describe('lineup stage (E2)', () => {
     assert.match(meter(48, 'near', '0 left'), /<div class="meter meter-near meter-tight">/);
     assert.match(meter(46, 'near', '2 left'), /<div class="meter meter-near">/);
     assert.doesNotMatch(over, /meter-tight/);
-    assert.equal(near.match(/class="meter-ticks/g)?.length, 1);
-    assert.ok(near.indexOf('class="meter-ticks"') > near.indexOf('class="meter-fill"'), 'ticks lie on the fill');
+    // Ticks to count by: light ones along the empty tube, under the fill; dark ones on the fill, up to the value.
+    assert.ok(near.indexOf('class="meter-ticks"') < near.indexOf('class="meter-fill"'));
+    assert.match(near, /<path class="meter-ticks meter-ticks-lit" stroke-dasharray="\.12 7\.88" stroke-dashoffset="\.06" d="M0 \.5H47"\/>/);
+    assert.ok(near.indexOf('meter-ticks-lit') > near.indexOf('class="meter-fill"'));
   });
 
   test('lock timer: segmented digits mirror the text countdown and stay out of the accessibility tree', async () => {
@@ -162,6 +168,12 @@ describe('lineup stage (E2)', () => {
     const browser = await member();
     const fresh = (await browser.get('/c/lec/lineup')).body;
     const none = stateOf(fresh);
+    // The stage carries the title of the page and the week; the page's own h1 stays for assistive technology.
+    assert.match(fresh, /<p class="stage-title" aria-hidden="true"><b>LEC lineup<\/b><small>Week 2<\/small><\/p>/);
+    assert.equal(fresh.match(/<h1[ >]/g)?.length, 1);
+    // The save button says what it does to assistive technology and, at rest, shows the state of the save.
+    const button = (html: string) => /<button class="button button-primary button-save" type="submit" id="save-lineup">([\s\S]*?)<\/button>/.exec(html)?.[1] ?? assert.fail('no save button');
+    assert.match(button(fresh), new RegExp(`<span class="save-go">${say('lineup.save')}</span><span class="save-rest" aria-hidden="true">[\\s\\S]*${say('lineup.state.none')}</span>`));
     assert.equal(none[1], 'none');
     assert.ok(textOf(none[3] ?? '').includes(say('lineup.state.none')));
     assert.match(none[2] ?? '', new RegExp(`data-save-state data-dirty-text="${say('lineup.state.dirty')}"`));
@@ -181,6 +193,7 @@ describe('lineup stage (E2)', () => {
     const done = await browser.post('/c/lec/lineup', full);
     assert.equal(done.statusCode, 200, textOf(done.body));
     const saved = stateOf(done.body);
+    assert.match(done.body, new RegExp(`<span class="save-rest" aria-hidden="true"><svg[^>]*><use href="#n-ok"></use></svg>${say('lineup.state.saved')}</span>`));
     assert.equal(saved[1], 'saved');
     assert.ok(textOf(saved[3] ?? '').includes(say('lineup.state.saved')));
 

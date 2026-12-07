@@ -484,6 +484,8 @@ export const es: Record<MessageKey, string> = {
   'lineup.unit.h': 'h',
   'lineup.unit.m': 'min',
   'lineup.unit.s': 's',
+  'notify.openPack': 'Abrir sobre',
+  'notify.openPacks': 'Abrir {count} sobres',
   // E6 ranking
   'rk.openSeats': '{count} plazas libres',
   'rk.openSeat': '1 plaza libre',

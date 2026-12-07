@@ -1,8 +1,9 @@
-/* The lineup stage (E2): a lit, chalk-marked draft board. On it, the save state, the rail (cost capsule and lock
-   timer), the six cards (each one the picker of its slot), the bench a slot opens and the save bar.
+/* The lineup stage (E2): one lit slab under the game shell. On it, from the top: the title of the page with the
+   week, the rail (cost meter and lock timer), the tray where the six cards lie (each one the picker of its slot,
+   with the bench a slot opens) and the save cluster. Layers part by value, bevel and shadow, not by outlines.
    Without JavaScript every slot is an open list of radios. The script sets `.is-live` on the board, which lays the
    six slots over each other on one grid so that only the chosen cards show, and `.is-open` on the slot whose bench
-   (the other cards, as rows) is out. Light comes from above; every chosen card throws its tier's color on the board. */
+   (the other cards, as rows) is out. Light comes from above; every chosen card throws its tier's color on the floor. */
 
 /* ---------- The room ---------- */
 /* The lineup page is wider than the reading column: a near-flat dark room, darker toward its edges. */
@@ -13,60 +14,17 @@ body:has(.stage) {
     linear-gradient(#191c40, #10122a 30rem, #0d0e22);
 }
 
-/* The title: a plaque of the slab's metal (chamfered, a lit rim, fine grain, a lamp over its left end), the name
-   struck heavy with a light of its own, the week on a seal. On its right: what waits on the packs page and the
-   rules, behind a "?". The bar and the tabs above are the game shell's. */
-main:has(.stage) > h1 {
-  --chamfer: 0.625rem;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 0.875rem;
-  padding: 0.625rem 3.75rem 0.625rem 1.125rem;
-  font: 900 2.25rem / 1 var(--font-card);
-  letter-spacing: 0.015em;
-  text-shadow: 0 0 0.9rem rgba(176, 186, 255, 0.6), 0 2px 0 rgba(0, 0, 4, 0.7);
-}
-
-main:has(.stage) > h1::before,
-main:has(.stage) > h1::after {
-  content: "";
+/* The stage carries the title of the page; the heading itself stays for assistive technology. */
+main:has(.stage-title) > h1 {
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(150deg, #d5d8ff 0%, #7b81d0 12%, #2c2f63 42%, #0a0b1c 78%, #555ba6 100%);
-  clip-path: polygon(var(--chamfer) 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, var(--chamfer) 100%, 0 calc(100% - var(--chamfer)), 0 var(--chamfer));
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
-main:has(.stage) > h1::after {
-  --chamfer: calc(0.625rem - 1.2px);
-  inset: 2px;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 2px),
-    linear-gradient(0deg, rgba(0, 0, 4, 0.5), rgba(0, 0, 4, 0) 5px),
-    linear-gradient(90deg, var(--tier-5) 0 4px, #05060f 4px 5.5px, rgba(5, 6, 15, 0) 5.5px),
-    radial-gradient(ellipse 34rem 9rem at 12% 0, rgba(140, 150, 255, 0.5), rgba(140, 150, 255, 0) 72%),
-    url("/textures/grain.svg") 0 0 / 7rem,
-    linear-gradient(#2c3072, #171a45);
-  background-blend-mode: normal, normal, normal, normal, soft-light, normal;
-}
-
-main:has(.stage) > h1 small {
-  display: inline-flex;
-  margin: 0;
-  padding: 4px 0.75rem 3px;
-  background: linear-gradient(#151838, #0a0b1e);
-  border-radius: 2rem;
-  box-shadow: inset 0 2px 3px rgba(0, 0, 4, 0.8), 0 0 0 1.5px var(--tier-5), 0 0 0 3px #05060f, 0 0 0.75rem rgba(246, 200, 68, 0.3);
-  color: var(--tier-5);
-  font: 800 1rem / 1.2 var(--font-card);
-  letter-spacing: 0.14em;
-  text-shadow: none;
-  text-transform: uppercase;
-}
-
+/* Over the right end of the stage's title row: what waits on the packs page and the rules, behind a "?". */
 .lineup-aside {
   position: relative;
   z-index: 12;
@@ -79,39 +37,25 @@ main:has(.stage) > h1 small {
 .loot {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  padding-right: 3rem;
+  gap: var(--space-2) var(--space-3);
 }
 
-/* What waits is a call to action: a badge rimmed in gold, the pack on a coin with its count, the action in gold. */
+/* What waits is one call to action: a plate rimmed in gold, the pack on a coin, the words in gold. */
 .loot-chip {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-height: 2.5rem;
-  padding: 3px 0.875rem 3px 4px;
+  padding: 3px 1rem 3px 4px;
   background: linear-gradient(#2c3072, #161943);
   border-radius: 2rem;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 0 1.5px rgba(246, 200, 68, 0.8), 0 0 0 3px rgba(3, 4, 12, 0.85), 0 3px 8px rgba(0, 0, 4, 0.6);
-  color: var(--chalk);
-  font-size: var(--text-meta);
-  font-weight: 400;
   text-decoration: none;
-}
-
-/* On a phone the badge is its action; the sentence stays for assistive technology. */
-.loot-chip span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
 }
 
 .loot-chip b {
   color: var(--tier-5);
-  font: 800 1rem / 1 var(--font-card);
+  font: 800 1.0625rem / 1 var(--font-card);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -126,28 +70,10 @@ main:has(.stage) > h1 small {
   color: #2b1c02;
 }
 
-.loot-count {
-  position: absolute;
-  top: -5px;
-  left: 1.5rem;
-  min-width: 1.125rem;
-  padding: 0 4px;
-  background: var(--signal);
-  border-radius: 1rem;
-  box-shadow: 0 0 0 1.5px #0d0e22;
-  color: var(--signal-ink);
-  font: 700 0.6875rem / 1.125rem var(--font-text);
-  text-align: center;
-}
-
 .help {
   position: absolute;
-  right: 0.25rem;
-  bottom: calc(100% + var(--space-3) + 0.375rem);
-}
-
-.lineup-aside:not(:has(.loot)) .help {
-  bottom: calc(100% + var(--space-3) + 0.375rem);
+  top: calc(100% + 1.625rem);
+  right: 0;
 }
 
 .help summary {
@@ -169,7 +95,7 @@ main:has(.stage) > h1 small {
 .stage .empty-slot .icon {
   background: radial-gradient(circle at 35% 28%, #3d4289, #14162f 78%);
   border-radius: 50%;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 0 0 1px var(--line-strong), 0 2px 5px rgba(2, 3, 12, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 0 0 1px #05060f, 0 2px 5px rgba(2, 3, 12, 0.7);
 }
 
 .help summary > span:first-child {
@@ -192,51 +118,34 @@ main:has(.stage) > h1 small {
   width: min(23rem, 100vw - 2rem);
   padding: var(--space-3) var(--space-4);
   background: var(--raised);
-  border: 1px solid var(--line-strong);
   border-radius: 0.5rem 0 0.5rem 0.5rem;
-  box-shadow: 0 1rem 2rem rgba(2, 3, 12, 0.85);
+  box-shadow: 0 0 0 1px #05060f, 0 1rem 2rem rgba(2, 3, 12, 0.85);
   font-size: var(--text-note);
 }
 
 /* ---------- The stage ---------- */
-/* A slab of dark, finely grained metal with chamfered corners, lit from above. The rail is engraved in it and the
-   cards lie in a tray sunk into it. */
+/* One slab of dark, finely grained metal, lit by a lamp above it and darker toward its edges. It has no outline:
+   a hot top edge, a shaded foot and the shadow it casts set it off the page. */
 .stage {
-  --chamfer: 0.875rem;
   position: relative;
   isolation: isolate;
   display: grid;
   gap: var(--space-3);
   margin: var(--space-1) calc(-1 * var(--space-4)) var(--space-2);
   padding: var(--space-3) var(--space-2);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0) 1.5px),
+    radial-gradient(ellipse 62% 19rem at 50% 0, rgba(140, 150, 255, 0.3), rgba(140, 150, 255, 0) 72%),
+    radial-gradient(ellipse 120% 110% at 50% 36%, rgba(4, 5, 14, 0) 46%, rgba(4, 5, 14, 0.74) 100%),
+    url("/textures/grain.svg") 0 0 / 7rem,
+    linear-gradient(#20235c, #0e102e);
+  background-blend-mode: normal, normal, normal, soft-light, normal;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 4, 0.55), 0 0 0 1px #04050d, 0 1.5rem 3rem -0.5rem rgba(0, 0, 4, 0.9);
 }
 
 .stage > *,
 .stage-form > * {
   min-width: 0;
-}
-
-/* The rim, then the face inside it. */
-.stage::before,
-.stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(150deg, #d5d8ff 0%, #7b81d0 12%, #2c2f63 42%, #0a0b1c 78%, #555ba6 100%);
-  clip-path: polygon(var(--chamfer) 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, var(--chamfer) 100%, 0 calc(100% - var(--chamfer)), 0 var(--chamfer));
-}
-
-.stage::after {
-  --chamfer: calc(0.875rem - 1.5px);
-  inset: 2.5px;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 2px),
-    radial-gradient(ellipse 85% 26rem at 50% 0, rgba(132, 142, 255, 0.36), rgba(132, 142, 255, 0) 72%),
-    radial-gradient(ellipse 115% 105% at 50% 45%, rgba(4, 5, 14, 0) 55%, rgba(4, 5, 14, 0.6) 100%),
-    url("/textures/grain.svg") 0 0 / 7rem,
-    linear-gradient(#2a2e6e, #171a45);
-  background-blend-mode: normal, normal, normal, soft-light, normal;
 }
 
 .stage-idle {
@@ -249,24 +158,58 @@ main:has(.stage) > h1 small {
   text-align: center;
 }
 
-/* The tray is the stage: a matte well in the slab. Its metal lip is lit from above, its wall throws a shadow on
-   its floor; a key light falls from the top, a back-light stands behind the row of cards, the floor at their feet
-   catches the light and mirrors them, and a faint grain keeps it from being flat. */
+/* The head of the slab: the title in capitals in the face of the cards, the week on a seal as tall as its
+   capitals; under it the rail. */
+.stage-head {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.stage-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0.75rem;
+  min-height: 2.5rem;
+  padding: 0 3rem 0 var(--space-1);
+}
+
+.stage-title b {
+  font: 900 2.125rem / 1 var(--font-card);
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 0.9rem rgba(176, 186, 255, 0.6), 0 2px 0 rgba(0, 0, 4, 0.7);
+  text-transform: uppercase;
+}
+
+.stage-title small {
+  display: inline-flex;
+  align-items: center;
+  height: 1.625rem;
+  padding: 1px 0.75rem 0;
+  background: linear-gradient(#151838, #0a0b1e);
+  border-radius: 2rem;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 4, 0.8), 0 0 0 1.5px var(--tier-5), 0 0 0 3px #05060f, 0 0 0.75rem rgba(246, 200, 68, 0.3);
+  color: var(--tier-5);
+  font: 800 1.0625rem / 1 var(--font-card);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The tray is the stage floor: a matte well in the slab. Its wall throws a shadow on it and its lower lip
+   catches the light; a key light falls from the top, a back-light stands behind the row of cards and the floor
+   at their feet is lit. A faint grain keeps it from being flat. */
 .stage .board {
   position: relative;
   isolation: isolate;
   overflow: clip;
-  padding: var(--space-3) var(--space-2) 1.125rem;
+  padding: var(--space-3) var(--space-2) 1rem;
   background:
-    linear-gradient(0deg, rgba(132, 144, 255, 0.2), rgba(132, 144, 255, 0) 4.5rem),
-    radial-gradient(ellipse 58% 9rem at 50% 0, rgba(196, 204, 255, 0.24), rgba(196, 204, 255, 0) 75%),
-    radial-gradient(ellipse 46% 15rem at 50% 12rem, rgba(150, 160, 255, 0.3), rgba(150, 160, 255, 0) 72%),
-    radial-gradient(ellipse 80% 24rem at 50% 11rem, rgba(92, 104, 226, 0.36), rgba(92, 104, 226, 0) 74%),
-    linear-gradient(#0f1130, #07081a 30rem);
-  border: 3px solid;
-  border-color: #a2a8f4 #1b1d47 #0b0c20 #5e64b6;
+    linear-gradient(0deg, rgba(156, 168, 255, 0.4), rgba(156, 168, 255, 0.1) 2.75rem, rgba(156, 168, 255, 0) 7rem),
+    radial-gradient(ellipse 58% 9rem at 50% 0, rgba(196, 204, 255, 0.22), rgba(196, 204, 255, 0) 75%),
+    radial-gradient(ellipse 80% 24rem at 50% 11rem, rgba(92, 104, 226, 0.34), rgba(92, 104, 226, 0) 74%),
+    linear-gradient(#0e102c, #07081a 30rem);
   border-radius: 0.75rem;
-  box-shadow: inset 0 0.8rem 1.25rem rgba(0, 0, 4, 0.92), inset 0 0 0 1.5px #03040a, inset 0 0 3.5rem rgba(0, 0, 4, 0.7), 0 2px 3px rgba(0, 0, 4, 0.7);
+  box-shadow: inset 0 0.9rem 1.4rem rgba(0, 0, 4, 0.92), inset 0 0 0 1px #03040a, inset 0 0 3rem rgba(0, 0, 4, 0.6), 0 1.5px 0 rgba(255, 255, 255, 0.18), 0 -1px 0 rgba(0, 0, 4, 0.7);
 }
 
 .stage .board::before {
@@ -280,25 +223,17 @@ main:has(.stage) > h1 small {
   pointer-events: none;
 }
 
-/* ---------- The rail: cost gauge and lock timer ---------- */
+/* ---------- The rail: cost meter and lock timer ---------- */
+/* Both lie on the slab itself, unboxed: their own objects (the numerals, the tube, the tiles) carry the depth. */
 .stage-hud {
   display: grid;
-  gap: var(--space-2);
-}
-
-/* Both are engraved in the slab. */
-.stage .meter,
-.lock {
-  padding: 6px 0.75rem;
-  background: linear-gradient(rgba(6, 7, 20, 0.62), rgba(12, 13, 34, 0.5));
-  border-radius: 0.5rem;
-  box-shadow: inset 0 2px 5px rgba(0, 0, 4, 0.85), inset 0 0 0 1px rgba(3, 4, 12, 0.8), 0 1px 0 rgba(255, 255, 255, 0.2), 0 -1px 0 rgba(0, 0, 0, 0.55);
+  gap: var(--space-3);
 }
 
 /* A meter (lineup cost, inventory): numbers first, then one bar in an engraved channel, a tick every few points
    and its leading edge alight. */
 .meter {
-  --mc: #86a8ff;
+  --mc: #f2c24a;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
@@ -310,8 +245,8 @@ main:has(.stage) > h1 small {
 .lock small,
 .stage .meter-note span,
 .lock-cell i {
-  color: var(--muted);
-  font: 700 0.6875rem / 1.3 var(--font-text);
+  color: #cdd0ee;
+  font: 700 0.75rem / 1.3 var(--font-text);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -367,15 +302,19 @@ main:has(.stage) > h1 small {
 }
 
 /* The bar is the stroke of a line as tall as the channel, one seamless fill (its gradient comes from its own
-   markup: a reference inside the page, never a request); the ticks are thin dashes of the same line laid over it;
-   the edge is a white line with its bloom. */
+   markup: a reference inside the page, never a request); the ticks are dashes of the same line, light along the
+   empty tube and dark on the fill; the edge is a white line with its bloom. */
 .meter-bar path {
   fill: none;
   stroke-width: 1;
 }
 
 .meter-ticks {
-  stroke: rgba(255, 255, 255, 0.42);
+  stroke: rgba(205, 208, 238, 0.6);
+}
+
+.meter-ticks-lit {
+  stroke: rgba(34, 20, 0, 0.72);
 }
 
 .meter-bar .meter-edge,
@@ -390,22 +329,8 @@ main:has(.stage) > h1 small {
   stroke-width: 13px;
 }
 
-/* Near the cap the edge of the bar beats from amber to red. */
-.meter-near .meter-bloom {
-  stroke: #ff3526;
-  stroke-opacity: 0.9;
-  stroke-width: 26px;
-  animation: meter-pulse 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes meter-pulse {
-  from {
-    opacity: 0.1;
-  }
-}
-
 .meter-g0 {
-  stop-color: color-mix(in srgb, var(--mc) 58%, #000);
+  stop-color: color-mix(in srgb, var(--mc) 62%, #000);
 }
 
 .meter-g1 {
@@ -416,19 +341,20 @@ main:has(.stage) > h1 small {
   stop-color: color-mix(in srgb, var(--mc) 45%, #fff);
 }
 
-.meter-near {
-  --mc: #ffae35;
-}
-
-.meter-tight {
-  --mc: #ff7d2e;
+/* Gold at every valid count; red only over the maximum. The end of the tube carries a thin mark of the limit. */
+.meter-track::before {
+  content: "";
+  position: absolute;
+  inset: 4px 0.5rem 4px auto;
+  width: 2px;
+  background: var(--signal);
+  border-radius: 1px;
 }
 
 .meter-over {
   --mc: #ff5d55;
 }
 
-.meter-near .meter-note,
 .meter-over .meter-note,
 .meter-over .meter-value {
   color: color-mix(in srgb, var(--mc) 72%, #fff);
@@ -439,7 +365,8 @@ main:has(.stage) > h1 small {
   box-shadow: inset 0 2px 3px #000, 0 0 0 2px var(--mc);
 }
 
-/* On the stage: the cost, then what is left of the budget on a tile of its own, as large as the cost, then the bar. */
+/* On the stage: the cost, the loudest number of the rail; what is left of the budget on a quiet chip of its
+   own; then the tube. */
 .stage .meter {
   grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
@@ -452,42 +379,39 @@ main:has(.stage) > h1 small {
 
 .stage .meter-note {
   justify-items: center;
-  min-width: 3.25rem;
-  padding: 4px 0.5rem 2px;
+  min-width: 3.5rem;
+  padding: 5px 0.625rem 3px;
+  background: linear-gradient(#0a0b1f, #13153b);
   border-radius: 6px;
-  color: color-mix(in srgb, var(--mc) 55%, #fff);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 4, 0.85), 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #cdd0ee;
 }
 
-/* One point left or none: what is left becomes the warning itself, a lit plate. */
-.stage .meter-tight .meter-note,
 .stage .meter-over .meter-note {
   --knock: var(--mc);
   background: linear-gradient(color-mix(in srgb, var(--mc) 62%, #fff), var(--mc) 58%, color-mix(in srgb, var(--mc) 78%, #000));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 3px rgba(60, 20, 0, 0.45), 0 0 0 1.5px #05060f, 0 0 0.9rem color-mix(in srgb, var(--mc) 55%, transparent);
-  color: #2a1002;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 0 1.5px #05060f;
+  color: #2a0602;
 }
 
 .stage .meter-value,
 .stage .meter-note b {
   margin: 0;
-  font: 800 2.25rem / 1 var(--font-card);
+  font: 800 2.125rem / 1 var(--font-card);
   font-variant-numeric: lining-nums tabular-nums;
-}
-
-/* The cost is the loudest number on the rail. */
-.stage .meter-value {
-  font-size: 2.75rem;
-  font-weight: 900;
-  text-shadow: 0 0 0.9rem color-mix(in srgb, var(--mc) 55%, transparent), 0 2px 0 rgba(0, 0, 4, 0.7);
-}
-
-.stage .meter-value i {
-  font-size: 0.5em;
-  text-shadow: none;
 }
 
 .stage .meter-note b {
   grid-row: 2;
+  color: var(--chalk);
+}
+
+.stage .meter-tight .meter-note b {
+  color: #ffd76a;
+}
+
+.stage .meter-over .meter-note b {
+  color: inherit;
 }
 
 .stage .meter-note span {
@@ -498,6 +422,17 @@ main:has(.stage) > h1 small {
 
 .stage .meter-note .icon {
   margin-right: 4px;
+}
+
+.stage .meter-value {
+  font-size: 2.75rem;
+  font-weight: 900;
+  text-shadow: 0 0 0.9rem color-mix(in srgb, var(--mc) 50%, transparent), 0 2px 0 rgba(0, 0, 4, 0.7);
+}
+
+.stage .meter-value i {
+  font-size: 0.5em;
+  text-shadow: none;
 }
 
 .stage .meter-track {
@@ -532,8 +467,8 @@ main:has(.stage) > h1 small {
 }
 
 .lock-when b {
-  color: var(--muted);
-  font: 600 var(--text-meta) / 1.3 var(--font-text);
+  color: var(--chalk);
+  font: 600 var(--text-note) / 1.3 var(--font-text);
 }
 
 .lock-left {
@@ -542,13 +477,13 @@ main:has(.stage) > h1 small {
 
 .lock-digits {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .lock-cell {
   display: grid;
   justify-items: center;
-  gap: 3px;
+  gap: 5px;
 }
 
 .lock-cell b {
@@ -556,7 +491,7 @@ main:has(.stage) > h1 small {
   padding: 5px 4px 3px;
   background: linear-gradient(#272b60 0 47%, #03040a 47% 53%, #1a1d49 53%);
   border-radius: 5px;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85), inset 0 0 0 1px #03040a, 0 0 0 1.5px rgba(138, 144, 208, 0.6), 0 1.5px 0 1.5px rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85), inset 0 0 0 1px #03040a, 0 1.5px 0 rgba(255, 255, 255, 0.2), 0 -1px 0 rgba(0, 0, 4, 0.7);
   font: 900 1.875rem / 1 var(--font-card);
   font-variant-numeric: lining-nums tabular-nums;
   text-align: center;
@@ -586,7 +521,7 @@ main:has(.stage) > h1 small {
 }
 
 .lock-soon .lock-cell b {
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85), inset 0 0 0 1px #03040a, 0 0 0 1.5px #ffae35, 0 0 0.75rem rgba(255, 174, 53, 0.4);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85), inset 0 0 0 1px #03040a, 0 1.5px 0 rgba(255, 255, 255, 0.2), 0 0 0.9rem rgba(255, 174, 53, 0.45);
   color: #ffd98f;
   text-shadow: 0 1px 0 #000, 0 0 0.6rem rgba(255, 174, 53, 0.6);
 }
@@ -595,8 +530,8 @@ main:has(.stage) > h1 small {
 .lock-hot::after {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  inset: -0.5rem;
+  border-radius: 0.5rem;
   box-shadow: 0 0 0 1.5px var(--signal), 0 0 1.5rem rgba(255, 122, 102, 0.65);
   animation: lock-pulse 1.3s ease-in-out infinite alternate;
   pointer-events: none;
@@ -773,7 +708,6 @@ main:has(.stage) > h1 small {
   .card-chin,
   .card-shine,
   .card-splash,
-  .card-club,
   .empty-slot b {
     display: none;
   }
@@ -1020,7 +954,7 @@ main:has(.stage) > h1 small {
 }
 
 /* The chosen card and the locked card take the shape of their bay: the art window fills what the plate leaves.
-   Under them, a pool of the tier's light on the board. */
+   At their feet, the shadow of their contact with the floor and a pool of the tier's light. */
 .is-live .pick-input:checked + .pick-face,
 .is-live .slot-in::after,
 .board-slot {
@@ -1040,21 +974,18 @@ main:has(.stage) > h1 small {
 .board-slot::after {
   content: "";
   position: absolute;
-  inset: auto 3% -0.7rem;
-  height: 0.9rem;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--tc, transparent) 80%, #fff), color-mix(in srgb, var(--tc, transparent) 60%, transparent) 45%, transparent);
-  mix-blend-mode: screen;
+  inset: calc(100% - 3px) 1% auto;
+  height: 1rem;
+  background:
+    radial-gradient(closest-side, rgba(0, 0, 4, 0.95), rgba(0, 0, 4, 0)) 50% 0 / 94% 62% no-repeat,
+    radial-gradient(closest-side, color-mix(in srgb, var(--tc, transparent) 75%, transparent), transparent) 50% 100% / 100% 80% no-repeat;
   pointer-events: none;
 }
 
-/* The floor mirrors the cards (where the engine can); not while a bench lies under them. */
-.is-live .pick-input:checked + .pick-face,
-.board-slot {
-  -webkit-box-reflect: below 2px linear-gradient(rgba(0, 0, 0, 0) 88%, rgba(0, 0, 0, 0.36));
-}
-
-.has-open .pick-input:checked + .pick-face {
-  -webkit-box-reflect: none;
+/* The two highest tiers glow at their rim. */
+.is-live .pick-input:checked + .pick-face:is(.t4, .t5),
+.board-slot:is(.t4, .t5) {
+  box-shadow: 0 0 1.75rem -0.25rem color-mix(in srgb, var(--tc) 60%, transparent);
 }
 
 /* While a bench is open the other cards step back into the dark. */
@@ -1072,16 +1003,6 @@ main:has(.stage) > h1 small {
 
 .has-open .slot:not(.is-open) .pick-input:checked + .pick-face::before {
   opacity: 1;
-}
-
-/* The card's stylesheet hides the club mark and the coach's logo in what used to be the open list: the chosen
-   card keeps them. */
-.is-live .pick-input:checked + .pick-face .card-logo {
-  display: block;
-}
-
-.is-live .pick-input:checked + .pick-face .card-club {
-  display: grid;
 }
 
 /* The coach's slot says so: a banner in the metal of its card's frame, hung on the top edge. Behind the crest,
@@ -1156,8 +1077,9 @@ main:has(.stage) > h1 small {
   color: var(--chalk);
 }
 
-/* The swap button of a slot: a badge ringed in the tier's color, set inside the frame of its card, on the right
-   of its window under the club mark; "Done" on the bar of its bench. */
+/* The swap button of a slot: a real button for the keyboard and assistive technology, drawn only while the card
+   is under the pointer or the button has the focus (the card itself is the target of a pointer): a badge ringed
+   in the tier's color inside the frame, under the club's mark. "Done" on the bar of its bench. */
 .is-live .slot-toggle {
   z-index: 7;
   place-self: start end;
@@ -1178,12 +1100,14 @@ main:has(.stage) > h1 small {
   background: radial-gradient(circle at 35% 28%, #353a80, #090a1b 75%);
   border-radius: 50%;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1.5px var(--tc, var(--line-strong)), 0 0 0 3px rgba(3, 4, 12, 0.85), 0 2px 4px rgba(0, 0, 4, 0.8);
+  opacity: 0;
+  transition: opacity 0.15s;
 }
 
 .picks:hover ~ .slot-toggle .icon,
-.slot-toggle:hover .icon {
-  background: var(--chalk);
-  color: var(--stage);
+.slot-toggle:hover .icon,
+.slot-toggle:focus-visible .icon {
+  opacity: 1;
 }
 
 /* A slot's rule broken by a refused save, across the foot of its card. */
@@ -1264,6 +1188,7 @@ main:has(.stage) > h1 small {
 .board-slot {
   position: relative;
   display: grid;
+  border-radius: 0.8rem;
 }
 
 /* ---------- Save cluster ---------- */
@@ -1276,12 +1201,14 @@ main:has(.stage) > h1 small {
   padding: var(--space-1) var(--space-2) var(--space-2);
 }
 
-/* The state of the save, beside the plate: a lit check when it is saved. */
+/* The state of the save. At rest the plate itself says it; beside the plate it is only said when there is
+   something to save. */
 .save-state {
   --knock: #171a45;
   display: flex;
   align-items: center;
   gap: 7px;
+  color: var(--muted);
   font: 700 1rem / 1.2 var(--font-card);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1290,12 +1217,6 @@ main:has(.stage) > h1 small {
 .save-state .icon {
   width: 1.25rem;
   height: 1.25rem;
-  color: var(--tier-5);
-}
-
-.save-state-saved .icon {
-  color: var(--tier-2);
-  filter: drop-shadow(0 0 0.4rem rgba(84, 211, 142, 0.9));
 }
 
 .save-state-unsaved,
@@ -1303,9 +1224,18 @@ main:has(.stage) > h1 small {
   color: var(--tier-5);
 }
 
-.save-state.is-dirty .icon {
-  color: var(--tier-5);
-  filter: none;
+.is-clean .save-state,
+.is-clean .save-go {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.save-rest {
+  display: none;
 }
 
 /* The secondary action: a ghost of the plate. */
@@ -1365,19 +1295,35 @@ main:has(.stage) > h1 small {
   inset: 5px;
   background:
     linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 3px) 0 0 / 100% 100% no-repeat,
-    linear-gradient(0deg, rgba(88, 52, 0, 0.7), rgba(88, 52, 0, 0) 7px) 0 0 / 100% 100% no-repeat,
-    linear-gradient(90deg, rgba(88, 52, 0, 0.45), rgba(88, 52, 0, 0) 5px, rgba(88, 52, 0, 0) calc(100% - 5px), rgba(88, 52, 0, 0.45)) 0 0 / 100% 100% no-repeat,
+    linear-gradient(0deg, var(--shade, rgba(88, 52, 0, 0.7)), rgba(0, 0, 0, 0) 7px) 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, var(--shade, rgba(88, 52, 0, 0.45)), rgba(0, 0, 0, 0) 5px, rgba(0, 0, 0, 0) calc(100% - 5px), var(--shade, rgba(88, 52, 0, 0.45))) 0 0 / 100% 100% no-repeat,
     linear-gradient(104deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, var(--sheen, 0.75)) 50%, rgba(255, 255, 255, 0) 60%) 62% 0 / 260% 100% no-repeat,
     var(--face);
   transition: filter 0.1s, background-position 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
-/* Nothing to save (the script knows): the same gold at rest, a shade deeper and without its glow. It lights up
-   with the first change. */
+/* Nothing to save (the script knows): the same plate in dark metal, filled and bevelled but unlit, saying the
+   state of the save (a lit check when it is saved). It turns to gold with the first change. */
 .is-clean .button-save {
-  --face: linear-gradient(#f3d873, #e0b23a 45%, #c18e22 80%, #a97a18);
-  --sheen: 0.35;
+  --rim: linear-gradient(165deg, #c9cdfa 0%, #6f75c2 12%, #2c2f63 45%, #0a0b1c 80%, #555ba6 100%);
+  --face: linear-gradient(#474d9c, #2d3278 48%, #1c2056);
+  --shade: rgba(0, 0, 4, 0.6);
+  --sheen: 0.14;
+  --knock: #23265f;
+  color: #e6e8fb;
+  text-shadow: 0 -1px 0 rgba(0, 0, 4, 0.85);
   filter: drop-shadow(0 0.3rem 0.25rem rgba(0, 0, 4, 0.9));
+}
+
+.is-clean .save-rest {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.is-clean .save-rest .icon {
+  color: var(--tier-2);
+  filter: drop-shadow(0 0 0.4rem rgba(84, 211, 142, 0.9));
 }
 
 .stage .button-save:hover {
@@ -1445,22 +1391,6 @@ main:has(.stage) > h1 small {
 }
 
 @media (min-width: 45rem) {
-  main:has(.stage) > h1 {
-    padding-left: 1.5rem;
-    font-size: 3rem;
-  }
-
-  main:has(.stage) > h1 small {
-    font-size: 1.125rem;
-  }
-
-  .loot-chip span {
-    position: static;
-    width: auto;
-    height: auto;
-    clip: auto;
-  }
-
   .lineup-aside,
   .lineup-aside:not(:has(.loot)) {
     margin-top: calc(-1 * var(--space-3));
@@ -1469,37 +1399,42 @@ main:has(.stage) > h1 small {
   .loot,
   .lineup-aside .help {
     position: absolute;
-    right: 4rem;
-    bottom: calc(100% + var(--space-3) + 0.875rem);
-    padding: 0;
+    top: 2.375rem;
+    right: 4.75rem;
   }
 
   .lineup-aside .help {
-    right: 0.625rem;
-    bottom: calc(100% + var(--space-3) + 0.75rem);
+    top: 2.25rem;
+    right: 1.25rem;
   }
 
   .stage {
-    gap: var(--space-3);
+    gap: var(--space-4);
     margin-inline: 0;
-    margin-bottom: 3.5rem;
-    padding: var(--space-4) var(--space-4) var(--space-3);
+    margin-bottom: 5.5rem;
+    padding: 1.25rem var(--space-5);
+    border-radius: 1rem;
   }
 
-  .stage-form {
-    gap: var(--space-3);
+  .stage-title {
+    min-height: 3.25rem;
+    padding-left: 0;
   }
 
-  .stage .meter,
-  .lock {
-    padding: var(--space-2) 1rem;
+  .stage-title b {
+    font-size: 2.875rem;
+  }
+
+  .stage-title small {
+    height: 2.125rem;
+    font-size: 1.25rem;
   }
 }
 
 @media (min-width: 48rem) {
   .stage-hud {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-3);
+    gap: var(--space-6);
   }
 
   .stage .meter,
@@ -1531,6 +1466,10 @@ main:has(.stage) > h1 small {
     margin-right: 6px;
   }
 
+  .lock-when b {
+    font-size: var(--text-body);
+  }
+
   .lock-warn {
     grid-column: 2;
   }
@@ -1553,7 +1492,7 @@ main:has(.stage) > h1 small {
   }
 
   .stage .board {
-    padding: var(--space-5) var(--space-4) 2.5rem;
+    padding: var(--space-5) var(--space-4) 1.375rem;
   }
 
   .board.is-live {
@@ -1596,7 +1535,7 @@ main:has(.stage) > h1 small {
   }
 
   .board {
-    --bay: 5 / 9.8;
+    --bay: 5 / 10.4;
   }
 
   /* One cluster at the right end of the slab: the state, then the plate. */
@@ -1641,7 +1580,6 @@ main:has(.stage) > h1 small {
 /* Reduced motion: the same board at rest. The urgent lock keeps its coral frame, the dirty save its halo. */
 @media (prefers-reduced-motion: reduce) {
   .lock-hot::after,
-  .meter-near .meter-bloom,
   .is-dirty .save-bar::before,
   .is-open .pick-input:not(:checked) + .pick-face,
   .pick-face.is-new {
@@ -1652,7 +1590,6 @@ main:has(.stage) > h1 small {
 @media (forced-colors: active) {
   .stage,
   .stage .board,
-  .lock,
   .meter-track,
   .lock-cell b,
   .stage .button-save {

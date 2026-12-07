@@ -478,6 +478,8 @@ export const en = {
   'lineup.unit.h': 'hrs',
   'lineup.unit.m': 'min',
   'lineup.unit.s': 'sec',
+  'notify.openPack': 'Open pack',
+  'notify.openPacks': 'Open {count} packs',
   // E6 ranking
   'rk.openSeats': '{count} open seats',
   'rk.openSeat': '1 open seat',
