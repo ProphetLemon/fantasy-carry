@@ -14,7 +14,7 @@
   --metal: linear-gradient(135deg, var(--m2) 0%, var(--m3) 18%, var(--m4) 52%, var(--m5) 84%, var(--m4) 100%);
   --bezel: conic-gradient(var(--m2), var(--m3) 60deg, var(--m4) 0, var(--m5) 120deg 180deg, var(--m4) 0 240deg, var(--m3) 0, var(--m2) 300deg, var(--m1) 0, var(--m2));
   --plate: linear-gradient(to bottom, var(--m4) 0, var(--m1) 7%, var(--m2) 26%, var(--m3) 80%, var(--m4) 100%);
-  --texture: url("/textures/brushed.svg");
+  --texture: url("/textures/brushed.webp");
   --field: color-mix(in srgb, var(--m4) 46%, #070817);
   --enamel: var(--m4);
   --ink: color-mix(in srgb, var(--m5) 45%, #000);
