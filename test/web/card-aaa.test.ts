@@ -182,10 +182,13 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     }
   });
 
-  test('the gem is defined once in the page sprite', async () => {
+  test('the gem and the five tier metals the stylesheet names are defined once in the page sprite', async () => {
     const app = await appWith('sprite', null);
     const html = (await app.inject({ method: 'GET', url: '/' })).body;
     assert.equal(html.split('<symbol id="gem"').length - 1, 1);
+    const named = new Set([...(await readStyles()).matchAll(/url\(["']?#([\w-]+)["']?\)/g)].map((m) => m[1] ?? ''));
+    assert.deepEqual([...named].sort(), ['m1', 'm2', 'm3', 'm4', 'm5']);
+    for (const id of named) assert.equal(html.split(`<linearGradient id="${id}"`).length - 1, 1, id);
   });
 });
 
@@ -210,8 +213,10 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
     const css = await readStyles();
     assert.doesNotMatch(css, /@import/);
     const urls = [...css.matchAll(/url\(([^)]*)\)/g)].map((m) => (m[1] ?? '').replace(/^["']|["']$/g, ''));
-    assert.ok(urls.length > 0);
-    for (const url of urls) assert.match(url, /^\/(fonts|textures)\/[a-z0-9-]+\.(woff2|svg|webp)$/, url);
+    // A bare fragment names a gradient of the page's own sprite: it requests nothing.
+    const files = urls.filter((url) => !/^#m[1-5]$/.test(url));
+    assert.ok(files.length > 0);
+    for (const url of files) assert.match(url, /^\/(fonts|textures)\/[a-z0-9-]+\.(woff2|svg|webp)$/, url);
     const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
     assert.equal(faces.length, 1, 'one self-hosted font');
     assert.match(faces[0] ?? '', /font-display:\s*swap/);
@@ -221,7 +226,7 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
   test('the font and every texture are served from our origin, the font with its license next to it', async () => {
     const app = await appWith('assets', null);
     const css = await readStyles();
-    const urls = new Set([...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1] ?? ''));
+    const urls = new Set([...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1] ?? '').filter((url) => !url.startsWith('#')));
     let fontBytes = 0;
     let textureBytes = 0;
     for (const url of urls) {
