@@ -20,10 +20,38 @@
 </head>
 <body>
   <a class="skip-link" href="#main"><%= it.t('layout.skipToContent') %></a>
+<%
+  /* The game shell. `viewer` is who is signed in ({ name }) or null; `nav` exists on the pages of a competition. */
+  const viewer = it.viewer ?? null;
+  const nav = it.nav ?? null;
+  const [brandFirst = '', ...brandRest] = it.t('site.name').split(' ');
+  /* Our own typographic emblem of a competition: its acronym, which is its slug ("lec" -> "LEC"). */
+  const acronym = nav ? nav.slug.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 4) : '';
+%>
   <header class="site-header">
-    <a class="brand" href="/?lang=<%= it.lang %>" aria-label="<%= it.t('layout.homeLink') %>"><span class="brand-mark" aria-hidden="true">FC</span><%= it.t('site.name') %></a>
+    <a class="brand" href="/?lang=<%= it.lang %>" aria-label="<%= it.t('layout.homeLink') %>"><span class="brand-mark" aria-hidden="true">FC</span><span class="brand-name"><span><%= brandFirst %></span> <b><%= brandRest.join(' ') %></b></span></a>
     <nav class="site-nav" aria-label="<%= it.t('nav.main') %>">
-      <a href="/competitions"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 2h10v2h3v3a4 4 0 01-3.6 4A5 5 0 0111 13.9V16h3v2H6v-2h3v-2.1A5 5 0 015.6 11 4 4 0 012 7V4h3zM4 6v1a2 2 0 001 1.7V6zm11 0v2.7A2 2 0 0016 7V6z"/></svg><%= it.t('nav.competitions') %></a>
+<% if (viewer && nav) { %>
+<% /* The competition this page belongs to, and the way to another one. The emblem is our own type; a competition's
+      own logo (ADR 0015) takes the emblem's place here, and only here: it is never part of the brand lockup. */ %>
+      <a class="shell-switch" href="/competitions"><span class="visually-hidden"><%= it.t('nav.competitions') %>: </span><b class="shell-comp"><%= acronym %></b><span class="shell-caret" aria-hidden="true"></span></a>
+<% } else { %>
+<% /* Outside a competition, and for a visitor: the plain link to the list (which asks a visitor to sign in). */ %>
+      <a class="shell-switch" href="/competitions"<% if (it.path === '/competitions') { %> aria-current="page"<% } %>><span class="shell-glyph shell-glyph-cup" aria-hidden="true"></span><span class="shell-label"><%= it.t('nav.competitions') %></span></a>
+<% } %>
+<% if (viewer && nav) { %>
+      <a class="shell-wallet<% if (nav.unopened === 0) { %> is-empty<% } %>" href="/c/<%= nav.slug %>/packs"><span class="shell-glyph shell-glyph-pack" aria-hidden="true"></span><b aria-hidden="true"><%= nav.unopened %></b><span class="visually-hidden"><%= it.t('nav.wallet').replace('{count}', nav.unopened) %></span></a>
+<% } %>
+      <ul class="shell-lang" aria-label="<%= it.t('footer.language') %>">
+<% for (const option of it.languages) { %>
+        <li><a href="<%= it.path %>?lang=<%= option.code %>" lang="<%= option.code %>" hreflang="<%= option.code %>"<% if (option.current) { %> aria-current="true"<% } %>><span aria-hidden="true"><%= option.code.toUpperCase() %></span><span class="visually-hidden"><%= option.name %></span></a></li>
+<% } %>
+      </ul>
+<% if (viewer) { %>
+      <a class="shell-profile" href="/account"<% if (it.path === '/account') { %> aria-current="page"<% } %>><span class="shell-avatar" aria-hidden="true"><%= (Array.from(viewer.name.trim())[0] ?? '?').toUpperCase() %></span><span class="visually-hidden"><%= it.t('nav.account') %>: </span><span class="shell-name"><%= viewer.name %></span></a>
+<% } else { %>
+      <a class="button button-primary button-small shell-signin" href="/?lang=<%= it.lang %>#sign-in-heading"><%= it.t('nav.signIn') %></a>
+<% } %>
     </nav>
   </header>
   <main id="main" tabindex="-1">

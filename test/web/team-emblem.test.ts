@@ -77,7 +77,8 @@ describe('coach cards show the team emblem', () => {
     assert.ok(coaches.includes('<span>MKOI</span>'));
     for (const box of artBoxes(coaches)) assert.ok(!box.includes('r-co'), box);
     const players = (await browser.get('/c/lec/cards')).body;
-    assert.doesNotMatch(players, /emblem/);
+    // The markup of an emblem, not the bare word: the header names the signed-in user (here "emblem1").
+    assert.doesNotMatch(players, /class="emblem/);
     assert.ok(players.includes('<use href="#r-mid">') || players.includes('card-art'));
   });
 });

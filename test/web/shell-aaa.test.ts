@@ -1,0 +1,369 @@
+/**
+ * E0, the game shell every page shares (docs/design/aaa-reviews/round-0-E0.md): the header with our own brand lockup,
+ * the competition switch, the right-hand cluster (unopened packs, language, who is signed in), the competition tabs,
+ * the title band and the footer. Everything goes through the HTTP surface; the stylesheet is read as served.
+ */
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { FastifyInstance } from 'fastify';
+import { listPacks } from '../../src/packs/index.ts';
+import { RIOT_NOTICE } from '../../src/web/app.ts';
+import { en } from '../../src/web/i18n/en.ts';
+import type { MessageKey } from '../../src/web/i18n/en.ts';
+import { es } from '../../src/web/i18n/es.ts';
+import { createTestDb } from '../helpers/db.ts';
+import type { TestDb } from '../helpers/db.ts';
+import { seedPacks } from '../packs/helpers.ts';
+import { Browser, signIn, startApp, textOf } from './pages/helpers.ts';
+import type { Clock } from './pages/helpers.ts';
+
+/** A week before week 1 locks: week 1 is the open week. */
+const DAY1 = new Date('2027-01-10T12:00:00Z');
+
+function say(key: MessageKey, vars: Record<string, string> = {}, catalog: Record<MessageKey, string> = en): string {
+  return Object.entries(vars).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), catalog[key]);
+}
+
+let testDb: TestDb;
+let app: FastifyInstance;
+const clock: Clock = { now: DAY1 };
+let counter = 0;
+
+/** The page's banner landmark: the brand, the main navigation and the cluster. */
+const header = (html: string) => /<header class="site-header">[\s\S]*?<\/header>/.exec(html)?.[0] ?? assert.fail('no header');
+const footer = (html: string) => /<footer class="site-footer">[\s\S]*?<\/footer>/.exec(html)?.[0] ?? assert.fail('no footer');
+const tabs = (html: string) => /<nav class="tabs"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? assert.fail('no competition nav');
+/** The whole `<a>` whose class list has `name`, or null. */
+const link = (html: string, name: string) => new RegExp(`<a class="[^"]*\\b${name}\\b[^"]*"[^>]*>[\\s\\S]*?</a>`).exec(html)?.[0] ?? null;
+const decoded = (html: string) => html.replaceAll('&#39;', "'").replaceAll('&amp;', '&');
+
+async function visitor(name = `shell${counter++}`): Promise<{ browser: Browser; userId: number; name: string }> {
+  const browser = await signIn(app, name);
+  const [row] = await testDb.sql<{ id: number }[]>`select id from users where display_name = ${name} order by id desc limit 1`;
+  return { browser, userId: row?.id ?? assert.fail(`no user ${name}`), name };
+}
+
+/** A signed-in browser whose user joined the LEC through the page (which grants the welcome pack). */
+async function member(name?: string) {
+  const user = await visitor(name);
+  assert.equal((await user.browser.post('/competitions/lec/join', {})).statusCode, 303);
+  return user;
+}
+
+before(async () => {
+  testDb = await createTestDb({ migrate: true });
+  await seedPacks(testDb.sql);
+  app = await startApp(testDb.sql, clock);
+});
+
+after(async () => {
+  await app.close();
+  await testDb.cleanup();
+});
+
+describe('header: our own brand lockup', () => {
+  test('the brand links home under one accessible name, with the emblem and a two-part wordmark', async () => {
+    const bar = header((await app.inject({ method: 'GET', url: '/?lang=en' })).body);
+    const brand = link(bar, 'brand') ?? assert.fail(bar);
+    assert.match(brand, /^<a class="brand" href="\/\?lang=en" aria-label="Fantasy Carry, home">/);
+    assert.match(brand, /<span class="brand-mark" aria-hidden="true">FC<\/span>/);
+    assert.match(brand, /<span class="brand-name"><span>Fantasy<\/span> <b>Carry<\/b><\/span>/);
+    // Our own mark only: the brand is type and CSS, never an image (a competition's logo may identify its competition
+    // elsewhere, ADR 0015, but it is never part of our brand).
+    assert.doesNotMatch(brand, /<img\b|<svg\b/);
+    assert.doesNotMatch(bar, /<style\b|\sstyle\s*=|\son[a-z]+\s*=|<script\b|javascript:/i);
+  });
+});
+
+describe('header: signed out', () => {
+  test('offers a sign-in button that leads to the landing page sign-in, keeps the competitions link, and shows no profile or wallet', async () => {
+    for (const url of ['/?lang=en', '/about?lang=en', '/privacy?lang=en', '/no-such-page?lang=en']) {
+      const bar = header((await app.inject({ method: 'GET', url })).body);
+      const signInLink = link(bar, 'shell-signin') ?? assert.fail(`${url}: no sign-in button`);
+      assert.match(signInLink, /href="\/\?lang=en#sign-in-heading"/, url);
+      assert.equal(textOf(signInLink), say('nav.signIn'), url);
+      assert.match(signInLink, /class="[^"]*\bbutton\b[^"]*\bbutton-primary\b/, 'one button family');
+      assert.equal(link(bar, 'shell-profile'), null, `${url}: no profile chip`);
+      assert.equal(link(bar, 'shell-wallet'), null, `${url}: no wallet`);
+      // The link to the competitions list stays for a visitor (it leads to the sign-in).
+      const competitions = link(bar, 'shell-switch') ?? assert.fail(`${url}: no competitions link`);
+      assert.match(competitions, /href="\/competitions"/, url);
+      assert.equal(textOf(competitions), say('nav.competitions'), url);
+    }
+  });
+
+  test('the landing page really has the sign-in heading the button points at', async () => {
+    const res = await app.inject({ method: 'GET', url: '/?lang=en' });
+    assert.match(res.body, /\bid="sign-in-heading"/);
+  });
+
+  test('in Spanish the button is translated and keeps the language', async () => {
+    const bar = header((await app.inject({ method: 'GET', url: '/?lang=es' })).body);
+    const signInLink = link(bar, 'shell-signin') ?? assert.fail(bar);
+    assert.match(signInLink, /href="\/\?lang=es#sign-in-heading"/);
+    assert.equal(textOf(signInLink), say('nav.signIn', {}, es));
+  });
+});
+
+describe('header: signed in', () => {
+  test('the profile chip says who is signed in and links to the account page, on every page', async () => {
+    const { browser, name } = await member('Aria Voss');
+    for (const url of ['/', '/competitions', '/account', '/about', '/privacy', '/c/lec/lineup', '/c/lec/ranking', '/c/lec/cards', '/c/lec/packs', '/no-such-page']) {
+      const res = await browser.get(`${url}?lang=en`);
+      const bar = header(res.body);
+      const chip = link(bar, 'shell-profile') ?? assert.fail(`${url}: no profile chip`);
+      assert.match(chip, /^<a class="shell-profile" href="\/account"/, url);
+      // The initial is decoration; the name is said once, after what the link is.
+      assert.match(chip, /<span class="shell-avatar" aria-hidden="true">A<\/span>/, url);
+      assert.equal(textOf(chip.replace(/<span class="shell-avatar"[\s\S]*?<\/span>/, '')), `${say('nav.account')}: ${name}`, url);
+      assert.equal(link(bar, 'shell-signin'), null, `${url}: no sign-in button`);
+      assert.doesNotMatch(chip, /<img\b/, `${url}: the chip requests no avatar from another origin`);
+    }
+  });
+
+  test('on the account page the chip is the current page', async () => {
+    const { browser } = await visitor();
+    const chip = link(header((await browser.get('/account')).body), 'shell-profile') ?? assert.fail('no chip');
+    assert.match(chip, /aria-current="page"/);
+    const elsewhere = link(header((await browser.get('/competitions')).body), 'shell-profile') ?? assert.fail('no chip');
+    assert.doesNotMatch(elsewhere, /aria-current/);
+  });
+
+  test('a display name is text: markup in it is escaped, and its first letter is the initial whatever the script', async () => {
+    const hostile = await visitor('<b>Zed</b>');
+    const bar = header((await hostile.browser.get('/competitions')).body);
+    assert.ok(bar.includes('&lt;b&gt;Zed&lt;/b&gt;'), bar);
+    assert.doesNotMatch(bar, /<b>Zed<\/b>/);
+    assert.match(bar, /<span class="shell-avatar" aria-hidden="true">&lt;<\/span>/);
+    const accented = await visitor('élodie');
+    assert.match(header((await accented.browser.get('/competitions')).body), /<span class="shell-avatar" aria-hidden="true">É<\/span>/);
+  });
+
+  test('in Spanish the chip names the account in Spanish', async () => {
+    const { browser, name } = await visitor();
+    const chip = link(header((await browser.get('/competitions?lang=es')).body), 'shell-profile') ?? assert.fail('no chip');
+    assert.ok(textOf(chip).endsWith(`${say('nav.account', {}, es)}: ${name}`), chip);
+  });
+
+  test('outside a competition the switch is a plain link to the competitions list, and there is no wallet', async () => {
+    const { browser } = await visitor();
+    const bar = header((await browser.get('/account?lang=en')).body);
+    const competitions = link(bar, 'shell-switch') ?? assert.fail(bar);
+    assert.match(competitions, /href="\/competitions"/);
+    assert.equal(textOf(competitions), say('nav.competitions'));
+    assert.equal(link(bar, 'shell-wallet'), null);
+    const here = link(header((await browser.get('/competitions?lang=en')).body), 'shell-switch') ?? assert.fail('no switch');
+    assert.match(here, /aria-current="page"/);
+  });
+
+  test('inside a competition the switch names it and the wallet counts the unopened packs, in words too', async () => {
+    const { browser, userId } = await member();
+    const unopened = (await listPacks(testDb.sql, { userId, competitionSlug: 'lec' })).filter((pack) => pack.openedAt === null);
+    assert.equal(unopened.length, 1, 'the welcome pack');
+    const page = await browser.get('/c/lec/lineup?lang=en');
+    const bar = header(page.body);
+
+    const competitions = link(bar, 'shell-switch') ?? assert.fail(bar);
+    assert.match(competitions, /href="\/competitions"/);
+    // Visible: the competition's acronym in our own type. Said: what the link is, then the acronym.
+    assert.equal(textOf(competitions), `${say('nav.competitions')}: LEC`);
+    assert.match(competitions, /<span class="visually-hidden">Competitions: <\/span><b class="shell-comp">LEC<\/b>/);
+
+    const wallet = link(bar, 'shell-wallet') ?? assert.fail(bar);
+    assert.match(wallet, /^<a class="shell-wallet" href="\/c\/lec\/packs"/);
+    assert.match(wallet, /<b aria-hidden="true">1<\/b>/);
+    assert.match(wallet, new RegExp(`<span class="visually-hidden">${say('nav.wallet', { count: '1' })}</span>`));
+
+    // The tabs keep their own badge and their current page (the wallet replaces neither).
+    const nav = tabs(page.body);
+    assert.match(nav, /<a href="\/c\/lec\/lineup" aria-current="page">/);
+    assert.match(nav, /<span class="badge" aria-hidden="true">2<\/span>/);
+
+    // Once the pack is opened the wallet is still there, empty.
+    assert.equal((await browser.post(`/c/lec/packs/${unopened[0]?.id}/open`, { reveal: '0' })).statusCode, 303);
+    const after = link(header((await browser.get('/c/lec/lineup?lang=en')).body), 'shell-wallet') ?? assert.fail('no wallet');
+    assert.match(after, /^<a class="shell-wallet is-empty" href="\/c\/lec\/packs"/);
+    assert.match(after, /<b aria-hidden="true">0<\/b>/);
+    assert.match(after, new RegExp(`<span class="visually-hidden">${say('nav.wallet', { count: '0' })}</span>`));
+  });
+
+  test('the wallet is translated', async () => {
+    const { browser } = await member();
+    const wallet = link(header((await browser.get('/c/lec/lineup?lang=es')).body), 'shell-wallet') ?? assert.fail('no wallet');
+    assert.ok(textOf(wallet).includes(say('nav.wallet', { count: '1' }, es)), wallet);
+  });
+
+  test('nothing in the shell offers a purchase, a currency or a notification feed', async () => {
+    const { browser } = await member();
+    for (const url of ['/c/lec/lineup?lang=en', '/c/lec/lineup?lang=es', '/competitions?lang=en']) {
+      const bar = header((await browser.get(url)).body);
+      assert.doesNotMatch(textOf(bar), /\b(buy|purchase|price|shop|store|coins?|gems?|comprar|tienda|precio|monedas?|gemas?)\b/i, url);
+      assert.doesNotMatch(bar, /notification|bell/i, url);
+    }
+  });
+});
+
+describe('pages that name who is signed in are never stored by a shared cache', () => {
+  /** Pages whose routes set no cache-control of their own. */
+  const OPEN_PAGES = ['/', '/about', '/privacy'];
+
+  test('a signed-in page without a cache-control of its own is sent private and no-store', async () => {
+    const { browser, name } = await visitor();
+    for (const url of OPEN_PAGES) {
+      const res = await browser.get(url);
+      assert.ok(header(res.body).includes(name), `${url}: the page names the viewer`);
+      const directives = String(res.headers['cache-control'] ?? '').split(',').map((part) => part.trim());
+      assert.ok(directives.includes('private'), `${url}: ${res.headers['cache-control']}`);
+      assert.ok(directives.includes('no-store'), `${url}: ${res.headers['cache-control']}`);
+    }
+  });
+
+  test('a route that sets its own no-store keeps exactly that', async () => {
+    const { browser } = await member();
+    for (const url of ['/competitions', '/account', '/c/lec/lineup', '/c/lec/ranking', '/c/lec/packs']) {
+      const res = await browser.get(url);
+      assert.equal(res.statusCode, 200, url);
+      assert.ok(link(header(res.body), 'shell-profile'), `${url}: the page names the viewer`);
+      assert.equal(res.headers['cache-control'], 'no-store', url);
+    }
+    // The 404 page sets its own too.
+    const missing = await browser.get('/no-such-page-at-all');
+    assert.equal(missing.statusCode, 404);
+    assert.ok(link(header(missing.body), 'shell-profile'));
+    assert.equal(missing.headers['cache-control'], 'no-store');
+  });
+
+  test('a display name with a script tag is escaped in the chip, never markup', async () => {
+    const { browser } = await visitor('<script>alert(1)</script>');
+    for (const url of ['/about', '/competitions']) {
+      const res = await browser.get(url);
+      const chip = link(header(res.body), 'shell-profile') ?? assert.fail(`${url}: no chip`);
+      assert.ok(chip.includes('<span class="shell-name">&lt;script&gt;alert(1)&lt;/script&gt;</span>'), chip);
+      assert.doesNotMatch(res.body, /<script>alert\(1\)<\/script>/, url);
+      assert.doesNotMatch(res.body, /<script(?![^>]*\ssrc=)[^>]*>/i, `${url}: no inline script`);
+    }
+  });
+
+  test('a signed-out page carries no viewer data and is not marked private', async () => {
+    const signedIn = await visitor('Only Signed In');
+    assert.ok((await signedIn.browser.get('/about')).body.includes('Only Signed In'));
+    for (const url of OPEN_PAGES) {
+      const res = await app.inject({ method: 'GET', url });
+      assert.doesNotMatch(res.body, /shell-profile|shell-avatar|shell-name|shell-wallet/, url);
+      assert.ok(!res.body.includes('Only Signed In'), url);
+      assert.doesNotMatch(String(res.headers['cache-control'] ?? ''), /private/, url);
+    }
+    // The pages that set no header of their own still set none for a visitor.
+    assert.equal((await app.inject({ method: 'GET', url: '/about' })).headers['cache-control'], undefined);
+  });
+});
+
+describe('header: language', () => {
+  test('lists every language by its code, says its name, marks the current one and keeps the page', async () => {
+    const { browser } = await member();
+    for (const [url, path] of [['/c/lec/ranking?lang=en', '/c/lec/ranking'], ['/about?lang=en', '/about']] as const) {
+      const bar = header((await browser.get(url)).body);
+      const list = /<ul class="shell-lang" aria-label="Language">[\s\S]*?<\/ul>/.exec(bar)?.[0] ?? assert.fail(bar);
+      assert.ok(list.includes(`<a href="${path}?lang=en" lang="en" hreflang="en" aria-current="true"><span aria-hidden="true">EN</span><span class="visually-hidden">English</span></a>`), list);
+      assert.ok(list.includes(`<a href="${path}?lang=es" lang="es" hreflang="es"><span aria-hidden="true">ES</span><span class="visually-hidden">Español</span></a>`), list);
+    }
+  });
+
+  test('is there for a signed-out visitor too', async () => {
+    const bar = header((await app.inject({ method: 'GET', url: '/?lang=es' })).body);
+    assert.match(bar, /<ul class="shell-lang" aria-label="Idioma">/);
+    assert.match(bar, /<a href="\/\?lang=es" lang="es" hreflang="es" aria-current="true">/);
+  });
+});
+
+describe('page frame kept (landmarks, title, footer)', () => {
+  test('one main navigation in the header, the skip link first, one h1 with its optional sub-line', async () => {
+    const { browser } = await member();
+    const html = (await browser.get('/c/lec/lineup?lang=en')).body;
+    assert.ok(html.indexOf('<a class="skip-link" href="#main">') < html.indexOf('<header class="site-header">'));
+    assert.match(header(html), /<nav class="site-nav" aria-label="Main">/);
+    assert.equal(header(html).match(/<nav\b/g)?.length, 1);
+    assert.match(html, /<main id="main" tabindex="-1">\s*<h1>LEC lineup <small>Week 1<\/small><\/h1>/);
+    assert.equal(html.match(/<h1[ >]/g)?.length, 1);
+  });
+
+  test('the footer keeps the Riot notice verbatim, every attribution and its links, in both languages', async () => {
+    for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
+      const foot = footer((await app.inject({ method: 'GET', url: `/?lang=${lang}` })).body);
+      assert.ok(decoded(foot).includes(`<p class="legal" lang="en">${RIOT_NOTICE}</p>`), `${lang}: Riot notice`);
+      assert.match(foot, /<a href="https:\/\/lol\.fandom\.com" rel="noopener">Leaguepedia<\/a>/);
+      assert.match(foot, /<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/3\.0\/" rel="noopener">CC BY-SA<\/a>/);
+      const text = textOf(foot);
+      for (const key of ['footer.noAffiliation', 'footer.portraitCredit', 'footer.logoCredit', 'footer.about', 'footer.privacy', 'footer.source'] as const) {
+        assert.ok(text.includes(catalog[key]), `${lang}: ${key}`);
+      }
+      assert.match(foot, /<a href="\/about">/);
+      assert.match(foot, /<a href="\/privacy">/);
+      assert.match(foot, new RegExp(`<nav aria-label="${catalog['footer.language']}">`));
+      assert.match(foot, /<a href="\/\?lang=es" lang="es" hreflang="es"(?: aria-current="true")?>Español<\/a>/);
+      assert.match(foot, /<a href="\/\?lang=en" lang="en" hreflang="en"(?: aria-current="true")?>English<\/a>/);
+    }
+  });
+});
+
+describe('shell stylesheet (base.css as served)', () => {
+  let css = '';
+  before(async () => {
+    const res = await app.inject({ method: 'GET', url: '/css/base.css' });
+    assert.equal(res.statusCode, 200);
+    css = res.body;
+  });
+  /** The declarations of the first rule whose selector list is exactly `selector`. */
+  const rule = (selector: string) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, 'm').exec(css)?.[1] ?? assert.fail(`no rule ${selector}`);
+  };
+
+  test('keyboard focus is always drawn, and the shell answers reduced motion and forced colors', () => {
+    assert.match(rule(':focus-visible'), /outline:\s*3px solid var\(--focus\)/);
+    assert.doesNotMatch(css, /\.(site-header|site-nav|shell-[a-z-]+|brand|tabs|segmented|button)[^{}]*:focus(-visible)?[^{}]*\{[^}]*outline:\s*(0|none)/);
+    assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
+    const forced = /@media \(forced-colors:\s*active\)\s*\{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? assert.fail('no forced-colors block');
+    for (const selector of ['.tabs a[aria-current]', '.segmented a[aria-current]', '.shell-wallet', '.shell-profile', '.shell-lang a[aria-current]']) {
+      assert.ok(forced.includes(selector), `forced colors: ${selector}`);
+    }
+  });
+
+  test('every control of the shell is at least 44 px tall', () => {
+    for (const selector of ['.brand', '.shell-switch', '.shell-wallet', '.shell-profile', '.shell-lang a', '.segmented a', '.button-small', '.button-icon']) {
+      const height = /min-height:\s*([\d.]+)rem/.exec(rule(selector))?.[1] ?? assert.fail(`${selector} has no min-height`);
+      assert.ok(Number(height) >= 2.75, `${selector}: ${height}rem`);
+    }
+    assert.ok(Number(/min-height:\s*([\d.]+)rem/.exec(rule('.tabs a'))?.[1]) >= 3, 'tabs');
+    assert.ok(Number(/min-height:\s*([\d.]+)rem/.exec(rule('.button'))?.[1]) >= 3, 'buttons');
+  });
+
+  test('the phone bottom bar stays clear of the home indicator and the current tab is marked without color alone', () => {
+    assert.match(rule('.tabs'), /padding-bottom:\s*max\([^;]*env\(safe-area-inset-bottom\)/);
+    assert.match(css, /scroll-padding-bottom:/);
+    // The current tab carries a drawn mark (its own pseudo element), not only a different text color.
+    assert.match(css, /\.tabs a\[aria-current\]::after\s*\{[^}]*content:\s*""/);
+  });
+
+  test('the shared components other pages consume keep their names', () => {
+    for (const selector of ['.segmented', '.segmented a[aria-current]', '.button', '.button-primary', '.button-danger', '.button-small', '.button-icon', '.panel', '.notice', '.notice-warn', '.notice-error', '.chips a', '.input', '.badge', '.visually-hidden', '.skip-link']) {
+      rule(selector);
+    }
+    // The page column is laid out by `main` itself: it is never positioned (page stylesheets rely on it).
+    assert.doesNotMatch(rule('main'), /position:/);
+  });
+
+  test('the shell textures are ours, small, and requested by the stylesheet', async () => {
+    const urls = [...new Set([...css.matchAll(/url\(["']?(\/textures\/(?:shell|brand)-[a-z0-9-]+\.(?:svg|webp))["']?\)/g)].map((m) => m[1] ?? ''))];
+    assert.ok(urls.length > 0, 'the shell draws its own glyphs');
+    let bytes = 0;
+    for (const url of urls) {
+      const res = await app.inject({ method: 'GET', url });
+      assert.equal(res.statusCode, 200, url);
+      assert.doesNotMatch(res.body, /<script|<image|href=|url\(\s*["']?(?!#)/i, `${url}: requests nothing`);
+      assert.doesNotMatch(res.body, /riot|league of legends|\blec\b|\bles\b/i, `${url}: no third-party mark`);
+      bytes += res.rawPayload.length;
+    }
+    assert.ok(bytes <= 6_000, `shell textures are ${bytes} bytes`);
+  });
+});
