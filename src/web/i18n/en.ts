@@ -466,6 +466,14 @@ export const en = {
   'join.button': 'Join the league',
   'join.signIn': 'Sign in to accept the invitation. You will come back to this page to confirm.',
   'join.toCompetitions': 'Go to competitions',
+  // E6 ranking
+  'rk.you': 'You',
+  'rk.topThree': 'Top three',
+  'rk.up': 'Up {n} since the previous week',
+  'rk.down': 'Down {n} since the previous week',
+  'rk.same': 'Same rank as the previous week',
+  'rk.behind': '{points} points behind rank {rank}',
+  'rk.leading': 'You are at the top',
 } as const;
 
 export type MessageKey = keyof typeof en;

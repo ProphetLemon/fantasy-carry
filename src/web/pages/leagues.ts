@@ -17,6 +17,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isMember, PROVIDERS } from '../../accounts/index.ts';
 import type { User } from '../../accounts/index.ts';
 import { isLocked, loadCompetitionWeeks } from '../../game/weeks/index.ts';
+import { competitionRanking } from '../../lineups/index.ts';
+import type { RankingEntry } from '../../lineups/index.ts';
 import type { CompetitionWeek } from '../../game/weeks/index.ts';
 import {
   createLeague,
@@ -40,6 +42,77 @@ import { fill, formatPoints } from './format.ts';
 import { NO_STORE } from './kit.ts';
 import type { MemberContext, PageKit } from './kit.ts';
 import { latestSeason } from './queries.ts';
+
+// --- View model of the standings (also used by the general ranking) ------------------------------------------
+
+/** Our own emblem for a name (never a logo): its initials and a silhouette, enamel and ordinary picked by hash. */
+export function crestOf(name: string) {
+  const words = name.match(/[\p{L}\p{N}]+/gu) ?? [name.trim() || '?'];
+  const [first = '', second] = words;
+  const letters = second ? [...first][0]! + [...second][0]! : [...first].slice(0, 2).join('');
+  let hash = 2166136261;
+  for (const char of name) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619) >>> 0;
+  return { letters: letters.toUpperCase(), shape: hash % 3, hue: (hash >>> 8) % 6, mark: (hash >>> 16) % 4 };
+}
+
+/** Ranks a subset of a ranking among itself, by the league rule (equal totals share a rank). */
+export function rankAmong(ranking: readonly RankingEntry[], ids: ReadonlySet<number>): RankingEntry[] {
+  const subset = ranking.filter((entry) => ids.has(entry.userId));
+  return subset.map((entry) => ({ ...entry, rank: 1 + subset.filter((other) => other.total > entry.total).length }));
+}
+
+/**
+ * The standings as the page draws them. Display names only (NFR-PRIV-6): no avatar, no ids. `previous` is the ranking
+ * one locked week earlier; without it no movement is shown.
+ */
+export function standings(
+  request: FastifyRequest,
+  ranking: readonly RankingEntry[],
+  userId: number,
+  previous: readonly RankingEntry[] | null = null,
+) {
+  const { t, lang } = request;
+  const best = ranking[0]?.total ?? 0;
+  const before = new Map(previous?.map((entry) => [entry.userId, entry.rank]));
+  const entries = ranking.map((entry) => {
+    const was = before.get(entry.userId);
+    const change = was === undefined ? null : was - entry.rank;
+    return {
+      rank: entry.rank,
+      name: entry.displayName,
+      you: entry.userId === userId,
+      points: formatPoints(entry.total, lang),
+      share: best > 0 ? Math.max(0, Math.round((entry.total / best) * 100)) : 0,
+      crest: crestOf(entry.displayName),
+      move:
+        change === null
+          ? null
+          : {
+              dir: change > 0 ? 'rk-up' : change < 0 ? 'rk-down' : 'rk-same',
+              path: change > 0 ? 'M1 7l4-4 4 4' : change < 0 ? 'M1 3l4 4 4-4' : 'M1 5h8',
+              by: change === 0 ? '' : String(Math.abs(change)),
+              label: fill(t(change > 0 ? 'rk.up' : change < 0 ? 'rk.down' : 'rk.same'), { n: String(Math.abs(change)) }),
+            },
+    };
+  });
+  const own = ranking.find((entry) => entry.userId === userId);
+  const above = own && ranking.findLast((entry) => entry.total > own.total);
+  const mine = own
+    ? {
+        rank: own.rank,
+        points: formatPoints(own.total, lang),
+        crest: crestOf(own.displayName),
+        // How far the viewer is towards the rank above (full at the top).
+        share: above && above.total > 0 ? Math.max(0, Math.round((own.total / above.total) * 100)) : best > 0 ? 100 : 0,
+        gap: above
+          ? fill(t('rk.behind'), { points: formatPoints(above.total - own.total, lang), rank: String(above.rank) })
+          : best > 0
+            ? t('rk.leading')
+            : '',
+      }
+    : null;
+  return { entries, mine, podium: entries.length >= 3 && best > 0 };
+}
 
 export interface LeaguePagesOptions {
   /** Origin of the invite links the owner copies: `AuthConfig.publicBaseUrl` (never taken from the request). */
@@ -100,6 +173,28 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
     const { t } = request;
     const leagues = await listMyLeagues(db, { userId: user.id, competitionSlug: competition.slug });
     const query = request.query as Record<string, unknown>;
+    // One competition ranking for every tile; each league is that ranking restricted to its members (L4).
+    const season = leagues.length === 0 ? null : await latestSeason(db, competition.slug);
+    const general = season === null ? [] : await competitionRanking(db, competition.slug, season, undefined, now());
+    const tiles = await Promise.all(
+      leagues.map(async (league) => {
+        const found = await getLeague(db, { userId: user.id, leagueId: league.id });
+        const table = rankAmong(general, new Set(found.ok ? found.league.members.map((member) => member.userId) : []));
+        const { entries, mine } = standings(request, table, user.id);
+        const scored = table.some((entry) => entry.total !== 0);
+        return {
+          name: league.name,
+          href: `/c/${competition.slug}/leagues/${league.id}`,
+          members: fill(t('leagues.members'), { count: String(league.memberCount), max: caps.max }),
+          count: league.memberCount,
+          isOwner: league.isOwner,
+          crest: crestOf(league.name),
+          rank: scored && mine ? mine.rank : '–',
+          points: mine ? mine.points : '–',
+          top: entries.slice(0, 3),
+        };
+      }),
+    );
     return reply
       .code(refused ? ERROR_STATUS[refused.reason] : 200)
       .header('cache-control', NO_STORE)
@@ -109,12 +204,8 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         nav: await kit.nav(context, 'ranking'),
         slug: competition.slug,
         view: 'leagues',
-        leagues: leagues.map((league) => ({
-          name: league.name,
-          href: `/c/${competition.slug}/leagues/${league.id}`,
-          members: fill(t('leagues.members'), { count: String(league.memberCount), max: caps.max }),
-          isOwner: league.isOwner,
-        })),
+        leagues: tiles,
+        seats: LEAGUE_MAX_MEMBERS,
         atCap: leagues.length >= LEAGUES_PER_USER_PER_COMPETITION,
         capText: fill(t('leagues.capReached'), { max: caps.leagues }),
         left: !refused && lastOf(query.left) === '1',
@@ -176,7 +267,7 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
     refused?: { reason: LeagueError; name?: string },
   ): Promise<FastifyReply> {
     const { competition, user } = context;
-    const { t, lang } = request;
+    const { t } = request;
     const base = `/c/${competition.slug}/leagues/${league.id}`;
     const clock = now();
     const season = await latestSeason(db, competition.slug);
@@ -189,6 +280,15 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
       await reply.callNotFound();
       return reply;
     }
+
+    // Movement: the season ranking against the same ranking one locked week earlier.
+    let previous: RankingEntry[] | null = null;
+    const earlier = weeks.at(-2);
+    if (season !== null && earlier && !chosen?.week) {
+      const ids = new Set(league.members.map((member) => member.userId));
+      previous = rankAmong(await competitionRanking(db, competition.slug, season, earlier, clock), ids);
+    }
+    const table = standings(request, ranking?.entries ?? [], user.id, previous);
 
     const query = request.query as Record<string, unknown>;
     const noticeKey = refused ? undefined : (Object.keys(NOTICES) as (keyof typeof NOTICES)[]).find((key) => lastOf(query[key]) === '1');
@@ -212,16 +312,14 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
           { label: t('league.scope.season'), href: base, current: !chosen?.week },
           ...weeks.map((week) => ({ label: week.weekLabel, href: weekHref(week), current: week === chosen?.week })),
         ],
-        // Display names only (NFR-PRIV-6): no avatar, no ids.
-        entries: (ranking?.entries ?? []).map((entry) => ({
-          rank: entry.rank,
-          name: entry.displayName,
-          you: entry.userId === user.id,
-          points: formatPoints(entry.total, lang),
-        })),
+        ...table,
+        crest: crestOf(league.name),
+        seats: LEAGUE_MAX_MEMBERS,
+        confirmMissing: refused?.reason === 'CONFIRM',
         memberCount: fill(t('leagues.members'), { count: String(league.members.length), max: caps.max }),
         members: league.members.map((member) => ({
           name: member.displayName,
+          crest: crestOf(member.displayName),
           isOwner: member.isOwner,
           you: member.userId === user.id,
           // Only the owner gets a remove form, and never for themselves.

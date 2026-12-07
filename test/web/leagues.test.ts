@@ -171,6 +171,26 @@ describe('leagues of a competition: list and create (L1, L3, L5)', () => {
   });
 });
 
+describe('league tiles and crests (E6)', () => {
+  test('the create form sits in a closed disclosure that a refused name opens, without JavaScript', async () => {
+    const gil = await person('Tile Gil');
+    const closed = await gil.browser.get('/c/lec/leagues?lang=en');
+    assert.match(closed.body, /<details>\s*<summary>[\s\S]*?<\/summary>\s*<form[^>]*action="\/c\/lec\/leagues"/);
+    const refused = await gil.browser.post('/c/lec/leagues?lang=en', { name: 'ab' });
+    assert.match(refused.body, /<details open>/);
+  });
+
+  test('a tile names the league with a monogram of its own and lists only that league members', async () => {
+    const hal = await person('Tile Hal');
+    await league(hal, 'Quiet Otters');
+    await person('Tile Stranger');
+    const res = await hal.browser.get('/c/lec/leagues?lang=en');
+    assert.match(res.body, /<svg class="crest c\d"[^>]*aria-hidden="true"[\s\S]*?>QO<\/text>/);
+    assert.ok(textOf(res.body).includes('Tile Hal'));
+    assert.ok(!textOf(res.body).includes('Tile Stranger'));
+  });
+});
+
 describe('league page (L4, L8)', () => {
   test('a non-member gets exactly the 404 of a league that does not exist', async () => {
     const owner = await person('Page Owner');
@@ -530,6 +550,7 @@ describe('invite link (L2, L3, L5, L8)', () => {
       const text = textOf(res.body);
       assert.ok(text.includes(en['join.signIn']));
       assert.ok(!text.includes('Anon league') && !text.includes('LEC'));
+      assert.doesNotMatch(res.body, /<text[ >]/, 'the sealed crest carries no initials');
       assert.doesNotMatch(res.body, /<form[^>]*action="\/leagues\/join/);
       assert.match(res.body, new RegExp(`<a class="button[^"]*" href="/auth/discord\\?return=${encodeURIComponent(`/leagues/join/${code}`)}">`));
     }

@@ -472,4 +472,12 @@ export const es: Record<MessageKey, string> = {
   'join.button': 'Unirme a la liga',
   'join.signIn': 'Inicia sesión para aceptar la invitación. Volverás a esta página para confirmar.',
   'join.toCompetitions': 'Ir a las competiciones',
+  // E6 ranking
+  'rk.you': 'Tú',
+  'rk.topThree': 'Tres primeros',
+  'rk.up': 'Sube {n} respecto a la semana anterior',
+  'rk.down': 'Baja {n} respecto a la semana anterior',
+  'rk.same': 'Mismo puesto que la semana anterior',
+  'rk.behind': 'A {points} puntos del puesto {rank}',
+  'rk.leading': 'Vas en cabeza',
 };

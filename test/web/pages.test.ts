@@ -454,7 +454,7 @@ describe('ranking', () => {
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.match(/<h1[ >]/g)?.length, 1);
 
-    const rows = [...res.body.matchAll(/<tr[^>]*>\s*<th scope="row">([^<]*)<\/th>\s*<td>([^<]*)<\/td>\s*<td class="num">([^<]*)<\/td>/g)].map((m) => ({
+    const rows = [...res.body.matchAll(/<tr[^>]*>\s*<th scope="row">([^<]*)<\/th>\s*<td>[\s\S]*?<b class="rk-name">([^<]*)<\/b>[\s\S]*?<\/td>\s*<td class="num">([^<]*)<\/td>/g)].map((m) => ({
       rank: Number((m[1] ?? '').trim()),
       name: (m[2] ?? '').trim().replace(/\s*\(.*\)$/, ''),
       points: (m[3] ?? '').trim(),

@@ -425,9 +425,16 @@ const e6: ElementSpec = {
   visits: [
     {
       url: lec('ranking'),
-      shots: [{ name: 'ranking' }, { name: 'ranking-table', clip: ['table.table-rank', 'table'], pad: 12 }, { name: 'ranking-header', clip: ['.score'], pad: 12 }],
+      shots: [{ name: 'ranking' }, { name: 'ranking-table', clip: ['table.table-rank', 'table'], pad: 12 }, { name: 'ranking-header', clip: ['.rk-hero'], pad: 12 }, { name: 'ranking-first-screen', viewportOnly: true }],
     },
-    { url: lec('leagues'), shots: [{ name: 'leagues-list' }] },
+    { url: lec('leagues'), shots: [{ name: 'leagues-list' }, { name: 'leagues-first-screen', viewportOnly: true }] },
+    {
+      url: lec('leagues'),
+      viewports: ['desktop'],
+      shots: [
+        { name: 'leagues-create-open', clip: ['.rk-grid'], pad: 24, actions: [{ do: 'click', selector: '.rk-ghost summary' }, { do: 'wait', ms: 250 }] },
+      ],
+    },
     {
       url: (world) => lec(`leagues/${world.leagues.owned}`),
       shots: [
@@ -444,6 +451,8 @@ const e6: ElementSpec = {
       as: 'anon',
       shots: [{ name: 'invite-signed-out' }],
     },
+    { url: (world) => `/leagues/join/${world.leagues.ownedCode}`, lang: 'es', viewports: ['mobile'], as: 'anon', shots: [{ name: 'invite-es' }] },
+    { url: lec('ranking'), lang: 'es', shots: [{ name: 'ranking-es' }] },
   ],
   motions: [],
 };

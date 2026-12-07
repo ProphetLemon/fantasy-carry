@@ -1,6 +1,6 @@
     <nav aria-label="<%= it.t('leagues.switch.label') %>">
-      <ul class="chips">
-        <li><a href="/c/<%= it.slug %>/ranking"<% if (it.view === 'general') { %> aria-current="page"<% } %>><%= it.t('leagues.switch.general') %></a></li>
-        <li><a href="/c/<%= it.slug %>/leagues"<% if (it.view === 'leagues') { %> aria-current="true"<% } %>><%= it.t('leagues.switch.leagues') %></a></li>
+      <ul class="rk-seg">
+        <li><a href="/c/<%= it.slug %>/ranking"<% if (it.view === 'general') { %> aria-current="page"<% } %>><%~ include('icon', { id: 'rk' }) %><%= it.t('leagues.switch.general') %></a></li>
+        <li><a href="/c/<%= it.slug %>/leagues"<% if (it.view === 'leagues') { %> aria-current="true"<% } %>><%~ include('icon', { id: 'cd' }) %><%= it.t('leagues.switch.leagues') %></a></li>
       </ul>
     </nav>
