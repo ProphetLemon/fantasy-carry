@@ -9,11 +9,11 @@ Fantasy Carry is an open, non-profit fan-made fantasy card game for League of Le
 ## Non-negotiable rules
 
 - Packs, cards and items can never be bought, sold or traded. Never add payments, real-money prizes, trading or anything that makes them possible.
-- The project has no affiliation with Riot Games. Never add Riot or team logos, and never use Riot trademarks, trade names or champion/monster names in project names, domains or accounts. Keep the Riot legal notice (README) intact.
+- The project has no affiliation with Riot Games. Never add Riot or competition logos (team logos: see ADR 0014), and never use Riot trademarks, trade names or champion/monster names in project names, domains or accounts. Keep the Riot legal notice (README) intact.
 - Game data comes from Leaguepedia (CC BY-SA): keep attribution. At runtime, call the Leaguepedia Cargo API through `src/leaguepedia/client.ts` only. The Leaguepedia MCP is a development tool and is never used by the app.
 - Never use a player's display name as an identifier. The stable player id is the canonical Leaguepedia page (`players.leaguepedia_page`).
 - Item goals and scoring may only use data fields verified to exist (see `docs/game-design.md` §8).
-- Player card art is the player's latest Leaguepedia portrait, by the maintainer's informed decision of 2026-12-07 accepting the legal risk (`docs/adr/0013-player-portraits-from-leaguepedia.md`): thumbnails downloaded at build into a git-ignored folder and served from our own origin, never committed; kill switch and per-player withhold list; credited; champion art (ADR 0010/0012) is the fallback. No other photos, and never standalone team or Riot logos (jersey logos inside portraits are the accepted exception).
+- Player card art is the player's latest Leaguepedia portrait, by the maintainer's informed decision of 2026-12-07 accepting the legal risk (`docs/adr/0013-player-portraits-from-leaguepedia.md`): thumbnails downloaded at build into a git-ignored folder and served from our own origin, never committed; kill switch and per-player withhold list; credited; champion art (ADR 0010/0012) is the fallback. Team logos come from Leaguepedia under the same safeguards by the maintainer's informed decision of 2026-12-07 (`docs/adr/0014-team-logos-from-leaguepedia.md`; acronym emblem as fallback). No other photos, and never Riot or competition (LEC/LES) logos.
 - Generated artifacts (code, comments, docs, UI copy, commit messages) are in English.
 
 ## Stack and conventions

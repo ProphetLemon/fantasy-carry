@@ -3,3 +3,4 @@ node_modules/
 .opencode/
 public/champions/
 public/players/
+public/teams/

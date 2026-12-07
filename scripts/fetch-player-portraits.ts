@@ -1,4 +1,4 @@
-// Downloads the current Leaguepedia portrait of every player of each competition's latest season into
+// Downloads the current Leaguepedia portrait of every player of each competition's latest two seasons into
 // public/players/ (ADR 0013): <out>/<hash>.<ext> thumbnails and <out>/manifest.json keyed by the Leaguepedia page.
 // It is also the last step of `npm run assets:champions`, so Render's build command needs no change.
 // A failure here never fails the build: it is logged, and cards without a portrait show their champion art.
@@ -13,7 +13,11 @@ import { createLeaguepediaClient } from '../src/leaguepedia/client.ts';
 
 export const PORTRAITS_DIR = fileURLToPath(new URL('../public/players', import.meta.url));
 
-/** Canonical pages of the players on the rosters of each competition's latest season (coaches have no portrait). */
+/**
+ * Canonical pages of the players on the rosters of each competition's latest season and the one before it (coaches have
+ * no portrait). Between seasons the new rosters are published team by team, and collections still hold last season's
+ * cards, so one season is not enough (the signature champion falls back the same way, ADR 0010).
+ */
 async function rosterPages(): Promise<string[]> {
   const sql = createSql();
   try {
@@ -23,7 +27,7 @@ async function rosterPages(): Promise<string[]> {
       join players p on p.id = r.player_id
       join tournaments t on t.id = r.tournament_id
       where r.role <> 'Coach'
-        and t.season = (select max(latest.season) from tournaments latest where latest.competition_id = t.competition_id)
+        and t.season >= (select max(latest.season) - 1 from tournaments latest where latest.competition_id = t.competition_id)
       order by page`;
     return rows.map((row) => row.page);
   } finally {
