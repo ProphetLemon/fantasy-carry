@@ -2,14 +2,15 @@
   /* The card component (S2; odd/tasks/aaa-visual.md E1). Spans only, so it can sit inside a <label>. One silhouette
      for the five tiers (1-5: gray, green, blue, purple, gold): the tier is told by the frame material, its ornament
      and, for assistive technology and forced colors, its name. Optional: `card.cost` (lineup cost, on the gem) and
-     `card.slots` (item sockets: total, filled, and the text read instead of them). */
+     `card.slots` (item sockets: total, filled, and the text read instead of them). `card.teamLogo` (ADR 0014): the
+     hero of a coach card instead of the acronym crest, and a small mark in the corner of a player's window. */
   const card = it.card;
   const roleIcon = { Top: 'r-top', Jungle: 'r-jgl', Mid: 'r-mid', Bot: 'r-adc', Support: 'r-sup', Coach: 'r-co' }[card.role];
   const splash = !card.coach && card.art ? card.art.splash : null;
 %><span class="card t<%= card.tier %><% if (card.coach) { %> card-coach<% } %><% if (card.flagged) { %> card-flagged<% } %>"><span class="card-in">
 <% if (card.cost) { %><span class="card-cost"><%~ include('icon', { id: 'gem' }) %><span class="visually-hidden"><%= it.t('card.cost') %> </span><b<% if (String(card.cost).length > 1) { %> class="card-cost-wide"<% } %>><%= card.cost %></b></span>
-<% } %><span class="card-body"><% if (card.coach && card.emblem) { %><span class="emblem emblem-card<% if (card.emblem.length > 2) { %> emblem-n<%= Math.min(card.emblem.length, 4) %><% } %>" aria-hidden="true"><span><%= card.emblem %></span></span><% } else { %><% if (splash) { %><img class="card-splash" src="<%= splash %>" alt="<%= card.art.alt %>" width="308" height="560" loading="lazy" decoding="async"><% } %><%~ include('card-art', { art: card.art, icon: roleIcon, size: 64 }) %><% } %></span>
-<span class="card-plate"><span class="card-name<% if (card.name.length > 13) { %> card-name-xlong<% } else if (card.name.length > 8) { %> card-name-long<% } %>"><%= card.name %></span>
+<% } %><span class="card-body"><% if (card.coach && card.teamLogo) { %><img class="card-logo" src="<%= card.teamLogo.url %>" alt="<%= card.teamLogo.alt %>" width="<%= card.teamLogo.width %>" height="<%= card.teamLogo.height %>" loading="lazy" decoding="async"><% } else if (card.coach && card.emblem) { %><span class="emblem emblem-card<% if (card.emblem.length > 2) { %> emblem-n<%= Math.min(card.emblem.length, 4) %><% } %>" aria-hidden="true"><span><%= card.emblem %></span></span><% } else { %><% if (splash) { %><img class="card-splash" src="<%= splash %>" alt="<%= card.art.alt %>" width="308" height="560" loading="lazy" decoding="async"><% } %><%~ include('card-art', { art: card.art, icon: roleIcon, size: 64 }) %><% if (card.teamLogo) { %><span class="card-club"><img src="<%= card.teamLogo.url %>" alt="<%= card.teamLogo.alt %>" width="<%= card.teamLogo.width %>" height="<%= card.teamLogo.height %>" loading="lazy" decoding="async"></span><% } %><% } %></span>
+<span class="card-plate"><span class="card-name<% if (card.name.length > 11) { %> card-name-xlong<% } else if (card.name.length > 8) { %> card-name-long<% } %>"><%= card.name %></span>
 <span class="card-tier"><%~ include('icon', { id: 't' + card.tier }) %><span class="card-tier-name"><%= it.t('tier.' + card.tier) %></span></span>
 <span class="card-meta"><% if (card.team) { %><span class="card-team"><%= card.team %></span><% } %><% if (card.subtitle) { %><span class="card-sub"><%= card.subtitle %></span><% } %><span class="card-role"><%~ include('icon', { id: roleIcon }) %><span><%= it.t('slot.' + card.role) %></span></span></span>
 <% if (card.note) { %><span class="card-note"<% if (card.noteId) { %> id="<%= card.noteId %>"<% } %>><%~ include('icon', { id: 'n-w' }) %><span><%= card.note %></span></span>
