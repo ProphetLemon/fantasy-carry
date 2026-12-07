@@ -19,7 +19,8 @@ Each file records one decision: its context, the choice made, what follows from 
 | [0011](0011-visual-direction-noche-de-draft.md) | Visual direction A: "Noche de draft" | Accepted | Dark indigo stage, cut-corner cards, coral reserved for the lock; card-list pickers with champion art. |
 | [0012](0012-card-art-loading-screen.md) | Card art: loading-screen art on large card faces | Proposed | Data Dragon loading-screen art fills large card faces (square icon where the card is small); amends 0010; Riot review of App ID 917712 pending; one-line fallback to icons. |
 | [0013](0013-player-portraits-from-leaguepedia.md) | Player card art: Leaguepedia player portraits | Accepted | Maintainer's informed decision accepting the legal risk; build-time thumbnails served from our origin, never committed; kill switch, withhold list, credit; champion art fallback. |
-| [0014](0014-team-logos-from-leaguepedia.md) | Team logos from Leaguepedia | Accepted | Maintainer's informed decision accepting the trademark risk; build-time thumbnails from our origin, never committed; kill switch, withhold list, credit; acronym emblem fallback; no Riot or competition logos. |
+| [0014](0014-team-logos-from-leaguepedia.md) | Team logos from Leaguepedia | Accepted | Maintainer's informed decision accepting the trademark risk; build-time thumbnails from our origin, never committed; kill switch, withhold list, credit; acronym emblem fallback; no Riot or competition logos (amended by 0015). |
+| [0015](0015-competition-logos-from-leaguepedia.md) | Competition logos (LEC, LES) from Leaguepedia | Accepted | Maintainer's informed decision accepting the risk to Riot's product review (the LEC logo is a Riot mark) and the LES operator's trademark; identify their competition only, never in our brand; build-time thumbnails from our origin; kill switch, withhold list, credit; own typographic emblem fallback. |
 
 ## Adding an ADR
 

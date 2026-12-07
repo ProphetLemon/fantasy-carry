@@ -183,6 +183,26 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     }
   });
 
+  test('a long name is never squeezed tighter than three quarters of its width: the rest is a smaller size', async () => {
+    const css = await readStyles();
+    const rules = [...css.matchAll(/\.card-name-x?long\b[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+    const squeezes = rules.flatMap((body) => [...body.matchAll(/scaleX\(([\d.]+)\)/g)].map((m) => Number(m[1])));
+    assert.ok(squeezes.length >= 2, 'long and very long names are condensed');
+    for (const squeeze of squeezes) assert.ok(squeeze >= 0.75, `scaleX(${squeeze}) is tighter than 75%`);
+    for (const name of ['card-name-long', 'card-name-xlong']) {
+      assert.match(css, new RegExp(`\\n\\.${name} \\{[^}]*font-size: `), `${name} steps down in size`);
+    }
+  });
+
+  test('the card hides its club mark, coach logo and outline ornaments by itself, without a class of the lineup', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    assert.doesNotMatch(card, /\.slot\b/, 'no lineup class in the card stylesheet');
+    assert.match(card, /\.card-orn,\s*\.card-body > \.card-club,\s*\.card-body > \.card-logo \{\s*display: none;/);
+    assert.match(card, /@container card \([^)]*\) \{[^@]*\.card-body > \.card-club \{\s*display: var\(--card-club, grid\);/, 'drawn inside the card container; a board frees the corner with --card-club: none');
+    const shown = [...card.matchAll(/\n\.card-body > \.card-(?:club|logo) \{([^}]*)\}/g)].map((m) => m[1] ?? '');
+    for (const body of shown) assert.doesNotMatch(body, /\bdisplay:(?!\s*none)/, 'no later rule shows them again outside the container');
+  });
+
   test('the gem and the five tier metals the stylesheet names are defined once in the page sprite', async () => {
     const app = await appWith('sprite', null);
     const html = (await app.inject({ method: 'GET', url: '/' })).body;
@@ -227,9 +247,12 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
   test('the font and every texture are served from our origin, the font with its license next to it', async () => {
     const app = await appWith('assets', null);
     const css = await readStyles();
-    const urls = new Set([...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1] ?? '').filter((url) => !url.startsWith('#')));
+    const urlsIn = (sheet: string) => new Set([...sheet.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1] ?? '').filter((url) => !url.startsWith('#')));
+    const urls = urlsIn(css);
+    const cardUrls = urlsIn(await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8'));
     let fontBytes = 0;
     let textureBytes = 0;
+    let cardTextureBytes = 0;
     for (const url of urls) {
       const res = await app.inject({ method: 'GET', url });
       assert.equal(res.statusCode, 200, url);
@@ -240,11 +263,14 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
         assert.match(String(res.headers['content-type']), /image\/(svg\+xml|webp)/, url);
         assert.doesNotMatch(res.body, /<script|href="http|url\(http/i, `${url}: a texture requests nothing`);
         textureBytes += res.rawPayload.length;
+        if (cardUrls.has(url)) cardTextureBytes += res.rawPayload.length;
       }
     }
     assert.ok(fontBytes > 0 && fontBytes <= 40_000, `font is ${fontBytes} bytes`);
-    // Material maps (brushed metal, cast, enamel, painted light) and ornaments: a few KB each, 16 KB together.
-    assert.ok(textureBytes <= 16_000, `textures are ${textureBytes} bytes`);
+    // The card's material maps (brushed metal, enamel, painted light) and ornaments: a few KB each, 16 KB together.
+    assert.ok(cardTextureBytes > 0 && cardTextureBytes <= 16_000, `card textures are ${cardTextureBytes} bytes`);
+    // Every element's textures together, raw. The first-visit transfer budget (NFR-PERF-3) is enforced in visual-a.test.ts.
+    assert.ok(textureBytes <= 40_000, `textures are ${textureBytes} bytes`);
     const license = await readFile(new URL('../../public/fonts/OFL.txt', import.meta.url), 'utf8');
     assert.match(license, /SIL Open Font License, Version 1\.1/);
     assert.match(license, /Big Shoulders/);
@@ -281,6 +307,18 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
     const forced = [...css.matchAll(/@media \(forced-colors: active\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1] ?? '').join('\n');
     assert.match(forced, /\.card-tier-name\s*\{/, 'the tier name is shown as text');
     assert.match(forced, /\.card-in\s*\{[^}]*border:/);
+  });
+
+  test('every tier keeps the same plate lines, and the sockets lie whole in their groove', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const tierRules = [...card.matchAll(/([^{}]*\.t[1-5]\b[^{}]*)\{([^}]*)\}/g)].map((m) => [m[1] ?? '', m[2] ?? ''] as const);
+    for (const [selector, body] of tierRules) {
+      assert.doesNotMatch(body, /(?:^|[\s;])(?:font-size|line-height|margin(?:-[a-z]+)?|block-size)\s*:/, `${selector.trim()}: a tier moves no line of the plate`);
+    }
+    assert.match(card, /\n\.card-tier \{[^}]*\n {2}height: 1em;/, 'the tier row has one height');
+    const slots = /\n\.card-slots \{([^}]*)\}/.exec(card)?.[1] ?? assert.fail('no socket rule');
+    assert.doesNotMatch(slots, /clip-path|overflow/, 'nothing cuts the sockets');
+    assert.match(slots, /min-width: calc\(3 \* /, 'the groove is as long as three sockets on every card');
   });
 
   test('the card keeps one silhouette: no tier changes its shape or its size', async () => {
