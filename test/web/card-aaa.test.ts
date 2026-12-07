@@ -309,6 +309,18 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
     assert.match(forced, /\.card-in\s*\{[^}]*border:/);
   });
 
+  test('every tier keeps the same plate lines, and the sockets lie whole in their groove', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const tierRules = [...card.matchAll(/([^{}]*\.t[1-5]\b[^{}]*)\{([^}]*)\}/g)].map((m) => [m[1] ?? '', m[2] ?? ''] as const);
+    for (const [selector, body] of tierRules) {
+      assert.doesNotMatch(body, /(?:^|[\s;])(?:font-size|line-height|margin(?:-[a-z]+)?|block-size)\s*:/, `${selector.trim()}: a tier moves no line of the plate`);
+    }
+    assert.match(card, /\n\.card-tier \{[^}]*\n {2}height: 1em;/, 'the tier row has one height');
+    const slots = /\n\.card-slots \{([^}]*)\}/.exec(card)?.[1] ?? assert.fail('no socket rule');
+    assert.doesNotMatch(slots, /clip-path|overflow/, 'nothing cuts the sockets');
+    assert.match(slots, /min-width: calc\(3 \* /, 'the groove is as long as three sockets on every card');
+  });
+
   test('the card keeps one silhouette: no tier changes its shape or its size', async () => {
     const css = await readStyles();
     const tierRules = [...css.matchAll(/([^{}]*\.t[1-5]\b[^{}]*)\{([^}]*)\}/g)].map((m) => [m[1] ?? '', m[2] ?? ''] as const);
