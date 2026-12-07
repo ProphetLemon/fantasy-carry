@@ -1,10 +1,18 @@
 <%
-  /* The item tile. Spans only, so it can sit inside a <label>. Item tiers 2-5: green, blue, purple, gold. */
+  /* The item card (odd/tasks/aaa-visual.md E3). Spans only, so it can sit inside a <label>. A portrait object in the
+     material of its tier (item tiers 2-5: green, blue, purple, gold). Upper half: the emblem of its stat (a faceted
+     medal from /textures/item-emblems.svg, built by scripts/build-item-emblems.ts: metal takes `fill`, enamel takes
+     `color`). Lower half: its name on a ribbon (the tier's name is read, not shown) and one plate: a label row
+     (the role, "per game") over the number to beat (the sentence is what assistive technology reads). The cost is
+     a coin (its word is read and in the title) and the bonus is on the banner that hangs from the frame. An owned item has a rail in the chin with its status and the
+     time left engraved (the exact instant is in the title). */
   const item = it.item;
-%><span class="item t<%= item.tier %><% if (item.why) { %> item-off<% } %>">
-<span class="item-tier"><%~ include('icon', { id: 't' + item.tier }) %><%= item.tierLabel %></span>
-<span class="item-main"><b class="item-name"><%= item.name %></b><span class="item-role"><% if (item.roleIcon) { %><%~ include('icon', { id: item.roleIcon }) %><% } %><%= item.role %></span><span class="item-goal"><%= item.goal %></span></span>
-<span class="item-bonus"><b><%= item.bonus %></b><small><%= item.cost %></small></span>
-<% if (item.status || item.expires) { %><span class="item-meta"><% if (item.status) { %><span><%= item.status %></span><% } %><% if (item.expires) { %><span><%= it.t('item.expires').replace('{time}', '') %><time datetime="<%= item.expires.iso %>" data-local><%= item.expires.text %></time></span><% } %></span>
-<% } %><% if (item.why) { %><span class="item-why" id="<%= item.whyId %>"><%~ include('icon', { id: 'n-w' }) %><span><%= item.why %></span></span>
-<% } %></span>
+  const expires = item.expires;
+%><span class="item t<%= item.tier %><% if (item.why) { %> item-off<% } %><% if (item.state) { %> is-<%= item.state %><% } %><% if (expires && expires.urgent) { %> is-urgent<% } %>"><span class="item-in"><span class="item-panel">
+<span class="item-medal" aria-hidden="true"><span class="item-well"><svg class="item-glyph" viewBox="0 0 60 60"><use href="/textures/item-emblems.svg#<%= item.emblem %>" width="60" height="60"></use></svg></span></span>
+<span class="item-name<% if (item.name.length > 15) { %> item-name-long<% } %>"><b><%= item.name %></b></span>
+<span class="item-tier"><%= item.tierLabel %></span>
+<span class="item-goal"><span class="item-label"><span class="item-role"><%~ include('icon', { id: item.roleIcon }) %><%= item.role %></span><small aria-hidden="true"><%= item.goalPer %></small></span><span class="item-goal-line" aria-hidden="true" title="<%= item.goal %>"><span class="item-op"><%= item.goalOp %></span> <b><%= item.goalValue %></b></span><span class="visually-hidden"><%= item.goal %></span></span>
+<span class="item-cost" title="<%= item.costLabel %>"><span class="visually-hidden"><%= item.costLabel %> </span><b><%= item.costValue %></b></span>
+<% if (item.why) { %><span class="item-why" id="<%= item.whyId %>"><%~ include('icon', { id: 'n-w' }) %><span><%= item.why %></span></span>
+<% } %></span><% if (item.status || expires) { %><span class="item-foot"><% if (item.status) { %><span class="item-pill"><i aria-hidden="true"></i><% if (item.pill && item.pill !== item.status) { %><span aria-hidden="true"><%= item.pill %></span><span class="visually-hidden"><%= item.status %></span><% } else { %><span><%= item.status %></span><% } %></span><% } %><% if (expires) { %><span class="item-clock" title="<%= expires.text %>"><%~ include('icon', { id: 'i-clock' }) %><span aria-hidden="true"><%= expires.left %></span><span class="visually-hidden"><% if (expires.urgent) { %><%= it.t('item.expiresSoon') %> <% } %><%= it.t('item.expires').replace('{time}', '') %><time datetime="<%= expires.iso %>" data-local><%= expires.text %></time></span></span><% } %></span><% } %></span><span class="item-bonus"><b><%= item.bonus %></b><small><%= item.bonusUnit %></small></span></span>

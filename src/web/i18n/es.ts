@@ -477,6 +477,17 @@ export const es: Record<MessageKey, string> = {
   'join.button': 'Unirme a la liga',
   'join.signIn': 'Inicia sesión para aceptar la invitación. Volverás a esta página para confirmar.',
   'join.toCompetitions': 'Ir a las competiciones',
+  // E3 items
+  'item.points': 'pts',
+  'item.costLabel': 'Coste',
+  'item.perGame': '/ partida',
+  'item.expiresSoon': 'Caduca pronto.',
+  'item.pill.available': 'Disponible',
+  'item.pill.equipped': 'Equipado',
+  'item.pill.consumed': 'Gastado',
+  'item.pill.refunded': 'Devuelto',
+  'item.pill.discarded': 'Descartado',
+  'item.pill.expired': 'Caducado',
   // E6 ranking
   'rk.openSeats': '{count} plazas libres',
   'rk.openSeat': '1 plaza libre',

@@ -383,15 +383,18 @@ const e2: ElementSpec = {
 
 // --- E3 — items and inventory -------------------------------------------------------------------------------------
 
+/** The first slot panel of the lineup's item section that can hold items, opened. */
+const OPEN_SLOT: Action[] = [{ do: 'click', selector: 'details.equip-slot:not([open]) summary' }, { do: 'wait', ms: 250 }];
+
 const e3: ElementSpec = {
   id: 'E3',
-  title: 'Item cards at every tier and the 15-place inventory',
+  title: 'Item cards at every tier, the 15-place inventory and the equip panel of the lineup',
   visits: [
     {
       url: lec('cards?show=items'),
       shots: [
         { name: 'inventory' },
-        { name: 'inventory-meter', clip: ['.meter'], pad: 10 },
+        { name: 'inventory-meter', clip: ['.inv'], pad: 10 },
         { name: 'inventory-grid', clip: ['ul.items'], pad: 12 },
         ...[
           ['gold', 5],
@@ -402,14 +405,28 @@ const e3: ElementSpec = {
         {
           // The item expiring tomorrow: marked from the page, since no selector can name it.
           name: 'item-expiring',
-          clip: ['[data-vc="expiring"]', '.item'],
+          clip: ['.item.is-urgent', '[data-vc="expiring"]', '.item'],
           pad: 14,
           actions: [
             { do: 'eval', script: "document.querySelector('.item time[datetime^=\"2027-02-18\"]')?.closest('.item')?.setAttribute('data-vc', 'expiring')" },
           ],
         },
+        // The first row: the best items side by side (five on a desktop, two on a phone). Last: it hides the rest.
+        {
+          name: 'inventory-top-row',
+          clip: ['[data-vc="row"]', 'ul.items'],
+          pad: 14,
+          actions: [
+            {
+              do: 'eval',
+              script:
+                "const list = document.querySelector('ul.items'); const top = list.firstElementChild.offsetTop; for (const li of [...list.children]) if (li.offsetTop !== top) li.hidden = true; list.setAttribute('data-vc', 'row')",
+            },
+          ],
+        },
       ],
     },
+    { url: lec('cards?show=items'), lang: 'es', shots: [{ name: 'inventory-es', clip: ['ul.items'], pad: 12 }] },
     {
       url: lec('cards?show=items'),
       as: 'casual',
@@ -418,16 +435,44 @@ const e3: ElementSpec = {
     {
       url: lec('lineup'),
       shots: [
+        { name: 'equip-panel', clip: ['.equip'], pad: 12 },
+        { name: 'equip-slot-open', clip: ['details.equip-slot[open]', '.equip-slot'], pad: 12, actions: OPEN_SLOT },
         {
           name: 'equipped-items',
           clip: ['.equip-slot[open] .items', '.equip-slot .items', '.items'],
           pad: 14,
-          actions: [{ do: 'click', selector: 'details.equip-slot summary' }, { do: 'wait', ms: 250 }],
+        },
+        {
+          // An item chosen in the picker: the ring around it and its lit radio.
+          name: 'equip-pick',
+          clip: ['details.equip-slot[open]', '.equip-slot'],
+          pad: 12,
+          viewports: ['desktop'],
+          actions: [{ do: 'click', selector: 'details.equip-slot[open] .item-face' }, { do: 'wait', ms: 300 }],
         },
       ],
     },
+    {
+      // After the lock: the items used this week, with what became of each.
+      url: lec('lineup'),
+      clock: '2027-02-20T19:00:30Z',
+      shots: [{ name: 'locked-items', clip: ['.equip'], pad: 12 }],
+    },
   ],
-  motions: [],
+  motions: [
+    {
+      // Gold: the foil sheen leaves its place, crosses the item and comes back (6 s cycle). Motions run after the
+      // visit that locks the week, when the gold items are no longer in the inventory: the locked lineup shows them.
+      name: 'gold-sheen',
+      url: lec('lineup'),
+      clock: '2027-02-20T19:00:30Z',
+      viewports: ['desktop'],
+      kind: 'time',
+      frames: [0, 3300, 3700, 4000, 4300, 4600, 5000, 5600],
+      clip: ['.equip .item.t5', '.item.t5'],
+      pad: 14,
+    },
+  ],
 };
 
 // --- E4 — packs ---------------------------------------------------------------------------------------------------

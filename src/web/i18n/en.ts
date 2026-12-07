@@ -471,6 +471,17 @@ export const en = {
   'join.button': 'Join the league',
   'join.signIn': 'Sign in to accept the invitation. You will come back to this page to confirm.',
   'join.toCompetitions': 'Go to competitions',
+  // E3 items
+  'item.points': 'pts',
+  'item.costLabel': 'Cost',
+  'item.perGame': '/ game',
+  'item.expiresSoon': 'Expires soon.',
+  'item.pill.available': 'Available',
+  'item.pill.equipped': 'Equipped',
+  'item.pill.consumed': 'Used',
+  'item.pill.refunded': 'Returned',
+  'item.pill.discarded': 'Discarded',
+  'item.pill.expired': 'Expired',
   // E6 ranking
   'rk.openSeats': '{count} open seats',
   'rk.openSeat': '1 open seat',

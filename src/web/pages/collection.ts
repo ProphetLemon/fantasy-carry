@@ -136,6 +136,7 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
       itemView(t, lang, item.definition, {
         status: t(`item.status.${item.status}` as MessageKey),
         expires: { iso: item.expiresAt.toISOString(), text: formatInstant(item.expiresAt, lang, zone) },
+        now: now(),
       }),
     );
     const raisedName = raisedEntry ? cardViewOf(source, raisedEntry.card, raisedEntry.tier)?.name : undefined;
