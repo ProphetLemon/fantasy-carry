@@ -255,7 +255,8 @@ describe('motion, reduced motion and forced colors (E4)', () => {
     // Easing with weight: an overshoot (a control point above 1), never linear.
     assert.match(sheet, /cubic-bezier\([^)]*,\s*1\.\d+\s*,[^)]*\)/);
     for (const url of ['/js/app.js', '/js/motion.js']) {
-      assert.doesNotMatch((await app.inject({ method: 'GET', url })).body, /reveal|stage|pack/, `${url} knows nothing of the reveal`);
+      // The reveal's own hooks (the lineup's `.stage` in app.js is a different component).
+      assert.doesNotMatch((await app.inject({ method: 'GET', url })).body, /reveal|stage-go|stage-pack|pack-sealed|\bpack\b/, `${url} knows nothing of the reveal`);
     }
   });
 
