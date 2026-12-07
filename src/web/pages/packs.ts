@@ -12,10 +12,10 @@ import type { ItemDefinition } from '../../items/index.ts';
 import { claimDailyCard, openPack, PACK_CONFIG } from '../../packs/index.ts';
 import type { Pack, PackCard, PackContents } from '../../packs/index.ts';
 import { requireUser } from '../auth/index.ts';
-import type { MessageKey } from '../i18n/index.ts';
+import type { MessageKey, Translate } from '../i18n/index.ts';
 import { loadCardSource } from './card-source.ts';
 import { cardViewOf, tierName } from './card-views.ts';
-import type { CardView } from './card-views.ts';
+import type { CardView, TierNumber } from './card-views.ts';
 import { fill, formatDateRange, formatInstant } from './format.ts';
 import { itemLabel, itemView } from './item-views.ts';
 import type { ItemView } from './item-views.ts';
@@ -34,6 +34,61 @@ interface Revealed {
   card: CardView | null;
   item: ItemView | null;
   label: string;
+}
+
+/**
+ * One seat of the reveal (`views/reveal.eta`): what stands on it, where it stands and when it is turned. The order on
+ * the page is for the eye only; what the pack holds, and its own order, are the stored contents and never change here.
+ */
+interface Seat extends Revealed {
+  tier: TierNumber;
+  /** Places from the best seat: `x-0` is the best, `x-m1` one to its left, `x-p2` two to its right. */
+  place: string;
+  /** When it is turned, from 1; the best seat has the highest number. */
+  seq: number;
+  best: boolean;
+}
+
+/** One entry of the tally by rarity: "2 Green", "1 Green item". */
+interface TallyChip {
+  tier: TierNumber;
+  count: number;
+  label: string;
+}
+
+const tierOfEntry = (entry: Revealed): TierNumber => entry.card?.tier ?? entry.item?.tier ?? 1;
+
+/** Best first: the higher tier, a card before an item of the same tier, then the pack's own order. */
+function ranked(entries: readonly Revealed[]): Revealed[] {
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => tierOfEntry(b.entry) - tierOfEntry(a.entry) || Number(a.entry.card === null) - Number(b.entry.card === null) || a.index - b.index)
+    .map(({ entry }) => entry);
+}
+
+/** The seats in the order they are drawn: the best entry in the middle, the next ones alternately right and left of it, turned from the last to the best. */
+function seatsOf(entries: readonly Revealed[]): Seat[] {
+  const centre = Math.floor((entries.length - 1) / 2);
+  const seats: Seat[] = [];
+  ranked(entries).forEach((entry, rank) => {
+    const offset = Math.ceil(rank / 2) * (rank % 2 === 1 ? 1 : -1);
+    const place = offset === 0 ? 'x-0' : `x-${offset < 0 ? 'm' : 'p'}${Math.abs(offset)}`;
+    seats[centre + offset] = { ...entry, tier: tierOfEntry(entry), place, seq: entries.length - rank, best: rank === 0 };
+  });
+  return seats;
+}
+
+/** How many of each rarity, highest first, cards before items. */
+function tallyOf(t: Translate, entries: readonly Revealed[]): TallyChip[] {
+  const chips: TallyChip[] = [];
+  for (const entry of ranked(entries)) {
+    const tier = tierOfEntry(entry);
+    const label = entry.item ? entry.item.tierLabel : t(`tier.${tier}` as MessageKey);
+    const last = chips.at(-1);
+    if (last && last.tier === tier && last.label === label) last.count += 1;
+    else chips.push({ tier, count: 1, label });
+  }
+  return chips;
 }
 
 const lastOf = (value: unknown): string => {
@@ -89,6 +144,7 @@ export function registerPackPages(app: FastifyInstance, kit: PageKit): void {
     return {
       id: pack.id,
       title: t(`packs.source.${pack.source}` as MessageKey),
+      source: pack.source,
       reason,
       count: String(count),
       countText: fill(t('packs.cards'), { count: String(count) }),
@@ -133,6 +189,7 @@ export function registerPackPages(app: FastifyInstance, kit: PageKit): void {
       daily: {
         state: daily ? 'claimed' : rewards?.dailyReady ? 'ready' : 'unavailable',
         entry: card ?? null,
+        seats: card ? seatsOf([card]) : [],
         reveal: justClaimed && card !== undefined,
         added: justClaimed && card ? fill(t('daily.added'), { what: card.label }) : '',
         streak: daily?.streak ? fill(t('daily.streak'), { count: String(daily.streak) }) : '',
@@ -203,9 +260,7 @@ export function registerPackPages(app: FastifyInstance, kit: PageKit): void {
     return reply.header('cache-control', NO_STORE).page('pack.eta', {
       title: fill(t('pack.documentTitle'), { title: row.title, name: competition.name }),
       heading: row.title,
-      subheading: contents
-        ? fill(t('pack.subheading'), { name: competition.name, count: String(entries.length) })
-        : competition.name,
+      subheading: competition.name,
       nav: await kit.nav(context, 'packs'),
       slug: competition.slug,
       pack: row,
@@ -213,6 +268,10 @@ export function registerPackPages(app: FastifyInstance, kit: PageKit): void {
       available: context.rewards?.available ?? false,
       reveal: contents !== null && lastOf((request.query as Record<string, unknown>).reveal) === '1',
       entries,
+      seats: seatsOf(entries),
+      count: String(entries.length),
+      countNoun: t(entries.length === 1 ? 'pack.new.one' : 'pack.new.other'),
+      tally: tallyOf(t, entries),
       summary: entries.map((entry) => entry.label).join('. '),
       discarded,
       discardedText: fill(t('pack.discarded'), { cap: String(INVENTORY_CAP) }),

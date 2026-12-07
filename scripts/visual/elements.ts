@@ -507,7 +507,8 @@ const e3: ElementSpec = {
 
 // --- E4 — packs ---------------------------------------------------------------------------------------------------
 
-const REVEAL = ['.reveal'];
+/** The stage of an opened pack (the count, the row, the actions); the row alone before E4 had a stage. */
+const REVEAL = ['.stage', '.reveal'];
 const e4: ElementSpec = {
   id: 'E4',
   title: 'Packs: list, sealed, opened, overflow, and the reveal in motion',
@@ -530,7 +531,7 @@ const e4: ElementSpec = {
     },
     {
       url: (world) => lec(`packs/${world.packs.opened}`),
-      shots: [{ name: 'opened' }, { name: 'opened-cards', clip: REVEAL, pad: 16 }],
+      shots: [{ name: 'opened' }, { name: 'opened-first-screen', viewportOnly: true }, { name: 'opened-cards', clip: REVEAL, pad: 16 }],
     },
     {
       url: (world) => lec(`packs/${world.packs.openedDiscard}`),
@@ -548,17 +549,19 @@ const e4: ElementSpec = {
       name: 'reveal',
       url: (world) => lec(`packs/${world.packs.opened}?reveal=1`),
       kind: 'time',
-      frames: [0, 150, 300, 450, 600, 800, 1000, 1300, 1700, 2200, 3000, 4000],
+      // The pack lands and tears (0-1.4 s), the cards are dealt (1.05-2 s) and turned (1.85-3.1 s), the best one after a
+      // beat (3.3-4 s); the count and the actions follow (3.85 s).
+      frames: [0, 200, 450, 700, 850, 1000, 1200, 1450, 1800, 2000, 2300, 2700, 3150, 3400, 3520, 3640, 3800, 4100, 4500, 5200],
       clip: REVEAL,
-      pad: 16,
+      pad: 0,
     },
     {
       name: 'reveal-overflow',
       url: (world) => lec(`packs/${world.packs.openedDiscard}?reveal=1`),
       kind: 'time',
-      frames: [0, 200, 400, 700, 1000, 1500, 2200, 3200],
+      frames: [0, 450, 850, 1200, 1800, 2300, 3150, 3520, 3800, 4500],
       clip: REVEAL,
-      pad: 16,
+      pad: 0,
     },
     {
       name: 'daily-reveal',

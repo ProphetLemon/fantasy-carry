@@ -1,6 +1,8 @@
-<% /* The contents of a pack or the daily card. `go` adds the face-down backs and the CSS flip; without it the cards are simply there. */ %>
+<% /* The contents of a pack or the daily card, one seat each (`seats`, drawn in order: the best in the middle). A seat
+      says its tier (`tN`), its place from the best seat (`x-0`, `x-m1`, `x-p2`) and when it is turned (`seq-N`, the
+      best last). `go` adds the face-down backs and the CSS reveal; without it the cards are simply there. */ %>
     <ol class="reveal<% if (it.go) { %> reveal-go<% } %>" aria-label="<%= it.label %>">
-<% for (const entry of it.entries) { %>
-      <li class="reveal-slot"><% if (it.go) { %><span class="card-back" aria-hidden="true"><span class="brand-mark">FC</span></span><% } %><span class="reveal-face"><% if (entry.card) { %><%~ include('card', { t: it.t, card: entry.card }) %><% } else { %><%~ include('item', { t: it.t, item: entry.item }) %><% } %></span></li>
+<% for (const seat of it.seats) { %>
+      <li class="reveal-slot"><span class="reveal-seat t<%= seat.tier %> <%= seat.place %> seq-<%= seat.seq %><% if (seat.best) { %> is-best<% } %>"><% if (it.go) { %><span class="card-back" aria-hidden="true"><span class="brand-mark">FC</span></span><% } %><span class="reveal-face"><% if (seat.card) { %><%~ include('card', { t: it.t, card: seat.card }) %><% } else { %><%~ include('item', { t: it.t, item: seat.item }) %><% } %></span><span class="reveal-fx" aria-hidden="true"></span></span></li>
 <% } %>
     </ol>
