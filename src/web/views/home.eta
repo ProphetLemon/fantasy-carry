@@ -1,55 +1,82 @@
+<%
+  /* The landing and the signed-in home (E7): one lit stage. Our own lockup, the headline (the layout's h1, placed
+     between the lockup and the subhead by the stylesheet), one call to action, and a fan of example cards drawn with
+     the card component. The marks of the sign-in providers are theirs, unaltered: Discord's in one colour on its
+     blurple, Google's in its four colours on a white plate, both buttons the same size. */
+  const DISCORD = 'M20.317 4.37a19.8 19.8 0 00-4.885-1.515.07.07 0 00-.079.037c-.21.375-.444.865-.608 1.25a18.3 18.3 0 00-5.487 0 12.6 12.6 0 00-.617-1.25.08.08 0 00-.079-.037A19.7 19.7 0 003.677 4.37a.07.07 0 00-.032.028C.533 9.046-.32 13.58.099 18.058a.08.08 0 00.031.056 19.9 19.9 0 005.993 3.03.08.08 0 00.084-.028c.462-.63.873-1.295 1.226-1.994a.08.08 0 00-.041-.106 13.1 13.1 0 01-1.872-.892.08.08 0 01-.008-.128c.126-.094.252-.192.372-.291a.07.07 0 01.078-.01c3.927 1.793 8.18 1.793 12.061 0a.07.07 0 01.079.009c.12.099.246.198.372.292a.08.08 0 01-.006.128 12.3 12.3 0 01-1.873.891.08.08 0 00-.041.107c.36.698.772 1.363 1.225 1.993a.08.08 0 00.084.029 19.8 19.8 0 006.002-3.03.08.08 0 00.032-.055c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 00-.031-.029zM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419s.955-2.419 2.157-2.419c1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419s.955-2.419 2.157-2.419c1.21 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419z';
+  const mark = (id) => id === 'discord'
+    ? `<svg class="provider-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${DISCORD}"/></svg>`
+    : '<svg class="provider-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+%>
+    <div class="hero-stage" aria-hidden="true"></div>
+    <p class="hero-lockup"><span class="hero-mark" aria-hidden="true">FC</span><span class="hero-word"><%= it.t('site.name') %></span></p>
 <% if (it.user) { %>
-    <p class="muted"><%= it.t('home.pitch') %></p>
-    <section class="panel" aria-labelledby="session-heading">
+    <section class="hero-dock" aria-labelledby="session-heading">
       <h2 id="session-heading"><%= it.t('home.signedInAs') %> <strong><%= it.user.displayName %></strong></h2>
-      <a class="button button-primary" href="/competitions"><%= it.t('nav.competitions') %></a>
-      <ul class="actions">
-        <li><a class="button" href="/account"><%= it.t('home.account') %></a></li>
+      <a class="cta cta-gold" href="/competitions"><%= it.t('home.goCompetitions') %></a>
+      <ul class="hero-quiet">
+        <li><a class="cta cta-quiet" href="/account"><%= it.t('home.account') %></a></li>
         <li>
           <form method="post" action="/auth/sign-out">
             <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
-            <button class="button" type="submit"><%= it.t('auth.signOut') %></button>
+            <button class="cta cta-quiet" type="submit"><%= it.t('auth.signOut') %></button>
           </form>
         </li>
       </ul>
     </section>
 <% } else { %>
-    <div class="strip" aria-hidden="true">
-<% for (const role of ['Top', 'Jungle', 'Mid', 'Bot', 'Support', 'Coach']) { %>
-      <%~ include('card', { t: it.t, card: { tier: 1, role, coach: role === 'Coach', name: it.t('slot.' + role), team: '', subtitle: '', art: null, note: '', noteId: '', flagged: false } }) %>
-<% } %>
-    </div>
-    <p class="muted"><%= it.t('home.pitch') %></p>
+    <p class="hero-sub"><%= it.t('home.subhead') %></p>
     <section class="panel sign-in" aria-labelledby="sign-in-heading">
-      <h2 id="sign-in-heading"><%= it.t('home.signInHeading') %></h2>
 <% if (it.inviteRequired) { %>
-      <form class="stack" method="get">
+      <form class="console console-invite" method="get">
+        <h2 id="sign-in-heading"><%= it.t('home.playFree') %></h2>
         <div class="field">
           <label for="invite"><%= it.t('home.inviteLabel') %></label>
           <input class="input" id="invite" name="invite" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="invite-hint">
         </div>
-        <p class="hint" id="invite-hint"><%= it.t('home.inviteHint') %></p>
-        <ul class="actions">
+        <ul class="console-actions">
 <% for (const provider of it.providers ?? []) { %>
 <% if (provider.enabled) { %>
-          <li><button class="button button-primary" type="submit" formaction="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %></button></li>
+          <li><button class="provider provider-<%= provider.id %>" type="submit" formaction="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %><%~ mark(provider.id) %></button></li>
 <% } else { %>
-          <li><span class="button" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
+          <li><span class="provider provider-<%= provider.id %>" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
 <% } %>
 <% } %>
         </ul>
+        <p class="hint" id="invite-hint"><%= it.t('home.inviteHint') %></p>
       </form>
+      <p class="alpha-badge"><%= it.t('home.alphaInviteOnly') %></p>
 <% } else { %>
-      <ul class="actions">
+      <div class="console">
+        <h2 id="sign-in-heading"><%= it.t('home.playFree') %></h2>
+        <ul class="console-actions">
 <% for (const provider of it.providers ?? []) { %>
 <% if (provider.enabled) { %>
-        <li><a class="button button-primary" href="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %></a></li>
+          <li><a class="provider provider-<%= provider.id %>" href="/auth/<%= provider.id %>"><%= it.t(provider.labelKey) %><%~ mark(provider.id) %></a></li>
 <% } else { %>
-        <li><span class="button" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
+          <li><span class="provider provider-<%= provider.id %>" aria-disabled="true"><%= it.t(provider.labelKey) %> <%= it.t('home.unavailable') %></span></li>
 <% } %>
 <% } %>
-      </ul>
+        </ul>
+      </div>
+      <p class="alpha-badge"><%= it.t('home.alpha') %></p>
 <% } %>
-      <p class="small"><a href="/privacy"><%= it.t('home.privacyLink') %></a></p>
+      <p class="hero-legal"><a href="/privacy"><%= it.t('home.privacyLink') %></a></p>
+    </section>
+<% } %>
+    <ul class="hero-fan" aria-label="<%= it.t('home.fanLabel') %>">
+<% for (const card of it.heroCards ?? []) { %>
+      <li><%~ include('card', { t: it.t, card }) %></li>
+<% } %>
+    </ul>
+<% if (!it.user) { %>
+    <section class="how" aria-labelledby="how-heading">
+      <h2 id="how-heading"><%= it.t('home.howHeading') %></h2>
+      <ol class="how-steps">
+<% for (const step of [1, 2, 3]) { %>
+        <li><h3><%= it.t('home.step' + step + 'Title') %></h3><p><%= it.t('home.step' + step + 'Text') %></p></li>
+<% } %>
+      </ol>
+      <p class="how-pitch"><%= it.t('home.pitch') %></p>
     </section>
 <% } %>

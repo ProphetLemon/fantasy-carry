@@ -76,7 +76,8 @@ before(async () => {
   });
   // A competition this stylesheet knows nothing about.
   await testDb.sql`insert into competitions (slug, name, leaguepedia_league) values ('nova', 'Nova Cup', 'Nova Cup League')`;
-  app = await startApp(testDb.sql, clock);
+  // Logos off (ADR 0015 kill switch): these cards pin our own emblem, the fallback; landing-aaa.test.ts covers the logos.
+  app = await startApp(testDb.sql, clock, { competitionLogos: { enabled: false, withhold: new Set<string>() } });
 });
 
 after(async () => {
