@@ -473,6 +473,10 @@ export const en = {
   'lineup.state.draft': 'Draft: {count} empty',
   'lineup.state.saved': 'Saved',
   'lineup.state.dirty': 'Unsaved changes',
+  'lineup.unit.d': 'days',
+  'lineup.unit.h': 'hrs',
+  'lineup.unit.m': 'min',
+  'lineup.unit.s': 'sec',
 } as const;
 
 export type MessageKey = keyof typeof en;

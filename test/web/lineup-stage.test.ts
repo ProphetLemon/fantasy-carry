@@ -49,11 +49,11 @@ function formFields(html: string): Record<string, string> {
 
 /** The digits of the lock timer, cell by cell: [value, unit]. */
 function digits(html: string): [string, string][] {
-  const block = /<span class="lock-digits" aria-hidden="true" data-digits>([\s\S]*?)<\/span>\s*<\/p>/.exec(html)?.[1] ?? assert.fail('no digits');
+  const block = /<span class="lock-digits" aria-hidden="true" data-digits data-units="days,hrs,min,sec">([\s\S]*?)<\/span>\s*<\/p>/.exec(html)?.[1] ?? assert.fail('no digits');
   return [...block.matchAll(/<span class="lock-cell"><b>([^<]*)<\/b><i>([^<]*)<\/i><\/span>/g)].map((m) => [m[1] ?? '', m[2] ?? '']);
 }
 
-const stateOf = (html: string) => /<p class="stage-tag stage-tag-(\w+)"([^>]*)>([\s\S]*?)<\/p>/.exec(html) ?? assert.fail('no save state');
+const stateOf = (html: string) => /<p class="save-state save-state-(\w+)"([^>]*)>([\s\S]*?)<\/p>/.exec(html) ?? assert.fail('no save state');
 
 before(async () => {
   testDb = await createTestDb({ migrate: true });
@@ -100,7 +100,10 @@ describe('lineup stage (E2)', () => {
     assert.match(ok, /<div class="meter">/);
     assert.ok(textOf(ok).includes('Cost 17 / 48') && textOf(ok).includes('31 left'), textOf(ok));
     assert.match(ok, /<svg class="meter-bar" viewBox="0 0 48 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">/);
+    assert.match(ok, /<path class="meter-pips" d="M0 \.5H48"\/>/, 'one pip a point, up to the cap');
     assert.match(ok, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H17"\/>/);
+    assert.match(ok, /<path class="meter-edge" d="M16 \.5H17"\/>/, 'the last lit pip');
+    assert.match(ok, /<p class="meter-note"><b>31<\/b><span> left<\/span><\/p>/, 'what is left stands out as a number');
     assert.doesNotMatch(ok, /<use href="#n-[ew]">/);
 
     const near = meter(47, 'near', '1 left');
@@ -121,12 +124,12 @@ describe('lineup stage (E2)', () => {
     clock.now = WEEK2_OPEN;
     const browser = await member();
     const open = (await browser.get('/c/lec/lineup')).body;
-    assert.deepEqual(digits(open), [['05', 'd'], ['04', 'h'], ['00', 'm']]);
+    assert.deepEqual(digits(open), [['05', 'days'], ['04', 'hrs'], ['00', 'min']]);
     assert.match(open, /<b class="lock-count visually-hidden" data-countdown="[^"]+" data-closed="Locked">5d 4h<\/b>/);
 
     clock.now = WEEK2_LAST_HOUR;
     const hot = (await browser.get('/c/lec/lineup')).body;
-    assert.deepEqual(digits(hot), [['42', 'm'], ['00', 's']], 'the last hour counts minutes and seconds');
+    assert.deepEqual(digits(hot), [['42', 'min'], ['00', 'sec']], 'the last hour counts minutes and seconds');
 
     clock.now = WEEK2_LOCKED;
     const locked = (await browser.get('/c/lec/lineup')).body;
@@ -177,6 +180,7 @@ describe('lineup stage (E2)', () => {
     for (const [index, toggle] of toggles.entries()) {
       const label = say(index === 5 ? 'slot.Coach' : (`slot.${SLOTS[index]}` as MessageKey));
       assert.match(toggle, /<svg class="icon" aria-hidden="true" focusable="false"><use href="#swap">/);
+      assert.match(html, /<button class="button button-small slot-toggle t\d" type="button" data-slot-toggle/, 'the badge takes the tier of its card');
       assert.ok(textOf(toggle).includes(say('lineup.change')) && textOf(toggle).includes(label), textOf(toggle));
     }
     assert.match(html, /<symbol id="swap" viewBox="0 0 16 16">/, 'the glyph is drawn once');
@@ -193,6 +197,9 @@ describe('lineup stage (E2)', () => {
       assert.ok(en[key].trim().length > 0, `en ${key}`);
       assert.ok(es[key].trim().length > 0, `es ${key}`);
       assert.notEqual(en[key], es[key], `${key} is translated`);
+    }
+    for (const key of ['lineup.unit.d', 'lineup.unit.h', 'lineup.unit.m', 'lineup.unit.s'] as MessageKey[]) {
+      assert.ok(en[key].trim().length > 0 && es[key].trim().length > 0, key);
     }
   });
 

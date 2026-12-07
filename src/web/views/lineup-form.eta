@@ -6,9 +6,6 @@
 %>
       <section class="stage<% if (it.locked) { %> stage-shut<% } %>" aria-labelledby="your-lineup">
         <h2 class="visually-hidden" id="your-lineup"><%= it.t('lineup.yourLineup') %></h2>
-<% if (!it.locked) { %>
-        <p class="stage-tag stage-tag-<%= it.saveState.kind %>" data-save-state data-dirty-text="<%= it.t('lineup.state.dirty') %>"><%~ include('icon', { id: stateIcon }) %><span><%= it.saveState.text %></span></p>
-<% } %>
         <div class="stage-hud">
 <%~ include('meter', { meter: it.meter }) %>
 <% if (it.locked) { %>
@@ -20,7 +17,7 @@
           <div class="lock<% if (it.lastHour) { %> lock-hot<% } %>" data-lock>
             <svg class="icon lock-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8.8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5.8v3.2l2 1.3M6.2 1.3h3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             <p class="lock-when"><small><%= it.t('lineup.lockLabel') %></small> <b><time datetime="<%= it.lockIso %>" data-local><%= it.lockText %></time></b></p>
-            <p class="lock-left"><small><%= it.t('lineup.remainingLabel') %></small> <b class="lock-count visually-hidden" data-countdown="<%= it.lockIso %>" data-closed="<%= it.t('lineup.lockedTag') %>"><%= it.remaining %></b><span class="lock-digits" aria-hidden="true" data-digits><% for (const cell of it.timer) { %><span class="lock-cell"><b><%= cell.value %></b><i><%= cell.unit %></i></span><% } %></span></p>
+            <p class="lock-left"><small class="visually-hidden"><%= it.t('lineup.remainingLabel') %></small> <b class="lock-count visually-hidden" data-countdown="<%= it.lockIso %>" data-closed="<%= it.t('lineup.lockedTag') %>"><%= it.remaining %></b><span class="lock-digits" aria-hidden="true" data-digits data-units="<%= ['d', 'h', 'm', 's'].map((unit) => it.t('lineup.unit.' + unit)).join(',') %>"><% for (const cell of it.timer) { %><span class="lock-cell"><b><%= cell.value %></b><i><%= it.t('lineup.unit.' + cell.unit) %></i></span><% } %></span></p>
 <% if (it.lastHour) { %>
             <p class="lock-warn"><%= it.t('lineup.lastHour') %></p>
 <% } %>
@@ -61,7 +58,7 @@
 <% if (slot.invalid) { %>
                 <p class="tag tag-error" id="<%= slot.errorId %>"><%~ include('icon', { id: 'n-e' }) %><span><%= slot.errors.join(' ') %></span></p>
 <% } %>
-                <button class="button button-small slot-toggle" type="button" data-slot-toggle aria-expanded="true" aria-controls="<%= slot.id %>-picks" hidden><%~ include('icon', { id: 'swap' }) %><span class="when-closed visually-hidden"><%= it.t('lineup.change') %></span><span class="when-open"><%= it.t('lineup.done') %></span><span class="visually-hidden"> <%= slot.label %></span></button>
+                <button class="button button-small slot-toggle t<%= slot.chosen ? slot.chosen.tier : 0 %>" type="button" data-slot-toggle aria-expanded="true" aria-controls="<%= slot.id %>-picks" hidden><%~ include('icon', { id: 'swap' }) %><span class="when-closed visually-hidden"><%= it.t('lineup.change') %></span><span class="when-open"><%= it.t('lineup.done') %></span><span class="visually-hidden"> <%= slot.label %></span></button>
               </div>
             </fieldset>
 <% } %>
@@ -80,6 +77,7 @@
           </div>
 <% } %>
           <div class="save-bar">
+            <p class="save-state save-state-<%= it.saveState.kind %>" data-save-state data-dirty-text="<%= it.t('lineup.state.dirty') %>"><%~ include('icon', { id: stateIcon }) %><span><%= it.saveState.text %></span></p>
             <button class="button button-primary button-save" type="submit" id="save-lineup"><%= it.t('lineup.save') %></button>
           </div>
         </form>

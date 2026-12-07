@@ -479,4 +479,8 @@ export const es: Record<MessageKey, string> = {
   'lineup.state.draft': 'Borrador: {count} sin elegir',
   'lineup.state.saved': 'Guardada',
   'lineup.state.dirty': 'Cambios sin guardar',
+  'lineup.unit.d': 'días',
+  'lineup.unit.h': 'h',
+  'lineup.unit.m': 'min',
+  'lineup.unit.s': 's',
 };

@@ -56,12 +56,13 @@
 
   function showFlaps(digits, ms) {
     const cells = flaps(ms);
+    const units = (digits.getAttribute('data-units') || 'd,h,m,s').split(',');
     while (digits.children.length > cells.length) digits.lastElementChild.remove();
     while (digits.children.length < cells.length) digits.append(digits.firstElementChild.cloneNode(true));
     cells.forEach(([value, unit], index) => {
       const cell = digits.children[index];
       write(cell.firstElementChild, String(value).padStart(2, '0'));
-      write(cell.lastElementChild, unit);
+      write(cell.lastElementChild, units['dhms'.indexOf(unit)]);
     });
   }
 
@@ -131,9 +132,19 @@
     glyph.setAttribute('href', dirty ? '#n-w' : tag.dataset.cleanGlyph);
   }
 
+  // The swap badge of a slot is ringed in the tier of the card it sits on.
+  function tint(slot) {
+    const face = slot.querySelector('.pick-input:checked + .pick-face');
+    const tier = face && /\bt\d\b/.exec(face.className);
+    const toggle = toggleOf(slot);
+    if (tier && toggle) toggle.className = toggle.className.replace(/\bt\d\b/, tier[0]);
+  }
+
   document.addEventListener('change', (event) => {
     const form = event.target instanceof Element && event.target.matches('.pick-input') && event.target.closest('[data-lineup-form]');
-    if (form) markDirty(form);
+    if (!form) return;
+    markDirty(form);
+    tint(event.target.closest('.slot'));
   });
 
   document.addEventListener('click', (event) => {
@@ -162,6 +173,7 @@
     face.classList.add('is-new');
     face.addEventListener('animationend', () => face.classList.remove('is-new'), { once: true });
     markDirty(radio.form);
+    tint(slot);
     closeSlot(slot);
   });
 
