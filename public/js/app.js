@@ -118,6 +118,23 @@
     if (slot && toggleOf(slot) && !toggleOf(slot).hidden && !slot.classList.contains('is-collapsed')) closeSlot(slot);
   });
 
+  // --- Collection: Escape dismisses the card detail that hover or focus brought up (WCAG 1.4.13). It stays
+  // dismissed while the card keeps the pointer or the focus.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    for (const card of document.querySelectorAll('.vault-card:hover, .vault-card:focus-within')) card.classList.add('detail-closed');
+  });
+
+  function restoreDetail(event) {
+    const card = event.target instanceof Element && event.target.closest('.detail-closed');
+    if (!card || card.contains(event.relatedTarget)) return;
+    const held = event.type === 'focusout' ? card.matches(':hover') : card.contains(document.activeElement);
+    if (!held) card.classList.remove('detail-closed');
+  }
+
+  document.addEventListener('focusout', restoreDetail);
+  document.addEventListener('pointerout', restoreDetail);
+
   // --- Item panel: after an equip or a remove the pressed button can be gone (the slot is full, the item moved).
   // The server leaves that slot's panel open; the keyboard stays there instead of falling back to the page top.
   function keepFocusInPanel() {

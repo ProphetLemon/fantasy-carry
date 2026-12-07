@@ -1,15 +1,10 @@
 /* Collection (E5): the vault of owned cards (filters, tier crests, badges on the card) and the tier-up forge. */
 :root:has(.vault) { --page: 88rem; }
-html:has(.vault) { scroll-padding-top: 5rem; }
+html:has(.vault) { scroll-padding-top: 6rem; }
 
-/* Game-menu shell, for this page and its forge only: a lit scene and a brushed-metal top bar. */
+/* The scene: grain, vignette and one soft key light. The header and tabs are the global shell's. */
 body:has(.vault, .forge) { background: url("/textures/grain.svg") fixed,radial-gradient(ellipse 78% 76% at 50% 44%,transparent 42%,rgba(0,0,0,0.68)) fixed,radial-gradient(ellipse 62% 58% at 50% 28%,#2c3174,transparent 74%) fixed #11132c; background-blend-mode: soft-light,normal,normal; }
-body:has(.vault, .forge) .site-header, .vault { background: linear-gradient(rgba(255,255,255,0.16),rgba(255,255,255,0.02) 46%,rgba(0,0,0,0.34)),url("/textures/brushed.webp") 0 0 / 15rem 7.5rem,#272b58; background-blend-mode: normal,soft-light,normal; box-shadow: inset 0 1px 0 rgba(255,255,255,0.3),inset 0 -2px 0 rgba(0,0,0,0.55),0 0.5rem 1rem rgba(0,0,0,0.55); }
-body:has(.vault, .forge) .site-header { min-height: 2.75rem; padding-block: 0; border-bottom: 1px solid #a98334; }
-body:has(.vault, .forge) .brand-mark { background: linear-gradient(135deg,#fff3bd,#e0ab2e 55%,#8a5a07); }
-body:has(.vault, .forge) .brand, body:has(.vault, .forge) .site-nav a, body:has(.vault, .forge) .tabs a { font-family: var(--font-card); letter-spacing: 0.04em; }
-body:has(.vault, .forge) .site-nav a { min-height: 2.25rem; padding: 0 0.9rem; background: linear-gradient(#424780,#20234c); border-radius: 0.5rem; box-shadow: inset 0 1px 0 rgba(255,255,255,0.3),inset 0 0 0 1px #6a70ac,0 2px 0 #05060f; font-size: 1rem; text-decoration: none; }
-main:has(.vault) { row-gap: var(--space-2); }
+main:has(.vault) { row-gap: var(--space-2); padding-top: var(--space-2); }
 main:has(.vault) h1 { font: 900 1.75rem / 1 var(--font-card); letter-spacing: 0.02em; text-align: center; }
 main:has(.vault) h1 small { font-size: 0.8125rem; }
 main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; }
@@ -26,66 +21,76 @@ main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; }
 .gi-up { --gi: url("/textures/collection-up.svg"); }
 .gi-spark { --gi: url("/textures/collection-spark.svg"); }
 
-.vault { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0.35rem var(--space-2); border-radius: 0.9rem; }
-.vault nav { flex: 1 1 100%; }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; background: linear-gradient(#07081a,#10122a); border-radius: 0.65rem; box-shadow: inset 0 2px 6px #000,0 1px 0 rgba(255,255,255,0.18); }
-.seg a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 2.9rem; border-radius: 0.45rem; color: var(--muted); font: 700 0.85rem / 1 var(--font-card); letter-spacing: 0.04em; text-decoration: none; white-space: nowrap; }
-.seg a:hover { background: rgba(255,255,255,0.08); color: var(--chalk); }
-.seg a[aria-current] { background: linear-gradient(#5a61b0,#2f346e); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45),inset 0 -2px 0 rgba(0,0,0,0.35),0 2px 4px #000; color: #fff; }
-.seg .icon, .seg .gi { width: 1.05rem; height: 1.05rem; }
-.vault nav:first-child .seg a { flex-direction: row; gap: 0.35em; height: 2.75rem; }
-
+.vault { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-2); }
+.vault-tray { display: flex; flex: 1 1 100%; flex-direction: column; gap: 3px; padding: 4px; background: linear-gradient(#05060f,#11132c); border-radius: 0.7rem; box-shadow: inset 0 3px 8px #000,0 1px 0 rgba(255,255,255,0.2),0 0.5rem 1rem rgba(0,0,0,0.5); }
+.vault .segmented { display: flex; flex-wrap: nowrap; gap: 2px; padding: 0; background: none; box-shadow: none; }
+.vault .segmented li { flex: 1 1 auto; }
+.vault .segmented a { gap: 0.35em; min-width: 0; padding: 0 0.25rem; font-size: 0.95rem; white-space: nowrap; }
+.vault .vault-roles a { flex-direction: column; gap: 2px; font-size: 0.78rem; }
+.segmented .icon, .segmented .gi { width: 1.05rem; height: 1.05rem; }
 .vault-done { display: flex; align-items: center; gap: var(--space-3); max-width: none; padding: var(--space-2) var(--space-4); background: linear-gradient(90deg,rgba(246,200,68,0.3),rgba(246,200,68,0.04)),var(--surface); border-radius: 0.65rem; box-shadow: inset 0 0 0 1px var(--tier-5),0 0 1.5rem rgba(246,200,68,0.25); font: 800 1.25rem / 1.2 var(--font-card); }
 .vault-done .gi { color: var(--tier-5); }
 
-/* The right cluster: the stones waiting, then the one gold object on the page. */
-.vault-cta { display: flex; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: var(--space-2); font: 900 1.05rem / 1 var(--font-card); letter-spacing: 0.04em; text-decoration: none; }
-.vault-cta-tiers, .vault-cta-tiers > span { display: flex; align-items: center; gap: var(--space-1); }
-.vault-cta-tiers { gap: 0.35rem; padding: 0.3rem 0.4rem; background: rgba(5,6,18,0.55); border-radius: 0.65rem; box-shadow: inset 0 2px 5px #000; color: var(--muted); white-space: nowrap; }
-.vault-cta-tiers .crest { width: 1.35rem; height: 1.55rem; }
-.vault-cta-tiers .crest::after { background: linear-gradient(150deg,#fff,var(--tc) 38%,color-mix(in srgb,var(--tc) 35%,#000)); }
-.vault-cta-tiers .crest .icon { color: #fff; filter: drop-shadow(0 1px 1px #000); }
-.vault-cta-go { position: relative; display: flex; align-items: center; gap: 0.45rem; min-height: 3.1rem; padding: 0 0.7rem; background: linear-gradient(#fff7cc,#ffd44e 42%,#d79a18 82%,#edb932); border: 2px solid #fff0ae; border-radius: 0.7rem; box-shadow: inset 0 2px 0 #fff,inset 0 -3px 0 #8a5a07,0 4px 0 #5c3b04,0 7px 10px #000; color: #2b1a00; font-size: 1.05rem; text-shadow: 0 1px 0 rgba(255,255,255,0.65); white-space: nowrap; }
-.vault-cta-go::after { content: ""; position: absolute; inset: -3px; border-radius: 0.8rem; box-shadow: 0 0 1.5rem 0.3rem rgba(255,201,60,0.75); opacity: 0.55; pointer-events: none; animation: cta-pulse 2.4s ease-in-out infinite; }
+/* One upgrade module: the stones waiting and the action, in the metal frame of a gold card. */
+.vault-cta { position: relative; display: flex; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 3.25rem; padding: 0 var(--space-2); background: url("/textures/brushed.webp") padding-box,linear-gradient(#3a2c0c,#171004) padding-box,linear-gradient(135deg,#fff7cf,#d9a52e 16%,#6f4506 34%,#ffeb9c 52%,#a9730f 72%,#fff0a6 88%,#8a5a07) border-box; background-blend-mode: soft-light,normal,normal; border: 4px solid transparent; border-radius: 0.7rem; box-shadow: 0 0 0 1px #2a1a00,inset 0 2px 6px #000,0 0.5rem 1rem rgba(0,0,0,0.6); font: 900 1.05rem / 1 var(--font-card); letter-spacing: 0.04em; text-decoration: none; text-transform: uppercase; }
+.vault-cta::after { content: ""; position: absolute; inset: -4px; border-radius: 0.7rem; box-shadow: 0 0 1.4rem 0.2rem rgba(255,201,60,0.7); opacity: 0.35; pointer-events: none; animation: cta-pulse 2.4s ease-in-out infinite; }
 @keyframes cta-pulse { 50% { opacity: 1; } }
-.vault-cta-go b { min-width: 1.7em; padding: 0.12em 0.35em; background: #2b1a00; border-radius: 99em; color: #ffe27a; text-align: center; text-shadow: none; }
-.vault-cta:hover .vault-cta-go { filter: brightness(1.1); }
-.vault-cta:active .vault-cta-go { translate: 0 2px; }
+.vault-cta-tiers, .vault-cta-tiers > span { display: flex; align-items: center; gap: var(--space-1); }
+.vault-cta-tiers { gap: 0.45rem; color: var(--chalk); white-space: nowrap; }
+.vault-cta-tiers > span > .tgem { width: 1.4rem; height: 1.6rem; }
+.vault-cta-tiers > span > .tgem::after { background: linear-gradient(150deg,#fff,var(--tc) 38%,color-mix(in srgb,var(--tc) 35%,#000)); }
+.vault-cta-tiers > span > .tgem .icon { color: #fff; filter: drop-shadow(0 1px 1px #000); }
+.vault-cta-go { display: flex; align-items: center; gap: 0.4rem; color: #ffe58f; text-shadow: 0 2px 0 #000,0 0 0.8rem rgba(255,205,70,0.6); white-space: nowrap; }
+.vault-cta-go b { min-width: 1.7em; padding: 0.12em 0.35em; background: radial-gradient(circle at 40% 30%,#fff,#ffd85a 52%,#a36b0c); border-radius: 99em; color: #2b1a00; text-align: center; text-shadow: none; }
+.vault-cta:hover .vault-cta-go { color: #fff; }
 
-:is(.crest, .vault-tier).t1 { --m: linear-gradient(135deg,#a3a9c0,#4b4f62 35%,#1f2130 80%,#565a70); }
-:is(.crest, .vault-tier).t2 { --m: linear-gradient(135deg,#e9fff4,#35bd7e 28%,#0a5c38 75%,#8df5c2); }
-:is(.crest, .vault-tier).t3 { --m: linear-gradient(135deg,#e6f3ff,#4f9af5 25%,#0f2f7a 70%,#74b8ff); }
-:is(.crest, .vault-tier).t4 { --m: conic-gradient(from 300deg,#f7f0ff,#8a5be0,#3a1c7c,#b592f7,#5a2fa8,#f7f0ff); }
-:is(.crest, .vault-tier).t5 { --m: conic-gradient(from 315deg,#fff7cf,#a36b0c,#ffeb9c,#6f4506,#fff0a6,#9a650b,#fff7cf); }
-.crest { --hex: polygon(50% 0,100% 22%,100% 74%,50% 100%,0 74%,0 22%); position: relative; isolation: isolate; display: inline-grid; flex: none; place-items: center; width: 3.25rem; height: 3.6rem; filter: drop-shadow(0 0.25rem 0.25rem #000) drop-shadow(0 0 0.6rem color-mix(in srgb,var(--tc) 55%,transparent)); }
-.crest::before, .crest::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--m); clip-path: var(--hex); }
-.crest::after { inset: 13%; background: radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--tc) 45%,#14162f),#0a0b1c 75%); }
-.crest .icon { width: 46%; height: 46%; color: color-mix(in srgb,var(--tc) 70%,#fff); }
+:is(.tgem, .forge-flow .crest, .vault-tier).t1 { --m: linear-gradient(135deg,#a3a9c0,#4b4f62 35%,#1f2130 80%,#565a70); }
+:is(.tgem, .forge-flow .crest, .vault-tier).t2 { --m: linear-gradient(135deg,#e9fff4,#35bd7e 28%,#0a5c38 75%,#8df5c2); }
+:is(.tgem, .forge-flow .crest, .vault-tier).t3 { --m: linear-gradient(135deg,#e6f3ff,#4f9af5 25%,#0f2f7a 70%,#74b8ff); }
+:is(.tgem, .forge-flow .crest, .vault-tier).t4 { --m: conic-gradient(from 300deg,#f7f0ff,#8a5be0,#3a1c7c,#b592f7,#5a2fa8,#f7f0ff); }
+:is(.tgem, .forge-flow .crest, .vault-tier).t5 { --m: conic-gradient(from 315deg,#fff7cf,#a36b0c,#ffeb9c,#6f4506,#fff0a6,#9a650b,#fff7cf); }
+:is(.tgem, .forge-flow .crest) { --hex: polygon(50% 0,100% 22%,100% 74%,50% 100%,0 74%,0 22%); position: relative; isolation: isolate; display: inline-grid; flex: none; place-items: center; width: 3.25rem; height: 3.6rem; filter: drop-shadow(0 0.25rem 0.25rem #000) drop-shadow(0 0 0.6rem color-mix(in srgb,var(--tc) 55%,transparent)); }
+:is(.tgem, .forge-flow .crest)::before, :is(.tgem, .forge-flow .crest)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--m); clip-path: var(--hex); }
+:is(.tgem, .forge-flow .crest)::after { inset: 13%; background: radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--tc) 45%,#14162f),#0a0b1c 75%); }
+:is(.tgem, .forge-flow .crest) .icon { width: 46%; height: 46%; color: color-mix(in srgb,var(--tc) 70%,#fff); }
 
 .vault-shelves { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
-.vault-tier { flex: 1 1 100%; min-width: 0; background: radial-gradient(ellipse 58% 62% at 52% 40%,color-mix(in srgb,var(--tc) 24%,transparent),transparent 74%); }
-/* A chapter plate in the tier's material: a metal rim around dark enamel lit in the tier's colour. */
-.vault-tier h2 { --plate: polygon(0.8rem 0,100% 0,100% calc(100% - 0.8rem),calc(100% - 0.8rem) 100%,0 100%,0 0.8rem); position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--space-3); height: 3.5rem; margin-bottom: var(--space-3); padding: 0 var(--space-4); filter: drop-shadow(0 0.4rem 0.5rem rgba(0,0,0,0.7)); }
+.vault-tier { position: relative; flex: 1 1 100%; min-width: 0; background: radial-gradient(ellipse 58% 62% at 52% 40%,color-mix(in srgb,var(--tc) 13%,transparent),transparent 74%); }
+/* A sticky chapter plate: a rim of the tier's metal around dark enamel, the name in foil, how many of how many. */
+.vault-tier h2 { --plate: polygon(0.8rem 0,100% 0,100% calc(100% - 0.8rem),calc(100% - 0.8rem) 100%,0 100%,0 0.8rem); position: sticky; top: 0; z-index: 5; isolation: isolate; display: flex; align-items: center; gap: var(--space-3); height: 3.5rem; margin-bottom: var(--space-3); padding: 0 var(--space-4); filter: drop-shadow(0 0.4rem 0.5rem rgba(0,0,0,0.7)); }
 .vault-tier h2::before, .vault-tier h2::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--m); clip-path: var(--plate); }
-.vault-tier h2::after { inset: 3px; background: url("/textures/grain.svg"),radial-gradient(ellipse 80% 90% at 18% 30%,color-mix(in srgb,var(--tc) 55%,#14162f),transparent 75%),linear-gradient(#1d2046,#0a0b1d); background-blend-mode: soft-light,normal,normal; }
-.vault-tier h2 .crest { width: 2.5rem; height: 2.8rem; }
-.vault-name { color: color-mix(in srgb,var(--tc) 45%,#fff); font: 900 1.8rem / 1 var(--font-card); letter-spacing: 0.06em; text-shadow: 0 2px 0 #000,0 0 1rem color-mix(in srgb,var(--tc) 60%,transparent); }
-.vault-tier h2 small { margin-left: auto; color: #fff; font: 900 1.8rem / 1 var(--font-card); text-shadow: 0 2px 0 #000; }
+.vault-tier h2::after { inset: 3px; background: url("/textures/grain.svg"),radial-gradient(ellipse 90% 90% at 25% 20%,color-mix(in srgb,var(--tc) 45%,#14162f),transparent 75%),linear-gradient(#1d2046,#0a0b1d); background-blend-mode: soft-light,normal,normal; }
+.vault-tier h2 .tgem { width: 2.5rem; height: 2.8rem; }
+.vault-name { background: linear-gradient(175deg,#fff 18%,color-mix(in srgb,var(--tc) 75%,#fff) 45%,var(--tc) 58%,#fff 66%,var(--tc) 92%); -webkit-background-clip: text; background-clip: text; color: transparent; font: 900 2.2rem / 1.05 var(--font-card); letter-spacing: 0.03em; text-transform: uppercase; filter: drop-shadow(0 2px 0 #000); }
+.vault-tier h2 small { margin-left: auto; color: var(--muted); font: 800 1.1rem / 1 var(--font-card); }
+.vault-tier h2 small b { color: #fff; font-size: 1.9rem; }
+.vault-progress { position: absolute; bottom: 5px; left: 4.6rem; width: calc(100% - 5.6rem); height: 4px; background: #05060f; border-radius: 99em; fill: var(--tc); box-shadow: inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,0.2); }
 
-.vault-grid { display: flex; flex-wrap: wrap; align-content: start; justify-content: center; gap: var(--space-2) 1rem; }
-.vault-card { position: relative; isolation: isolate; display: grid; align-content: start; width: calc(50% - 0.5rem); padding-bottom: 1.35rem; border-radius: 0.8rem; container-type: inline-size; }
-.vault-card::before { content: ""; position: absolute; inset: 4% 3% 12%; z-index: -1; border-radius: 1rem; box-shadow: 0 0 2.6rem 0.8rem var(--glow-c,rgba(200,205,255,0.28)); opacity: 0; transition: opacity 0.25s; }
-.vault-card:hover::before, .vault-card:focus::before, .vault-card:focus-within::before, .vault-card.is-new::before { opacity: 1; }
-.vault-tier .vault-card { --glow-c: color-mix(in srgb,var(--tc) 55%,transparent); }
+.vault-grid { display: flex; flex-wrap: wrap; align-content: start; justify-content: center; gap: 1.1rem 1rem; padding-top: 0.5rem; }
+.vault-card { position: relative; isolation: isolate; display: grid; align-content: start; width: calc(50% - 0.5rem); border-radius: 0.8rem; container-type: inline-size; }
+.vault-card::before { content: ""; position: absolute; inset: 4% 3% 6%; z-index: -1; border-radius: 1rem; box-shadow: 0 0 2.6rem 0.9rem var(--glow-c,rgba(200,205,255,0.28)); opacity: 0; transition: opacity 0.25s; }
+.vault-card:hover::before, .vault-card:focus::before, .vault-card:focus-within::before, .vault-card.is-new::before, .vault-card.is-featured::before { opacity: 1; }
+.vault-tier .vault-card { --glow-c: color-mix(in srgb,var(--tc) 70%,transparent); }
+.vault-card:not(.is-featured, .is-new, :hover, :focus-within) .card { --aura: transparent; filter: brightness(0.9) saturate(0.93); }
+.vault-card:hover .card, .vault-card:focus-within .card { filter: brightness(1.07); }
+.vault-card:nth-child(3n) .card-shine::after { animation-delay: -2.4s; }
+.vault-card:nth-child(3n+1) .card-shine::after { animation-delay: -4.9s; }
+/* The focal card: raised, under its own light. */
+.vault-card.is-featured { z-index: 1; scale: 1.045; transform-origin: 50% 0; }
+.vault-card.is-featured .vault-new { top: -0.55rem; }
+.vault-card.is-featured::before { box-shadow: 0 0 3.5rem 1.4rem rgba(255,226,140,0.6),0 -2rem 4rem 0.5rem rgba(255,245,200,0.4); }
+.vault-card.is-featured .card { filter: brightness(1.08) saturate(1.06); }
 
-/* One stat on the face, pinned under the card; the rest is the detail that hover or focus brings up. */
-.vault-copies { position: absolute; bottom: 0; left: 50%; z-index: 2; display: flex; align-items: center; gap: 0.35em; height: 1.45rem; padding: 0 0.7rem; background: linear-gradient(#3a3f7c,#0e1030); border-radius: 99em; box-shadow: inset 0 1px 0 rgba(255,255,255,0.35),inset 0 0 0 1px var(--tc),0 3px 6px #000; font: 800 1rem / 1 var(--font-card); letter-spacing: 0.05em; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
-.vault-detail { position: absolute; right: 4%; bottom: 3.4rem; left: 4%; z-index: 4; display: grid; gap: 0.15rem; padding: 0.45rem 0.5rem; background: rgba(8,9,26,0.95); border-radius: 0.5rem; box-shadow: inset 0 0 0 1px var(--tc),0 6px 14px #000; font: 700 0.9rem / 1.2 var(--font-card); letter-spacing: 0.02em; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+/* One stat on the face, an embossed tab in the bottom-right corner; the rest is the detail on hover or focus. */
+.vault-copies { position: absolute; right: 3.5cqi; bottom: 2px; z-index: 2; display: flex; align-items: center; gap: 0.25em; height: 1.35rem; padding: 0 0.4rem 0 0.55rem; background: linear-gradient(#fff3 0,#0000 45%),linear-gradient(#34397a,#12143a); border-radius: 0.65rem 0.2rem 0.55rem 0.2rem; box-shadow: inset 0 1px 0 rgba(255,255,255,0.5),inset 0 -1px 0 #000,0 0 0 1.5px var(--tc),0 2px 5px #000; font: 900 0.95rem / 1 var(--font-card); letter-spacing: 0.04em; white-space: nowrap; pointer-events: none; }
+.vault-copies .icon { width: 0.75em; height: 0.75em; }
+.vault-detail { position: absolute; right: 4%; bottom: 3rem; left: 4%; z-index: 4; display: grid; gap: 0.15rem; padding: 0.45rem 0.5rem; background: rgba(8,9,26,0.95); border-radius: 0.5rem; box-shadow: inset 0 0 0 1px var(--tc),0 6px 14px #000; font: 700 0.9rem / 1.2 var(--font-card); letter-spacing: 0.02em; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .vault-card:hover .vault-detail, .vault-card:focus .vault-detail, .vault-card:focus-within .vault-detail { opacity: 1; }
+.vault-card.detail-closed .vault-detail { opacity: 0; }
 .vault-new { position: absolute; z-index: 3; top: -0.7rem; left: 50%; display: flex; align-items: center; gap: 0.35em; padding: 0.15rem 0.7rem; background: linear-gradient(#fff,#ffd85a); border-radius: 99em; box-shadow: 0 0 1.2rem #f6c844,0 3px 6px #000; color: #2b1a00; font: 900 0.95rem / 1.3 var(--font-card); white-space: nowrap; transform: translateX(-50%); }
 
 .button-raise > span, .button-forge { --lit: linear-gradient(color-mix(in srgb,var(--nc) 30%,#fff),var(--nc) 55%,color-mix(in srgb,var(--nc) 75%,#000)); display: flex; align-items: center; justify-content: center; gap: 0.4em; color: #0b0c22; font-family: var(--font-card); font-weight: 900; letter-spacing: 0.03em; }
-.button-raise { position: absolute; z-index: 3; right: 4cqi; bottom: 0; left: 4cqi; display: flex; align-items: flex-end; height: 2.75rem; filter: drop-shadow(0 0 0.45rem var(--nc)) drop-shadow(0 0.2rem 0.2rem #000); text-decoration: none; }
+.button-raise { position: absolute; z-index: 3; right: 4cqi; bottom: -4px; left: 4cqi; display: flex; align-items: flex-end; height: 2.75rem; filter: drop-shadow(0 0 0.45rem var(--nc)) drop-shadow(0 0.2rem 0.2rem #000); text-decoration: none; }
 .button-raise > span { flex: 1; height: 1.9rem; padding: 0 0.6rem; background: linear-gradient(112deg,transparent 38%,rgba(255,255,255,0.85) 48%,transparent 58%) 130% 0 / 250% 100%,var(--lit); border: 1px solid color-mix(in srgb,var(--nc) 40%,#fff); border-radius: 0.4rem; box-shadow: inset 0 2px 0 rgba(255,255,255,0.8),inset 0 -2px 0 rgba(0,0,0,0.3); font-size: 1.05rem; white-space: nowrap; animation: raise-shine 3.6s ease-in-out infinite; }
 .button-raise em { padding: 0 0.3em; background: #0b0c22; border-radius: 99em; color: #fff; font-style: normal; }
 .button-raise:hover > span { filter: brightness(1.12); }
@@ -119,57 +124,51 @@ main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; }
 .forge-undo .icon { margin-top: 3px; color: var(--signal); }
 
 @media (min-width: 45rem) {
-  main:has(.vault) { row-gap: 0.4rem; padding-top: 0; }
-  main:has(.vault) > .tabs { z-index: 0; margin-top: 0; padding-left: 0.9rem; background: rgba(6,7,20,0.55); border-bottom: 1px solid rgba(169,131,52,0.6); border-radius: 0 0 0.7rem 0.7rem; }
-  body:has(.vault, .forge) .tabs a { min-height: 2.4rem; padding-block: 0.35rem; font-size: 1.1rem; }
-  body:has(.vault, .forge) .tabs a[aria-current] { background: linear-gradient(transparent,rgba(246,200,68,0.22)); border-bottom-color: var(--tier-5); }
+  main:has(.vault) { row-gap: 0.35rem; padding-top: 0.4rem; }
+  main:has(.vault) h1 { display: flex; align-items: baseline; gap: 0.7rem; text-align: left; }
+  main:has(.vault) h1 small { margin: 0; }
 
-  .vault { position: sticky; top: 0; z-index: 15; }
-  .vault nav { flex: 0 0 auto; }
-  .seg { grid-auto-columns: auto; }
-  .seg a { flex-direction: row; gap: 0.4em; height: 2.5rem; padding: 0 0.75rem; font-size: 1rem; }
-  .vault-cta { flex: 1 1 auto; justify-content: flex-end; gap: var(--space-5); }
-  .vault-cta-tiers { gap: 0.5rem; padding-inline: 0.6rem; }
-  .vault-cta-go { padding: 0 1.15rem; font-size: 1.25rem; }
-  .vault-grid { gap: 0.25rem 1.25rem; }
+  .vault { position: sticky; top: 0; z-index: 15; justify-content: space-between; }
+  .vault-tray { flex: 0 1 auto; flex-direction: row; align-items: center; gap: var(--space-2); }
+  .vault-tray nav + nav { padding-left: var(--space-2); border-left: 1px solid var(--line); }
+  .vault .segmented a, .vault .vault-roles a { flex-direction: row; gap: 0.35em; padding: 0 0.6rem; font-size: 1rem; }
+  .vault-cta { flex: 0 1 auto; gap: var(--space-4); padding: 0 var(--space-3); font-size: 1.15rem; }
+  .vault-tier h2 { top: 4.4rem; }
+  .vault-grid { gap: 1.1rem 1.25rem; }
   .vault-card { width: 11.4rem; }
   .tier-up { gap: var(--space-6); max-width: 40rem; }
   .forge-arrow { font-size: 2.6rem; }
 }
 
-/* Wide enough, the title shares the tabs' row, so the cards start high (main stays a flex column: the bar sticks). */
-@media (min-width: 64rem) {
-  main:has(.vault) > h1 { position: relative; z-index: 1; display: flex; align-self: flex-end; align-items: center; gap: 0.7rem; height: 2.4rem; margin-top: -2.8rem; padding-right: 0.9rem; font-size: 1.5rem; }
-  main:has(.vault) h1 small { margin: 0; }
-}
-
-/* Wide screens: the plate becomes a banner hung beside its shelf, so two rows and a third of the next tier fit. */
+/* Wide screens: the plate stands beside its shelf, only as tall as what it says, and follows the reader. */
 @media (min-width: 75rem) {
   .vault-tier { display: grid; grid-template-columns: 8.5rem minmax(0,1fr); align-content: start; gap: var(--space-4); }
-  .vault-tier h2 { --plate: polygon(0 0,100% 0,100% 100%,50% calc(100% - 1.5rem),0 100%); flex-direction: column; justify-content: flex-start; gap: var(--space-3); height: auto; min-height: 18.9rem; margin: 0 0 1.35rem; padding: 0.7rem 0 2rem; }
-  .vault-tier h2 .crest { width: 5rem; height: 5.6rem; }
-  .vault-name { order: -1; font-size: 2.3rem; }
-  .vault-tier h2 small { margin: 0; font-size: 3.4rem; }
-  /* A long banner carries an engraved rosette down its length. */
-  .vault-tier h2::after { background: url("/textures/guilloche.svg") 50% calc(100% - 2.5rem) / 12rem no-repeat,url("/textures/grain.svg"),radial-gradient(ellipse 100% 14rem at 50% 5rem,color-mix(in srgb,var(--tc) 55%,#14162f),transparent),linear-gradient(#1d2046,#0a0b1d); background-blend-mode: soft-light,soft-light,normal,normal; }
+  .vault-tier h2 { --plate: polygon(0 0,100% 0,100% 100%,50% calc(100% - 1.2rem),0 100%); flex-direction: column; align-self: start; justify-content: flex-start; gap: var(--space-2); height: auto; margin: 0.5rem 0 0; padding: 0.6rem 0 1.9rem; }
+  .vault-tier h2 .tgem { width: 4.2rem; height: 4.7rem; }
+  .vault-name { order: -1; font-size: 2.4rem; }
+  .vault-tier h2 small { margin: 0; }
+  .vault-tier h2 small b { font-size: 3rem; }
+  .vault-progress { position: static; width: 76%; }
+  /* A spine of the same metal ties the plate to the rest of its shelf. */
+  .vault-tier::before { content: ""; position: absolute; top: 14rem; bottom: 0.5rem; left: calc(4.25rem - 1px); width: 2px; background: linear-gradient(var(--tc),transparent); }
   .vault-grid { justify-content: flex-start; }
   .is-compact > .vault-tier { flex: 1 1 40%; }
 }
 
-/* A deliberate foot: what lies below the screen sinks into shade instead of being sliced. */
-main:has(.vault-tier)::after { content: ""; position: sticky; bottom: 3.6rem; z-index: 6; flex: none; height: 4rem; margin-top: -0.75rem; background: linear-gradient(transparent,rgba(5,6,16,0.92) 92%); pointer-events: none; }
+/* A deliberate foot: the tier peeking in sinks into shade instead of being sliced. */
+main:has(.vault-tier)::after { content: ""; position: sticky; bottom: 4rem; z-index: 6; flex: none; height: 3.5rem; margin-top: -0.75rem; background: linear-gradient(transparent,rgba(5,6,16,0.5) 55%,rgba(5,6,16,0.93)); pointer-events: none; }
 @media (min-width: 45rem) {
-  html:has(.vault-tier) { scroll-padding-bottom: 6rem; }
-  main:has(.vault-tier)::after { bottom: 0; height: 5rem; }
+  html:has(.vault-tier) { scroll-padding-bottom: 8rem; }
+  main:has(.vault-tier)::after { bottom: 0; height: 5.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button-raise > span, .vault-cta-go::after { animation: none; }
+  .button-raise > span, .vault-cta::after { animation: none; }
 }
 
 @media (forced-colors: active) {
   .gi { background: CanvasText; forced-color-adjust: none; }
-  .seg a[aria-current] { outline: 3px solid Highlight; outline-offset: -3px; }
-  .vault-cta-go, .vault-done, .vault-copies, .vault-detail, .vault-new, .button-forge, .button-raise > span { border: 2px solid CanvasText; }
-  .crest::before, .crest::after, .vault-tier h2::before, .vault-tier h2::after, main::after { display: none !important; }
+  .vault-name { background: none; color: CanvasText; }
+  .vault-cta, .vault-done, .vault-copies, .vault-detail, .vault-new, .button-forge, .button-raise > span { border: 2px solid CanvasText; }
+  :is(.tgem, .forge-flow .crest)::before, :is(.tgem, .forge-flow .crest)::after, .vault-tier h2::before, .vault-tier h2::after, .vault-tier::before, main::after { display: none !important; }
 }

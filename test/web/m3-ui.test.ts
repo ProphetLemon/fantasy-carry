@@ -594,6 +594,24 @@ describe('collection and tier-up', () => {
     assert.ok(detail(base).includes(say('cards.base')), detail(base));
   });
 
+  test('each tier header says how many of the cards are there, and the most collected card of the top tier leads', async () => {
+    clock.now = DAY1;
+    const { browser, userId } = await member();
+    await addCardCopies(testDb.sql, scope(userId), [
+      { card: playerCard(seed.player('Alpha', 'Mid')), tier: 'blue' },
+      { card: playerCard(seed.player('Charlie', 'Jungle')), tier: 'blue', count: 2 },
+    ]);
+    const body = (await browser.get('/c/lec/cards')).body;
+    const blue = tierSection(body, 'blue');
+    assert.match(textOf(blue), /\(\s*2\s*\/20\s*\)/);
+    assert.match(textOf(tierSection(body, 'gray')), /\(\s*18\s*\/20\s*\)/);
+    // Alphabetically Alpha Mid comes first; the card with more copies is featured and moves ahead of it.
+    assert.ok(blue.indexOf('Charlie Jungle') < blue.indexOf('Alpha Mid'));
+    assert.equal(body.match(/<li class="vault-card[^"]* is-featured/g)?.length, 1);
+    assert.ok(textOf(blue).includes(say('cards.featured')), textOf(blue));
+    assert.match(body, /<ul class="segmented"/);
+  });
+
   test('tier-up needs a CSRF token and a membership, and an unknown card is a 404', async () => {
     clock.now = DAY1;
     const { browser, userId } = await member();

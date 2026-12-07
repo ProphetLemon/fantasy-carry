@@ -100,7 +100,7 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
     const shown = show === 'items' ? [] : collection.filter((entry) => entry.card.kind === kind && (!raise || canTierUp(entry)));
     const justRaised = raisedEntry && raisedEntry.tier !== 'gray' ? raisedEntry.card : null;
     const source = await loadCardSource(kit, request, competition.slug, season, [
-      ...shown.map((entry) => entry.card),
+      ...(show === 'items' ? [] : collection.filter((entry) => entry.card.kind === kind).map((entry) => entry.card)),
       ...(raisedEntry ? [raisedEntry.card] : []),
     ]);
 
@@ -127,17 +127,31 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
           spare: spare.length > 0 ? fill(t('cards.spare'), { list: spare.join(', ') }) : '',
           next: next === null ? 0 : tierNumber(next),
           fresh: justRaised !== null && sameCard(entry.card, justRaised),
+          featured: false,
           tierUpHref: canTierUp(entry) ? `${base}/tier-up/${entry.card.kind}/${refId(entry.card)}` : '',
         },
       ];
     });
+    // The cards the shelves are counted against: this tab (and role), whatever the tier-up filter says.
+    const total = collection.filter(
+      (entry) => entry.card.kind === kind && (role === null || cardViewOf(source, entry.card, entry.tier)?.role === role),
+    ).length;
     const groups = [...TIERS]
       .reverse()
       .map((tier) => {
         const cards = entries.filter((entry) => entry.tier === tier).sort((a, b) => a.card.name.localeCompare(b.card.name));
-        return { id: `tier-${tier}`, tier: tierNumber(tier), heading: tierName(t, tier), count: cards.length, cards };
+        return { id: `tier-${tier}`, tier: tierNumber(tier), heading: tierName(t, tier), count: cards.length, total, cards };
       })
       .filter((group) => group.count > 0);
+
+    // The focal card: the most collected one of the highest tier shown leads its shelf.
+    const top = raise ? undefined : groups[0];
+    if (top && top.cards.length > 1) {
+      const most = Math.max(...top.cards.map((entry) => entry.count));
+      const index = top.cards.findIndex((entry) => entry.count === most);
+      const [leader] = most > 0 ? top.cards.splice(index, 1) : [];
+      if (leader) top.cards.unshift({ ...leader, featured: true });
+    }
 
     const zone = kit.timeZoneOf(request);
     const items = inventory.map((item: InventoryItem) =>
