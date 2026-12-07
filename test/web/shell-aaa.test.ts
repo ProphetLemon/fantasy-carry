@@ -244,6 +244,32 @@ describe('pages that name who is signed in are never stored by a shared cache', 
     }
   });
 
+  test('quotes and ampersands in a display name stay text in the chip', async () => {
+    const name = `Q"'&<x>`;
+    const { browser } = await visitor(name);
+    const res = await browser.get('/about?lang=en');
+    const chip = link(header(res.body), 'shell-profile') ?? assert.fail('no chip');
+    assert.ok(chip.includes('Q&quot;&#39;&amp;&lt;x&gt;'), chip);
+    assert.ok(!res.body.includes(name), 'the raw name never reaches the page');
+  });
+
+  test('a route cannot put someone else in the chip: the viewer always comes from the session', async () => {
+    const spoofing = await startApp(testDb.sql, clock, {}, {}, (instance) => {
+      instance.get('/test-only/spoof', async (_request, reply) =>
+        reply.page('error.eta', { title: 'Spoof', heading: 'Spoof', viewer: { name: 'Spoofed Name' } }));
+    });
+    try {
+      const anonymous = await spoofing.inject({ method: 'GET', url: '/test-only/spoof' });
+      assert.ok(!anonymous.body.includes('Spoofed Name'), 'signed out: nobody is named');
+      const browser = await signIn(spoofing, 'Real Viewer');
+      const res = await browser.get('/test-only/spoof');
+      assert.ok(!res.body.includes('Spoofed Name'), 'signed in: the route cannot rename the viewer');
+      assert.ok(res.body.includes('Real Viewer'), 'signed in: the session user is named');
+    } finally {
+      await spoofing.close();
+    }
+  });
+
   test('a signed-out page carries no viewer data and is not marked private', async () => {
     const signedIn = await visitor('Only Signed In');
     assert.ok((await signedIn.browser.get('/about')).body.includes('Only Signed In'));

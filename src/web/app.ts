@@ -203,8 +203,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       })),
       riotNotice: RIOT_NOTICE,
       sourceUrl,
-      viewer: user ? { name: user.displayName } : null,
       ...data,
+      // Last, so no route can name someone other than the session's user.
+      viewer: user ? { name: user.displayName } : null,
     });
   });
 
