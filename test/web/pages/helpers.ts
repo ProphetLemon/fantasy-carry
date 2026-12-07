@@ -35,6 +35,8 @@ export async function startApp(
   clock: Clock,
   pages: Partial<PagesOptions> = {},
   extra: Partial<Pick<BuildAppOptions, 'logger' | 'rateLimits'>> = {},
+  /** Runs before the app is ready, so it can add hooks (for example to observe what views receive). */
+  prepare: (app: FastifyInstance) => void = () => undefined,
 ): Promise<FastifyInstance> {
   // Many test users sign in from one address: lift the per-IP auth limit (rate limits are tested with the auth code).
   const unlimited = { max: 1_000_000, timeWindow: 60_000 };
@@ -45,6 +47,7 @@ export async function startApp(
     ...extra,
     rateLimits: { auth: unlimited, ...extra.rateLimits },
   });
+  prepare(app);
   await app.ready();
   return app;
 }

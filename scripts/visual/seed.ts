@@ -12,6 +12,11 @@
  *     invite code are fixed;
  *   - a few reads (user ids, identities) are plain selects.
  *
+ * Who plays is real when it can be: the teams, players, roles and head coaches of the latest complete LEC roster of
+ * the local development database (`public` schema, read in a READ ONLY transaction, never written), so the portraits
+ * (ADR 0013) and logos (ADR 0014) match the person, the role and the team. Without one the cast is fictional. Stats,
+ * schedule, users, lineups, packs and leagues are always synthetic.
+ *
  * The clock of the fixture is {@link NOW}: weeks 1-4 are played and final, week 5 is open (lock in 76 h), week 6 is
  * upcoming. Run it twice and you get the same pages (the manifest of the capture records the page hashes).
  */
@@ -77,7 +82,7 @@ const CURRENT_WEEK = 5;
 
 const ROLES: readonly Role[] = ['Top', 'Jungle', 'Mid', 'Bot', 'Support'];
 
-/** Fictional teams (name, short name): no real organisation, no logos. */
+/** Fictional teams (name, short name) of the fallback cast: no real organisation, no logos. */
 const TEAMS: readonly (readonly [string, string])[] = [
   ['Aurora Wolves', 'AUW'],
   ['Crimson Tide', 'CRT'],
@@ -134,7 +139,7 @@ export interface SeededPlayer {
   /** 0.6 .. 1.4: how well the player scores in the played weeks. */
   skill: number;
   champion: string;
-  /** Leaguepedia page stored for the player: a page of the local portrait manifest when there is one (ADR 0013). */
+  /** Leaguepedia page stored for the player (portraits are looked up by it). */
   page: string;
 }
 
@@ -240,20 +245,79 @@ function loadChampionNames(): string[] {
   }
 }
 
+// --- Who plays ----------------------------------------------------------------------------------------------------
+
+/** The teams, players and head coaches of the fixture. `players` is grouped by team, in the order of `ROLES`. */
+interface Cast {
+  /** Where it comes from, for the log and the manifest. */
+  source: string;
+  teams: { name: string; short: string | null }[];
+  players: { teamIndex: number; role: Role; name: string; page: string }[];
+  /** One head coach per team, in team order. */
+  coaches: { name: string; page: string }[];
+}
+
+const TEAM_COUNT = 10;
+
+function fictionalCast(): Cast {
+  return {
+    source: 'fictional',
+    teams: TEAMS.map(([name, short]) => ({ name, short })),
+    players: TEAMS.flatMap((_, teamIndex) =>
+      ROLES.map((role, roleIndex) => {
+        const name = NICKS[teamIndex * ROLES.length + roleIndex] as string;
+        return { teamIndex, role, name, page: name };
+      }),
+    ),
+    coaches: COACH_NAMES.map((name) => ({ name, page: `${name} (coach)` })),
+  };
+}
+
 /**
- * Leaguepedia pages that have a portrait in `public/players/manifest.json`, sorted. The fixture players are fictional,
- * so the first ones take these pages (their display names stay fictional): the captures then show portrait cards the
- * way the app does for real players. Empty without the manifest (run `npm run assets:champions`): champion art then.
+ * The newest LEC tournament of the development database whose roster is complete (ten teams, exactly one player per
+ * role and at least one coach each), or null. Read only.
  */
-function loadPortraitPages(): string[] {
-  try {
-    const manifest = JSON.parse(readFileSync(new URL('../../public/players/manifest.json', import.meta.url), 'utf8')) as {
-      players?: Record<string, unknown>;
-    };
-    return Object.keys(manifest.players ?? {}).sort();
-  } catch {
-    return [];
-  }
+async function loadRealCast(sql: Sql): Promise<Cast | null> {
+  return sql.begin('read only', async (tx) => {
+    const [schema] = await tx<{ ready: boolean }[]>`
+      select to_regclass('public.tournament_roster') is not null and to_regclass('public.staff_changes') is not null as ready`;
+    if (!schema?.ready) return null;
+    const rows = await tx<
+      { tournament: string; team: string; short: string | null; role: Role | 'Coach'; name: string; page: string; headSince: string | null }[]
+    >`
+      select t.overview_page as tournament, tm.leaguepedia_name as team, tm.short_name as short, r.role,
+             p.display_name as name, p.leaguepedia_page as page,
+             (select max(s.change_date)::text from public.staff_changes s
+              where s.team_id = r.team_id and s.player_id = r.player_id and s.role = ${HEAD_COACH_ROLE} and s.direction = 'join') as "headSince"
+      from public.tournament_roster r
+      join public.tournaments t on t.id = r.tournament_id
+      join public.competitions c on c.id = t.competition_id
+      join public.teams tm on tm.id = r.team_id
+      join public.players p on p.id = r.player_id
+      where c.slug = ${SLUG}
+      order by t.season desc, t.start_date desc nulls last, t.id desc, tm.leaguepedia_name collate "C", p.leaguepedia_page collate "C"`;
+    // A Map keeps the query order: newest tournament first.
+    const tournaments = Map.groupBy(rows, (row) => row.tournament);
+    for (const [tournament, roster] of tournaments) {
+      const teams = [...Map.groupBy(roster, (row) => row.team).values()];
+      if (teams.length !== TEAM_COUNT) continue;
+      const cast: Cast = { source: `public schema, ${tournament}`, teams: [], players: [], coaches: [] };
+      const playing = new Set(roster.filter((row) => row.role !== 'Coach').map((row) => row.page));
+      for (const [teamIndex, members] of teams.entries()) {
+        const lineup = ROLES.map((role) => members.filter((row) => row.role === role));
+        // The head coach: the coach with the latest head-coach appointment, else the first by page.
+        const coach = members
+          .filter((row) => row.role === 'Coach' && !playing.has(row.page))
+          .sort((a, b) => (b.headSince ?? '').localeCompare(a.headSince ?? ''))[0];
+        if (!coach || lineup.some((candidates) => candidates.length !== 1)) break;
+        cast.teams.push({ name: coach.team, short: coach.short });
+        cast.players.push(...lineup.map(([row]) => ({ teamIndex, role: row!.role as Role, name: row!.name, page: row!.page })));
+        cast.coaches.push({ name: coach.name, page: coach.page });
+      }
+      if (cast.coaches.length === TEAM_COUNT && new Set(cast.players.map((p) => p.page)).size === cast.players.length) return cast;
+    }
+    return null;
+  }) as Promise<Cast | null>;
 }
 
 // --- Esports data -------------------------------------------------------------------------------------------------
@@ -263,6 +327,8 @@ interface Esports {
   teamIds: number[];
   players: SeededPlayer[];
   weeks: WeekInfo[];
+  /** See {@link Cast.source}. */
+  cast: string;
 }
 
 async function seedEsports(sql: Sql, rng: Rng, log: (m: string) => void): Promise<Esports> {
@@ -294,39 +360,34 @@ async function seedEsports(sql: Sql, rng: Rng, log: (m: string) => void): Promis
     startDate: '2027-03-06',
     endDate: '2027-05-09',
   });
-  const teamMap = await upsertTeams(sql, TEAMS.map(([leaguepediaName, shortName]) => ({ leaguepediaName, shortName, region: 'EMEA' })));
-  const teamIds = TEAMS.map(([name]) => teamMap.get(name)!);
+  const cast = (await loadRealCast(sql)) ?? fictionalCast();
+  log(`cast: ${cast.source}`);
+  const teamMap = await upsertTeams(sql, cast.teams.map(({ name, short }) => ({ leaguepediaName: name, shortName: short, region: 'EMEA' })));
+  const teamIds = cast.teams.map(({ name }) => teamMap.get(name)!);
 
-  const portraitPages = loadPortraitPages();
-  if (portraitPages.length === 0) log('warning: public/players/manifest.json is missing (run `npm run assets:champions`): cards will show champion art');
-  const players: SeededPlayer[] = [];
-  let nick = 0;
-  for (let teamIndex = 0; teamIndex < TEAMS.length; teamIndex += 1) {
-    for (const [roleIndex, role] of ROLES.entries()) {
-      const name = NICKS[nick] as string;
-      nick += 1;
-      players.push({
-        id: 0,
-        name,
-        role,
-        teamIndex,
-        teamId: teamIds[teamIndex] as number,
-        // About one player in seven is a star.
-        skill: (teamIndex * 3 + roleIndex * 5) % 7 === 0 ? 1.25 + rng() * 0.15 : 0.62 + rng() * 0.6,
-        champion: pools[role][(teamIndex * 5 + roleIndex * 3 + teamIndex) % pools[role].length] as string,
-        page: portraitPages[nick - 1] ?? name,
-      });
-    }
-  }
+  const players: SeededPlayer[] = cast.players.map(({ teamIndex, role, name, page }) => {
+    const roleIndex = ROLES.indexOf(role);
+    return {
+      id: 0,
+      name,
+      role,
+      teamIndex,
+      teamId: teamIds[teamIndex] as number,
+      // About one player in seven is a star.
+      skill: (teamIndex * 3 + roleIndex * 5) % 7 === 0 ? 1.25 + rng() * 0.15 : 0.62 + rng() * 0.6,
+      champion: pools[role][(teamIndex * 5 + roleIndex * 3 + teamIndex) % pools[role].length] as string,
+      page,
+    };
+  });
   const playerIds = await upsertPlayers(
     sql,
     [
       ...players.map((p) => ({ leaguepediaPage: p.page, displayName: p.name, realName: null, country: null })),
-      ...COACH_NAMES.map((name) => ({ leaguepediaPage: `${name} (coach)`, displayName: name, realName: null, country: null })),
+      ...cast.coaches.map(({ name, page }) => ({ leaguepediaPage: page, displayName: name, realName: null, country: null })),
     ],
   );
   for (const player of players) player.id = playerIds.get(player.page)!;
-  const coachIds = COACH_NAMES.map((name) => playerIds.get(`${name} (coach)`)!);
+  const coachIds = cast.coaches.map(({ page }) => playerIds.get(page)!);
 
   await replaceTournamentRoster(sql, lecId, [
     ...players.map((p) => ({ teamId: p.teamId, playerId: p.id, role: p.role })),
@@ -425,7 +486,7 @@ async function seedEsports(sql: Sql, rng: Rng, log: (m: string) => void): Promis
     await replaceGamePlayerStats(sql, gameId, lines);
   }
   log(`esports: ${teamIds.length} teams, ${players.length} players, ${matches.length} matches (${PLAYED_WEEKS} played weeks)`);
-  return { tournamentId: lecId, teamIds, players, weeks };
+  return { tournamentId: lecId, teamIds, players, weeks, cast: cast.source };
 }
 
 // --- Items --------------------------------------------------------------------------------------------------------
@@ -785,6 +846,7 @@ export async function seedWorld(sql: Sql, options: SeedOptions): Promise<World> 
     tierUpPlayerId: tierUpPlayer.id,
     summary: {
       competition: SLUG,
+      cast: esports.cast,
       now: NOW_ISO,
       teams: teamIds.length,
       players: players.length,
