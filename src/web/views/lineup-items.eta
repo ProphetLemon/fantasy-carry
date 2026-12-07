@@ -1,5 +1,5 @@
-<% /* The item panel of the saved lineup. Open week: one block per slot with its own POST forms, usable without
-     JavaScript. Locked week: only what was used, as text. */ %>
+<% /* The item panel of the saved lineup. Open week: one block per slot (its card's item sockets in the header) with
+     its own POST forms, usable without JavaScript. Locked week: only what was used. */ %>
 <% if (it.locked) { %>
 <% const used = it.panels.filter((panel) => panel.equipped.length > 0); %>
 <% if (used.length > 0) { %>
@@ -8,7 +8,7 @@
         <ul class="equip-list">
 <% for (const panel of used) { %>
           <li class="equip-slot t<%= panel.tier %>">
-            <p class="equip-title"><%~ include('icon', { id: panel.icon }) %><%= panel.label %><% if (panel.name) { %>: <%= panel.name %><% } %></p>
+            <p class="equip-title"><%~ include('icon', { id: panel.icon }) %><span><%= panel.label %><% if (panel.name) { %>: <%= panel.name %><% } %></span></p>
             <ul class="items">
 <% for (const entry of panel.equipped) { %>
               <li><%~ include('item', { t: it.t, item: entry.item }) %></li>
@@ -26,10 +26,10 @@
         <div class="equip-list">
 <% for (const panel of it.panels) { %>
 <% if (!panel.usable) { %>
-          <p class="equip-slot equip-slot-none" id="items-<%= panel.slot %>"><span class="equip-title"><%~ include('icon', { id: panel.icon }) %><%= panel.label %><% if (panel.name) { %>: <%= panel.name %><% } %></span><span class="equip-count"><%= panel.summary %></span></p>
+          <p class="equip-slot equip-slot-none<% if (panel.tier) { %> t<%= panel.tier %><% } %>" id="items-<%= panel.slot %>"><span class="equip-title"><%~ include('icon', { id: panel.icon }) %><span><%= panel.label %><% if (panel.name) { %>: <%= panel.name %><% } %></span></span><span class="equip-count"><%= panel.summary %></span></p>
 <% } else { %>
           <details class="equip-slot t<%= panel.tier %>" id="items-<%= panel.slot %>"<% if (panel.open) { %> open<% } %>>
-            <summary><span class="equip-title"><%~ include('icon', { id: panel.icon }) %><%= panel.label %>: <%= panel.name %></span><span class="equip-count"><%= panel.summary %></span></summary>
+            <summary><span class="equip-title"><%~ include('icon', { id: panel.icon }) %><span><%= panel.label %>: <%= panel.name %></span></span><span class="card-slots" aria-hidden="true"><% for (let socket = 0; socket < panel.sockets.total; socket += 1) { %><i<% if (socket < panel.sockets.filled) { %> class="is-filled"<% } %>></i><% } %></span><span class="equip-count"><%= panel.summary %></span></summary>
 <% if (panel.equipped.length > 0) { %>
             <p class="equip-label"><%= it.t('equip.equipped') %></p>
             <ul class="items">

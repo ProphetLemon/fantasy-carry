@@ -32,6 +32,8 @@ export interface EquipPanel {
   name: string;
   /** "Blue card: 1 of 2 item slots used", or why the slot takes no items. */
   summary: string;
+  /** The same count for the drawing: the item sockets of the slot's card and how many hold an item. */
+  sockets: { total: number; filled: number };
   /** True when the slot can hold items at all (a saved card above gray, or items already on it). */
   usable: boolean;
   open: boolean;
@@ -69,14 +71,15 @@ export function equipPanels(input: EquipPanelsInput): EquipPanel[] {
       item: itemView(t, language, entry.definition, { status: locked ? t(`item.status.${entry.status}` as MessageKey) : '' }),
     }));
     const base = { slot, label, icon, open: input.openSlot === slot, equipped, options: [], empty: '' };
-    if (!card) return { ...base, tier: 0, name: '', summary: t('equip.noCard'), usable: false };
+    if (!card) return { ...base, tier: 0, name: '', summary: t('equip.noCard'), sockets: { total: 0, filled: 0 }, usable: false };
 
     const total = defaultConfig.slotsPerTier[card.tier];
     const summary =
       total === 0 && on.length === 0
         ? t('equip.grayCard')
         : fill(t('equip.slotsUsed'), { tier: tierName(t, card.tier), used: String(on.length), total: String(total) });
-    const panel = { ...base, tier: tierNumber(card.tier), name: card.name, summary, usable: total > 0 || on.length > 0 };
+    const sockets = { total: Math.max(total, on.length), filled: on.length };
+    const panel = { ...base, tier: tierNumber(card.tier), name: card.name, summary, sockets, usable: total > 0 || on.length > 0 };
     if (locked || total === 0) return panel;
     if (on.length >= total) return { ...panel, empty: t('equip.noFreeSlots') };
 

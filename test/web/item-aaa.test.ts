@@ -1,0 +1,222 @@
+/**
+ * The AAA item card (odd/tasks/aaa-visual.md, E3): a portrait object with an emblem medallion drawn for its stat, the
+ * bonus on a badge, the cost on a labelled gem, the goal as one big stat line (the sentence stays for assistive
+ * technology), a status pill and the time left (the exact instant stays in the page). Everything here goes through
+ * `itemView`, `equipPanels` and the templates; nothing needs the database.
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { COACH_ITEM_STATS, PLAYER_ITEM_STATS } from '../../src/items/index.ts';
+import type { ItemDefinition } from '../../src/items/index.ts';
+import { en } from '../../src/web/i18n/en.ts';
+import type { MessageKey } from '../../src/web/i18n/en.ts';
+import { es } from '../../src/web/i18n/es.ts';
+import { equipPanels } from '../../src/web/pages/equip.ts';
+import { itemLabel, itemView, meterView } from '../../src/web/pages/item-views.ts';
+import { createEta } from '../../src/web/view.ts';
+import { textOf } from './pages/helpers.ts';
+
+const t = (key: MessageKey): string => en[key];
+const tEs = (key: MessageKey): string => es[key];
+const NOW = new Date('2027-02-17T12:00:00Z');
+const SPLIT_END = new Date('2027-03-15T00:00:00Z');
+const SPRITE = new URL('../../src/web/views/icons.eta', import.meta.url);
+const STYLE = new URL('../../public/css/items.css', import.meta.url);
+
+function definition(over: Partial<ItemDefinition> = {}): ItemDefinition {
+  return {
+    id: 1,
+    key: 'k',
+    competitionSlug: 'lec',
+    season: 2026,
+    active: true,
+    target: 'player',
+    role: 'Top',
+    stat: 'damage_to_champions',
+    op: '>=',
+    threshold: 23000,
+    tier: 'gold',
+    ...over,
+  };
+}
+
+const render = (item: unknown, translate = t) => createEta().render('item.eta', { t: translate, item });
+
+describe('item view model (E3)', () => {
+  test('every stat an item can be about has its own emblem, drawn once in the page sprite', async () => {
+    const sprite = await readFile(SPRITE, 'utf8');
+    assert.match(sprite, /<!-- E3 item emblems -->/);
+    const emblems = new Set<string>();
+    for (const [target, stats] of [['player', PLAYER_ITEM_STATS], ['coach', COACH_ITEM_STATS]] as const) {
+      for (const stat of stats) {
+        const view = itemView(t, 'en', definition({ target, stat, role: null }));
+        assert.match(view.emblem, /^e-[a-z-]+$/, `${target}:${stat}`);
+        assert.equal(sprite.split(`<symbol id="${view.emblem}"`).length - 1, 1, `symbol ${view.emblem}`);
+        emblems.add(view.emblem);
+      }
+    }
+    // Player kills and team kills are different goals: they do not share a drawing.
+    assert.equal(emblems.size, PLAYER_ITEM_STATS.length + COACH_ITEM_STATS.length);
+    for (const id of ['r-any', 'i-clock']) assert.equal(sprite.split(`<symbol id="${id}"`).length - 1, 1, `symbol ${id}`);
+    // Drawn by us: no image and nothing from another origin.
+    const block = sprite.slice(sprite.indexOf('<!-- E3 item emblems -->'));
+    assert.doesNotMatch(block, /<image|href="http|url\(http/);
+  });
+
+  test('the goal is a stat line (sign, number, unit per game) and the sentence is kept', () => {
+    const atLeast = itemView(t, 'en', definition());
+    assert.deepEqual(
+      { op: atLeast.goalOp, value: atLeast.goalValue, unit: atLeast.goalUnit, per: atLeast.goalPer },
+      { op: '≥', value: '23,000', unit: en['item.unit.player.damage_to_champions'], per: en['item.perGame'] },
+    );
+    assert.equal(atLeast.goal, '+25 points if the weekly average of damage to champions per game is 23,000 or more.');
+    const atMost = itemView(tEs, 'es', definition({ stat: 'deaths', op: '<=', threshold: 3.5, tier: 'green', role: null }));
+    assert.deepEqual({ op: atMost.goalOp, value: atMost.goalValue, unit: atMost.goalUnit }, { op: '≤', value: '3,5', unit: es['item.unit.player.deaths'] });
+    assert.equal(atMost.goalPer, es['item.perGame']);
+  });
+
+  test('the bonus and the cost are a number and a label each; an item for any role has a role glyph too', () => {
+    const gold = itemView(t, 'en', definition());
+    assert.deepEqual({ bonus: gold.bonus, unit: gold.bonusUnit, cost: gold.costValue, label: gold.costLabel }, { bonus: '+25', unit: 'pts', cost: '4', label: 'Cost' });
+    assert.equal(gold.roleIcon, 'r-top');
+    assert.equal(itemView(t, 'en', definition({ stat: 'deaths', role: null })).roleIcon, 'r-any');
+    assert.equal(itemView(t, 'en', definition({ target: 'coach', stat: 'towers', role: null })).roleIcon, 'r-co');
+  });
+
+  test('a status is a short pill with the full words kept; no status, no pill', () => {
+    const equipped = itemView(t, 'en', definition(), { status: en['item.status.equipped'] });
+    assert.deepEqual({ state: equipped.state, pill: equipped.pill, status: equipped.status }, { state: 'equipped', pill: 'Equipped', status: 'Equipped on a lineup' });
+    const refunded = itemView(tEs, 'es', definition(), { status: es['item.status.refunded'] });
+    assert.deepEqual({ state: refunded.state, pill: refunded.pill }, { state: 'refunded', pill: es['item.pill.refunded'] });
+    const none = itemView(t, 'en', definition());
+    assert.deepEqual({ state: none.state, pill: none.pill, status: none.status }, { state: '', pill: '', status: '' });
+  });
+
+  test('the expiry is the time left at `now`, urgent in the last three days, with the exact instant kept', () => {
+    const at = (expiresAt: Date) =>
+      itemView(t, 'en', definition(), { expires: { iso: expiresAt.toISOString(), text: 'exact' }, now: NOW }).expires;
+    assert.deepEqual(at(SPLIT_END), { iso: '2027-03-15T00:00:00.000Z', text: 'exact', left: '25d', urgent: false, expired: false });
+    // Boundaries: three days exactly is not urgent yet; one minute less is.
+    assert.deepEqual(at(new Date(NOW.getTime() + 72 * 3_600_000)), { iso: '2027-02-20T12:00:00.000Z', text: 'exact', left: '3d', urgent: false, expired: false });
+    assert.deepEqual(at(new Date(NOW.getTime() + 72 * 3_600_000 - 60_000)), { iso: '2027-02-20T11:59:00.000Z', text: 'exact', left: '2d 23h', urgent: true, expired: false });
+    assert.deepEqual(at(new Date(NOW.getTime() + 20 * 3_600_000)), { iso: '2027-02-18T08:00:00.000Z', text: 'exact', left: '20h', urgent: true, expired: false });
+    assert.deepEqual(at(new Date(NOW.getTime() + 45 * 60_000)), { iso: '2027-02-17T12:45:00.000Z', text: 'exact', left: '45m', urgent: true, expired: false });
+    assert.deepEqual(at(NOW), { iso: '2027-02-17T12:00:00.000Z', text: 'exact', left: '0m', urgent: false, expired: true });
+    assert.equal(itemView(t, 'en', definition()).expires, null);
+  });
+});
+
+describe('what the item view model already did (preserved)', () => {
+  test('an item in a sentence and the inventory meter are worded as before', () => {
+    assert.equal(itemLabel(t, itemView(t, 'en', definition())), 'Gold item: Damage to champions (Top)');
+    assert.equal(itemLabel(tEs, itemView(tEs, 'es', definition({ target: 'coach', stat: 'dragons', role: null, tier: 'green' }))), 'Objeto Verde: Dragones (Entrenador)');
+    assert.deepEqual(meterView('Items', 15, 15, { left: 'free: {count}', over: 'free: {count}' }), { label: 'Items', value: 15, max: 15, fill: 15, state: 'near', note: 'free: 0' });
+  });
+});
+
+describe('item card markup (E3)', () => {
+  test('the card draws the emblem, the bonus badge, the cost gem, the stat line and the role with its glyph', () => {
+    const html = render(itemView(t, 'en', definition()));
+    assert.match(html, /^<span class="item t5"/);
+    assert.match(html, /<span class="item-medal" aria-hidden="true">/);
+    assert.equal(html.split('<use href="#e-damage"').length - 1, 3, 'the emblem and its two light passes');
+    assert.match(html, /<span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span>/);
+    assert.match(html, /<span class="item-cost">.*<use href="#gem">.*<b>4<\/b>.*<small>Cost<\/small><\/span>/s);
+    assert.match(html, /<use href="#r-top">/);
+    assert.match(html, /<use href="#t5">/);
+    const text = textOf(html);
+    for (const words of ['Damage to champions', 'Gold item', 'Top', '≥ 23,000 DMG per game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
+      assert.ok(text.includes(words), `${words} in: ${text}`);
+    }
+    // The stat line is for the eye; assistive technology reads the sentence, once.
+    assert.match(html, /<span class="item-goal-line" aria-hidden="true"/);
+    assert.equal(text.split('weekly average').length - 1, 1);
+    // Spans only (it sits inside a <label>), and no inline style or script (CSP).
+    assert.doesNotMatch(html, /<(div|p|ul|li|h\d)\b/);
+    assert.doesNotMatch(html, /\sstyle=|<script|\son[a-z]+=/);
+  });
+
+  test('the footer has the status pill and the time left; the exact instant stays in the title and for the script', () => {
+    const view = itemView(t, 'en', definition({ tier: 'blue' }), {
+      status: en['item.status.equipped'],
+      expires: { iso: SPLIT_END.toISOString(), text: 'Mon 15 Mar, 00:00 UTC' },
+      now: NOW,
+    });
+    const html = render(view);
+    assert.match(html, /^<span class="item t3 is-equipped"/);
+    assert.match(html, /<span class="item-pill">.*<span aria-hidden="true">Equipped<\/span><span class="visually-hidden">Equipped on a lineup<\/span><\/span>/s);
+    assert.match(html, /<span class="item-clock" title="Mon 15 Mar, 00:00 UTC">/);
+    assert.match(html, /<use href="#i-clock">/);
+    assert.match(html, /<span aria-hidden="true">25d<\/span>/);
+    assert.match(html, /<time datetime="2027-03-15T00:00:00\.000Z" data-local>Mon 15 Mar, 00:00 UTC<\/time>/);
+    assert.ok(textOf(html).includes('Expires Mon 15 Mar, 00:00 UTC'));
+    assert.doesNotMatch(html, /is-urgent/);
+    assert.ok(!textOf(html).includes(en['item.expiresSoon']));
+  });
+
+  test('an item about to expire is urgent in words and in shape, not only in colour', () => {
+    const soon = new Date(NOW.getTime() + 20 * 3_600_000);
+    const html = render(itemView(t, 'en', definition(), { status: en['item.status.available'], expires: { iso: soon.toISOString(), text: 'Thu 18 Feb, 08:00 UTC' }, now: NOW }));
+    assert.match(html, /^<span class="item t5 is-available is-urgent"/);
+    assert.match(html, /<span aria-hidden="true">20h<\/span>/);
+    assert.ok(textOf(html).includes(`${en['item.expiresSoon']} Expires Thu 18 Feb, 08:00 UTC`), textOf(html));
+    // "Available" is already short: it is written once.
+    assert.equal(textOf(html).split('Available').length - 1, 1);
+  });
+
+  test('without a status or an expiry there is no footer; an item that cannot be chosen says why', () => {
+    const plain = render(itemView(t, 'en', definition({ tier: 'green' })));
+    assert.doesNotMatch(plain, /item-foot|item-pill|item-clock|<time/);
+    const off = render(itemView(t, 'en', definition({ tier: 'green' }), { why: en['equip.reason.duplicate'], whyId: 'equip-Top-7-why' }));
+    assert.match(off, /^<span class="item t2 item-off"/);
+    assert.match(off, /<span class="item-why" id="equip-Top-7-why">/);
+    assert.ok(textOf(off).includes(en['equip.reason.duplicate']));
+  });
+
+  test('the same card in Spanish', () => {
+    const html = render(itemView(tEs, 'es', definition({ stat: 'assists', threshold: 9, tier: 'purple', role: 'Jungle' }), { status: es['item.status.available'] }), tEs);
+    const text = textOf(html);
+    for (const words of ['Asistencias', es['item.tier'].replace('{tier}', es['tier.4']), '≥ 9', es['item.perGame'], es['item.costLabel'], es['item.status.available']]) {
+      assert.ok(text.includes(words), `${words} in: ${text}`);
+    }
+  });
+});
+
+describe('equip panel view model (E3)', () => {
+  test('each slot says how many item sockets its card has and how many are filled', () => {
+    const slots = [
+      { slot: 'Top' as const, label: 'Top', icon: 'r-top', card: { name: 'Alpha', tier: 'blue' as const } },
+      { slot: 'Mid' as const, label: 'Mid', icon: 'r-mid', card: { name: 'Beta', tier: 'gray' as const } },
+      { slot: 'Coach' as const, label: 'Coach', icon: 'r-co', card: null },
+    ];
+    const panels = equipPanels({ t, language: 'en', lineup: null, locked: false, lockAt: null, inventory: [], slots, openSlot: null });
+    assert.deepEqual(panels.map((panel) => panel.sockets), [{ total: 2, filled: 0 }, { total: 0, filled: 0 }, { total: 0, filled: 0 }]);
+    // Nothing else about the panel changed.
+    assert.deepEqual(panels.map((panel) => [panel.usable, panel.tier, panel.summary]), [
+      [true, 3, 'Blue card: 0 of 2 item slots used'],
+      [false, 1, en['equip.grayCard']],
+      [false, 0, en['equip.noCard']],
+    ]);
+  });
+});
+
+describe('item style (E3; NFR-PERF-3, accessibility)', () => {
+  test('the stylesheet has a static equivalent for reduced motion, a forced-colors fallback and never transitions everything', async () => {
+    const css = await readFile(STYLE, 'utf8');
+    assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
+    assert.match(css, /@media \(forced-colors:\s*active\)/);
+    assert.doesNotMatch(css, /transition:\s*all|transition-property:\s*all/);
+    // Motion only moves or fades: the animated properties are composite-only.
+    for (const [, body = ''] of css.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
+      for (const [, property = ''] of body.matchAll(/([a-z-]+)\s*:/g)) assert.match(property, /^(translate|transform|opacity)$/, `animated property ${property}`);
+    }
+    for (const [, url = ''] of css.matchAll(/url\(["']?([^"')]*)["']?\)/g)) assert.match(url, /^\/textures\/[a-z0-9-]+\.svg$/, url);
+  });
+
+  test('the new strings exist in both catalogs', () => {
+    const added = Object.keys(en).filter((key) => /^item\.(unit|pill)\.|^item\.(points|costLabel|perGame|expiresSoon)$/.test(key)) as MessageKey[];
+    assert.equal(added.length, PLAYER_ITEM_STATS.length + COACH_ITEM_STATS.length + 6 + 4);
+    for (const key of added) assert.ok(es[key].trim().length > 0, key);
+  });
+});

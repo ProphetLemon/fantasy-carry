@@ -21,13 +21,20 @@
     </div>
 <% } %>
 <% if (it.show === 'items') { %>
-<%~ include('meter', { meter: it.meter }) %>
+<%
+  /* The best items first; the sockets of the count hold one stone per item, in the same order. */
+  const kept = [...it.items].sort((a, b) => b.tier - a.tier);
+%>
+    <div class="inv<% if (it.meter.value >= it.meter.max) { %> inv-full<% } %>">
+      <p><span><%= it.meter.label %> <b><%= it.meter.value %> / <%= it.meter.max %></b></span><span class="inv-note"><%= it.meter.note %></span></p>
+      <span class="inv-rail" aria-hidden="true"><% for (let place = 0; place < it.meter.max; place += 1) { %><i<% if (kept[place]) { %> class="is-filled t<%= kept[place].tier %>"<% } %>></i><% } %></span>
+    </div>
     <p class="muted small"><%= it.inventoryRule %></p>
-<% if (it.items.length === 0) { %>
+<% if (kept.length === 0) { %>
 <%~ include('notice', { icon: 'n-i', text: it.t('inventory.empty') }) %>
 <% } else { %>
-    <ul class="items">
-<% for (const item of it.items) { %>
+    <ul class="items items-inventory">
+<% for (const item of kept) { %>
       <li><%~ include('item', { t: it.t, item }) %></li>
 <% } %>
     </ul>
