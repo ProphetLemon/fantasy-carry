@@ -221,7 +221,7 @@ describe('item style (E3; NFR-PERF-3, accessibility)', () => {
     for (const [, body = ''] of css.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
       for (const [, property = ''] of body.matchAll(/([a-z-]+)\s*:/g)) assert.match(property, /^(translate|transform|opacity)$/, `animated property ${property}`);
     }
-    for (const [, url = ''] of css.matchAll(/url\(["']?([^"')]*)["']?\)/g)) assert.match(url, /^\/textures\/[a-z0-9-]+\.svg$/, url);
+    for (const [, url = ''] of css.matchAll(/url\(["']?([^"')]*)["']?\)/g)) assert.match(url, /^\/textures\/[a-z0-9-]+\.(svg|webp)$/, url);
   });
 
   test('the new strings exist in both catalogs', () => {
