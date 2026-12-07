@@ -35,7 +35,9 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
   - **Done before the restart.**
     - E7 r1 committed f6a04f7 (1014/1014). The parent pinned the old `competitions.test.ts` emblem assertions to logos off: they predate ADR 0015.
     - E8 r1 committed 632407a (93/93 in the files it touched, typecheck clean).
-    - Composites ready: `blind/E7-r1/pair-4701bc.png`, `blind/E8-r1/pair-2b4f96.png`.
+    - E4 r1 committed on `aaa/e4` (49/49 pack tests, typecheck clean; pack contents and grants unchanged). Its item seat shows the old flat tile until E3 is merged.
+    - Composites ready: `blind/E7-r1/pair-4701bc.png`, `blind/E8-r1/pair-2b4f96.png`, `blind/E4-r1/pair-e4b1ad.png`.
+    - **All writers idle, nothing uncommitted: safe to restart.**
   - **Engineering follow-ups.**
     - Results GET runs two `competitionRanking` calls plus per-week scoring for the rail. Leagues have the same double call. One fix: per-week totals in `src/lineups/service.ts`.
     - Remove unused results keys and rules (`results.totalFinal/totalProvisional/slot/card/points`; `.status-badge`, `.score`, `.card-line`, `.team-badge`) once nothing else uses them.
