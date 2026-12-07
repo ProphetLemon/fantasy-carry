@@ -185,7 +185,7 @@ describe('league tiles and crests (E6)', () => {
     await league(hal, 'Quiet Otters');
     await person('Tile Stranger');
     const res = await hal.browser.get('/c/lec/leagues?lang=en');
-    assert.match(res.body, /<svg class="crest c\d"[^>]*aria-hidden="true"[\s\S]*?>QO<\/text>/);
+    assert.match(res.body, /<svg class="rk-crest rk-c\d"[^>]*aria-hidden="true"[\s\S]*?>QO<\/text>/);
     assert.ok(textOf(res.body).includes('Tile Hal'));
     assert.ok(textOf(res.body).includes(fill(en['rk.openSeats'], { count: '19' })), 'the open seats are said in words');
     assert.ok(!textOf(res.body).includes('Tile Stranger'));
@@ -253,6 +253,130 @@ describe('join with a code (E6)', () => {
     } finally {
       await logged.close();
     }
+  });
+});
+
+describe('join with a code: hostile input (verifier regressions)', () => {
+  const CODE = 'AAAAAAAAAAAAAAAA';
+
+  /** A form body written by hand, for repeated and percent-encoded fields a form object cannot express. */
+  async function postRaw(browser: Browser, fields: string) {
+    const payload = `${fields}&_csrf=${encodeURIComponent(await browser.csrfToken())}`;
+    const cookie = [...browser.cookies].map(([name, value]) => `${name}=${value}`).join('; ');
+    return app.inject({ method: 'POST', url: '/leagues/join', payload, headers: { 'content-type': 'application/x-www-form-urlencoded', cookie } });
+  }
+
+  test('only a trailing 16-character code is ever redirected to, and only inside the invite path', async () => {
+    const { browser } = await person('Hostile Guest');
+    for (const typed of [
+      '//evil.example/x',
+      '../../admin',
+      `${CODE}%2Fx`,
+      `${CODE}\r\nLocation: //evil`,
+      `${CODE}/${'x'.repeat(300)}`,
+      '',
+    ]) {
+      const res = await browser.post('/leagues/join', { code: typed });
+      assert.equal(res.statusCode, 404, JSON.stringify(typed));
+      assert.equal(res.headers.location, undefined, JSON.stringify(typed));
+    }
+    const foreign = await browser.post('/leagues/join', { code: `https://evil.example/leagues/join/${CODE}` });
+    assert.equal(foreign.statusCode, 303);
+    assert.equal(foreign.headers.location, `/leagues/join/${CODE}`);
+  });
+
+  test('a repeated or percent-encoded field: the last value counts, decoded once', async () => {
+    const { browser } = await person('Hostile Raw Guest');
+    for (const fields of [`code=${CODE}&code=x`, `code=${CODE}%2Fx`]) {
+      const res = await postRaw(browser, fields);
+      assert.equal(res.statusCode, 404, fields);
+      assert.equal(res.headers.location, undefined, fields);
+    }
+    const last = await postRaw(browser, `code=x&code=${CODE}`);
+    assert.equal(last.statusCode, 303);
+    assert.equal(last.headers.location, `/leagues/join/${CODE}`);
+  });
+
+  test('anonymous with a valid CSRF token is sent home and nothing changes', async () => {
+    const owner = await person('Anon Token Owner');
+    const mine = await league(owner, 'Anon token league');
+    // No shipped page hands a signed-out visitor a token, so a test-only route asks the app for one.
+    const probed = await startApp(db.sql, clock, {}, {}, (instance) => {
+      instance.get('/test-only/csrf', async (_request, reply) => reply.send(reply.csrfToken()));
+    });
+    try {
+      const anonymous = new Browser(probed);
+      const token = (await anonymous.get('/test-only/csrf')).body;
+      const before = [await rows('league_members'), await rows('competition_members')];
+      const res = await anonymous.post('/leagues/join', { code: mine.inviteCode ?? '' }, { csrf: token });
+      assert.equal(res.statusCode, 303, 'past the CSRF check, stopped by the missing session');
+      assert.equal(res.headers.location, '/');
+      assert.deepEqual([await rows('league_members'), await rows('competition_members')], before);
+    } finally {
+      await probed.close();
+    }
+  });
+});
+
+describe('leagues list: pinned general ranking and gaps (E6)', () => {
+  /** The markup of the first card of the row. */
+  const firstCard = (html: string) => /<ul class="rk-grid">\s*<li class="rk-card rk-pinned[^"]*">([\s\S]*?)class="rk-card/.exec(html)?.[1] ?? '';
+
+  test('the general ranking is the first card, also for a member of no private league', async () => {
+    const solo = await person('Pinned Solo');
+    const res = await solo.browser.get('/c/lec/leagues?lang=en');
+    assert.match(firstCard(res.body), /<h3><a href="\/c\/lec\/ranking">General ranking<\/a><\/h3>/);
+    assert.ok(textOf(res.body).includes(en['leagues.none']), 'still says there is no private league');
+  });
+
+  test('it carries my general rank, and a league gap is a plain number, never a doubled minus', async () => {
+    clock.now = BEFORE_W1;
+    const ace = await person('Gap Ace');
+    const rookie = await person('Gap Rookie');
+    const lineup = {
+      tournamentId: String(seed.tournamentId),
+      weekLabel: 'Week 1',
+      Top: String(seed.player('Alpha', 'Top')),
+      Jungle: String(seed.player('Alpha', 'Jungle')),
+      Mid: String(seed.player('Bravo', 'Mid')),
+      Bot: String(seed.player('Charlie', 'Bot')),
+      Support: String(seed.player('Delta', 'Support')),
+      coach: String(seed.team.Charlie),
+    };
+    assert.equal((await ace.browser.post('/c/lec/lineup', lineup)).statusCode, 200);
+    await league(ace, 'Gap league', [rookie]);
+    try {
+      clock.now = AFTER_W1;
+      const general = await rookie.browser.get('/c/lec/ranking?lang=en');
+      const rank = /<tr class="is-you">\s*<th scope="row">([^<]+)<\/th>/.exec(general.body)?.[1] ?? assert.fail('no rank');
+      const res = await rookie.browser.get('/c/lec/leagues?lang=en');
+      assert.match(firstCard(res.body), new RegExp(`class="rk-medal rk-m\\d"><span>${rank}<sup>`));
+      assert.match(res.body, new RegExp(`<small>${en['rk.toFirst']}</small> <b>\\d[\\d.]*</b>`));
+      assert.equal(en['rk.toFirst'], 'Gap to 1st');
+      assert.doesNotMatch(textOf(res.body), /Ahead of 0 of/, 'nobody is told they are ahead of nobody');
+      assert.match(textOf(res.body), /\d+ players in the running/);
+    } finally {
+      clock.now = BEFORE_W1;
+    }
+  });
+});
+
+describe('E6 styles stay on E6 pages', () => {
+  test('every rule of the ranking and leagues block names a class of its own', async () => {
+    const css = (await app.inject({ method: 'GET', url: '/css/ranking.css' })).body;
+    const block = css.slice(css.indexOf('E6: ranking and leagues'));
+    const bare = block
+      .slice(block.indexOf('*/') + 2)
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '')
+      .replace(/@(media|supports)[^{]+\{/g, '')
+      .split('{')
+      .slice(0, -1)
+      .map((chunk) => chunk.slice(chunk.lastIndexOf('}') + 1).trim())
+      .flatMap((selectors) => selectors.split(/,(?![^()]*\))/))
+      .map((selector) => selector.trim())
+      .filter((selector) => selector && !/\.rk\b|\.rk-|\.table-rank\b|\.member-(list|name)\b/.test(selector));
+    assert.deepEqual(bare, []);
   });
 });
 

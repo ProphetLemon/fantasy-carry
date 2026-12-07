@@ -64,7 +64,7 @@ export function rankAmong(ranking: readonly RankingEntry[], ids: ReadonlySet<num
 /** "1st", "2.º"… as a suffix, and the medal of the first three (0: none). */
 function medalOf(request: FastifyRequest, rank: number) {
   const form = new Intl.PluralRules(request.lang, { type: 'ordinal' }).select(rank);
-  return { rank, suffix: request.t(`rk.ord.${form}` as MessageKey), place: rank <= 3 ? rank : 0 };
+  return { rank, suffix: request.t(`rk.ord.${form}` as MessageKey), place: rank <= 3 ? rank : 0, long: rank > 99 };
 }
 
 /** The nearest rival's distance: how far behind the leader, or how far ahead of the next when leading. */
@@ -73,10 +73,25 @@ function leadGap(request: FastifyRequest, table: readonly RankingEntry[], userId
   const own = table.find((entry) => entry.userId === userId);
   const rival = own && (own.rank === 1 ? table.find((entry) => entry.userId !== userId) : table[0]);
   if (!own || !rival) return { label: t('rk.alone'), value: '–' };
-  const sign = own.rank === 1 ? '+' : '−';
+  // "Gap to 1st" already says behind: only a lead carries a sign.
+  const gap = formatPoints(Math.abs(own.total - rival.total), lang);
+  return own.rank === 1 ? { label: t('rk.leadBy'), value: `+${gap}` } : { label: t('rk.toFirst'), value: gap };
+}
+
+/** The viewer's place among everyone: the card pinned first on the leagues page. */
+function generalCard(request: FastifyRequest, competition: string, ranking: readonly RankingEntry[], before: readonly RankingEntry[] | null, userId: number) {
+  const { entries, mine } = standings(request, ranking, userId, before);
+  const own = ranking.find((entry) => entry.userId === userId);
+  const behind = own ? ranking.filter((entry) => entry.total < own.total).length : 0;
   return {
-    label: t(own.rank === 1 ? 'rk.leadBy' : 'rk.toFirst'),
-    value: `${sign}${formatPoints(Math.abs(own.total - rival.total), lang)}`,
+    crest: { letters: competition.slice(0, 3).toUpperCase(), hue: 2, shape: 0, mark: 3 },
+    scored: mine !== null && ranking.some((entry) => entry.total !== 0),
+    mine,
+    gap: leadGap(request, ranking, userId),
+    move: entries.find((entry) => entry.you)?.move,
+    top: entries.filter((entry, index) => index < 3 || entry.you),
+    ahead: fill(request.t(behind > 0 ? 'rk.ahead' : 'rk.field'), { ahead: String(behind), count: String(ranking.length) }),
+    on: Math.round((behind / Math.max(1, ranking.length - 1)) * 20),
   };
 }
 
@@ -85,10 +100,10 @@ function seatsOf(request: FastifyRequest, names: readonly string[]) {
   const { t } = request;
   const open = LEAGUE_MAX_MEMBERS - names.length;
   return {
-    dots: names.slice(0, 4).map(crestOf),
-    more: Math.max(0, names.length - 4),
-    size: names.length,
-    max: LEAGUE_MAX_MEMBERS,
+    dots: names.slice(0, 3).map(crestOf),
+    more: Math.max(0, names.length - 3),
+    // Filled steps of the 20-step meter.
+    on: Math.round((names.length / LEAGUE_MAX_MEMBERS) * 20),
     open,
     count: fill(t('leagues.members'), { count: String(names.length), max: String(LEAGUE_MAX_MEMBERS) }),
     left: fill(t(open === 0 ? 'rk.full' : open === 1 ? 'rk.openSeat' : 'rk.openSeats'), { count: String(open) }),
@@ -123,7 +138,7 @@ export function standings(
           ? null
           : {
               dir: change > 0 ? 'rk-up' : change < 0 ? 'rk-down' : 'rk-same',
-              path: change > 0 ? 'M1 7l4-4 4 4' : change < 0 ? 'M1 3l4 4 4-4' : 'M1 5h8',
+              path: change > 0 ? 'M1 7l4-4 4 4' : change < 0 ? 'M1 3l4 4 4-4' : 'M1 5h7M5 2l3 3-3 3',
               by: change === 0 ? '' : String(Math.abs(change)),
               short: fill(t(change > 0 ? 'rk.upShort' : change < 0 ? 'rk.downShort' : 'rk.held'), { n: String(Math.abs(change)) }),
               label: fill(t(change > 0 ? 'rk.up' : change < 0 ? 'rk.down' : 'rk.same'), { n: String(Math.abs(change)) }),
@@ -208,8 +223,8 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
     const { t } = request;
     const leagues = await listMyLeagues(db, { userId: user.id, competitionSlug: competition.slug });
     const query = request.query as Record<string, unknown>;
-    // One competition ranking for every tile; each league is that ranking restricted to its members (L4).
-    const season = leagues.length === 0 ? null : await latestSeason(db, competition.slug);
+    // One competition ranking for every card: the pinned general one, and each league restricted to its members (L4).
+    const season = await latestSeason(db, competition.slug);
     const clock = now();
     const general = season === null ? [] : await competitionRanking(db, competition.slug, season, undefined, clock);
     // This week's movement: the same ranking one locked week earlier, computed once for every tile.
@@ -249,7 +264,8 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         slug: competition.slug,
         view: 'leagues',
         leagues: tiles,
-        total: own && tiles.length > 0 ? formatPoints(own.total, request.lang) : '',
+        general: generalCard(request, competition.name, general, before, user.id),
+        total: own ? formatPoints(own.total, request.lang) : '',
         perks: [t('rk.perkTable'), t('rk.perkWeeks'), fill(t('rk.perkInvite'), { max: caps.max })],
         atCap: leagues.length >= LEAGUES_PER_USER_PER_COMPETITION,
         capText: fill(t('leagues.capReached'), { max: caps.leagues }),
@@ -440,7 +456,8 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
 
   /**
    * Takes a code or a whole invite link and leads to the invite's own page, which does the rest: only the shape is
-   * checked here (no database, no oracle) and the code travels in the body, never in a logged URL.
+   * checked here (no database, no oracle). The code arrives in the body, but the 303 Location and the GET that follows
+   * carry it in a URL, like any opened invite link; the request log redacts it there (`loggablePath` in app.ts).
    */
   app.post<{ Body: Body }>(INVITE_PATH.slice(0, -1), { preHandler: [app.csrfProtection, requireUser] }, async (request, reply) => {
     const typed = lastOf(request.body?.code).slice(0, 300).trim();
