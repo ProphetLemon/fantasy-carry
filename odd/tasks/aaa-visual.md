@@ -32,6 +32,14 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
     2. Launch the E4, E7 and E8 r1 blind reviews (composites under `~/lol-fantasy-aaa/blind/E{4,7,8}-r1`, keys in `.keys/`).
     3. Queue, losers first: E0 r2 (grid, unified tray, wire P3 logo and credit), E1 r11 (`round-10-E1.md` synthesis + `--card-crown`/`--card-cost` switches), E2 r7, E3 r8 (one hero numeral: the reward), E5 r6, E6 r6.
     4. Merge `feat/aaa-visual` (shell 5fa16e9) into every element branch before its next round.
+  - **Done before the restart.**
+    - E7 r1 committed f6a04f7 (1014/1014). The parent pinned the old `competitions.test.ts` emblem assertions to logos off: they predate ADR 0015.
+    - E8 r1 committed 632407a (93/93 in the files it touched, typecheck clean).
+    - Composites ready: `blind/E7-r1/pair-4701bc.png`, `blind/E8-r1/pair-2b4f96.png`.
+  - **Engineering follow-ups.**
+    - Results GET runs two `competitionRanking` calls plus per-week scoring for the rail. Leagues have the same double call. One fix: per-week totals in `src/lineups/service.ts`.
+    - Remove unused results keys and rules (`results.totalFinal/totalProvisional/slot/card/points`; `.status-badge`, `.score`, `.card-line`, `.team-badge`) once nothing else uses them.
+    - The E7 landing loads the portrait and logo manifests a second time in `app.ts`.
   - **Blind results so far.**
     - Won: E0 6–4, E1 7–2, E2 7–3, E3 6–5, E5 6–3, E6 7–2.
     - Lost: E4 3–5, E7 4–6, E8 3–4.
