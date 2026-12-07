@@ -699,18 +699,28 @@ const e8: ElementSpec = {
       url: (world) => week(world, 4).resultsPath,
       shots: [
         { name: 'final' },
-        { name: 'final-table', clip: ['table.table', 'table'], pad: 12 },
-        { name: 'final-score', clip: ['.score'], pad: 12 },
-        { name: 'final-status', clip: ['.status-badge'], pad: 12 },
+        { name: 'final-first-screen', viewportOnly: true },
+        { name: 'final-board', clip: ['.wr-board'], pad: 16 },
+        { name: 'final-slots', clip: ['.wr-slots'], pad: 16 },
+        { name: 'final-rail', clip: ['.wr-rail'], pad: 16 },
+        { name: 'final-status', clip: ['.wr-seal'], pad: 12 },
       ],
     },
-    { url: (world) => week(world, 1).resultsPath, shots: [{ name: 'week-1' }] },
+    { url: (world) => week(world, 4).resultsPath, lang: 'es', shots: [{ name: 'final-es' }] },
+    { url: (world) => week(world, 4).resultsPath, reducedMotion: true, viewports: ['desktop'], shots: [{ name: 'final-reduced-motion', viewportOnly: true }] },
+    { url: (world) => week(world, 1).resultsPath, shots: [{ name: 'week-1' }, { name: 'week-1-board', clip: ['.wr-board'], pad: 16, viewports: ['desktop'] }] },
+    // The open week: nothing played, no rank yet.
+    { url: (world) => week(world, 5).resultsPath, shots: [{ name: 'upcoming' }] },
     { url: (world) => week(world, 4).resultsPath, as: 'casual', shots: [{ name: 'draft' }] },
     {
       // Right after the last match of week 4: points still provisional.
       url: (world) => week(world, 4).resultsPath,
       clock: '2027-02-14T20:00:30Z',
-      shots: [{ name: 'provisional' }, { name: 'provisional-status', clip: ['.status-badge'], pad: 12 }],
+      shots: [
+        { name: 'provisional' },
+        { name: 'provisional-first-screen', viewportOnly: true },
+        { name: 'provisional-status', clip: ['.wr-seal'], pad: 12 },
+      ],
     },
   ],
   motions: [],
