@@ -16,7 +16,7 @@
 - ✅ Data comes from [Leaguepedia](https://lol.fandom.com) (CC BY-SA). Attribution is required, and derived data we publish is shared under the same license.
 - ✅ Project name: **Fantasy Carry**. Riot's policy forbids registering domains or social media accounts that use its trademarks, trade names or character names, so names like "LoL Fantasy" were rejected. Generic MOBA and fantasy vocabulary (carry, draft, split, roster, pick) is fine; champion or monster names (Baron, Nashor) and "Rift" are not.
 - ❓ Check that the domain and the GitHub organization/repository name are available before publishing.
-- 🟡 No Riot or competition logos; use text names and our own emblems. Team logos from Leaguepedia are used by the maintainer's informed decision ([ADR 0014](adr/0014-team-logos-from-leaguepedia.md), 2026-12-07).
+- 🟡 Never the Riot Games mark; otherwise use text names and our own emblems. Team logos ([ADR 0014](adr/0014-team-logos-from-leaguepedia.md)) and competition logos LEC and LES, which identify their competition only and never appear in our brand ([ADR 0015](adr/0015-competition-logos-from-leaguepedia.md)), come from Leaguepedia by the maintainer's informed decisions of 2026-12-07.
 - ✅ Register the project in the Riot Developer Portal before launch. Riot's League of Legends developer policy requires it for products that serve players, even when they don't use the official APIs.
 - ✅ Code license: **AGPL**. Anyone running a modified version on a server must publish its source, so nobody can close the project or turn it into a paid product.
 

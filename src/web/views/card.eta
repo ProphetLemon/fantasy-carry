@@ -20,4 +20,4 @@
 <% } %></span>
 <span class="card-chin"><% if (card.slots) { %><span class="card-slots"><% for (let socket = 0; socket < card.slots.total; socket += 1) { %><i<% if (socket < card.slots.filled) { %> class="is-filled"<% } %>></i><% } %><span class="visually-hidden"><%= card.slots.text %></span></span><% } %></span>
 <span class="card-shine" aria-hidden="true"></span>
-</span></span>
+</span><span class="card-orn" aria-hidden="true"></span></span>

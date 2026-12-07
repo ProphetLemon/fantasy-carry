@@ -1,17 +1,40 @@
 <% if (it.part === 'crest') { %>
 <%/* Our own emblem from a name (never a logo): silhouette, enamel and ordinary are picked by `crestOf`. */%>
 <% const shape = ['M50 3 95 17V62Q91 92 50 111 9 92 5 62V17Z', 'M50 2 94 28V83L50 110 6 83V28Z', 'M7 6H76L93 23V84L50 110 7 84Z'][it.crest.shape]; %>
-<svg class="crest c<%= it.crest.hue %>" viewBox="0 0 100 112" aria-hidden="true" focusable="false"><path d="<%= shape %>" fill="url(#<%= it.metal || 'm1' %>)"/><g transform="translate(7 7.8) scale(.86)"><path class="crest-field" d="<%= shape %>"/><path class="crest-mark" d="<%= ['M36 14H64V90L50 99 36 90Z', 'M12 70 50 42 88 70V86L50 58 12 86Z', 'M14 66 66 14H86V24L26 84Z', 'M50 20 86 56 50 92 14 56ZM50 34 28 56 50 78 72 56Z'][it.crest.mark] %>"/><path class="crest-shade" d="M50 56H93V62Q88 88 50 106Z"/></g><path class="crest-gloss" d="M15 22 50 11 85 22V38Q52 36 15 60Z"/><% if (it.crest.letters) { %><text x="50" y="71" text-anchor="middle"><%= it.crest.letters %></text><% } else { %><path d="M37 52h26v24H37zM42 52v-7a8 8 0 0116 0v7" fill="none" stroke="#fff" stroke-width="5"/><% } %></svg>
+<svg class="rk-crest rk-c<%= it.crest.hue %>" viewBox="0 0 100 112" aria-hidden="true" focusable="false"><path d="<%= shape %>" fill="url(#<%= it.metal || 'm1' %>)"/><g transform="translate(7 7.8) scale(.86)"><path class="rk-crest-field" d="<%= shape %>"/><path class="rk-crest-mark" d="<%= ['M36 14H64V90L50 99 36 90Z', 'M12 70 50 42 88 70V86L50 58 12 86Z', 'M14 66 66 14H86V24L26 84Z', 'M50 20 86 56 50 92 14 56ZM50 34 28 56 50 78 72 56Z'][it.crest.mark] %>"/><path class="rk-crest-shade" d="M50 56H93V62Q88 88 50 106Z"/></g><path class="rk-crest-gloss" d="M15 22 50 11 85 22V38Q52 36 15 60Z"/><% if (it.crest.letters) { %><text x="50" y="71" text-anchor="middle"><%= it.crest.letters %></text><% } else { %><path d="M37 52h26v24H37zM42 52v-7a8 8 0 0116 0v7" fill="none" stroke="#fff" stroke-width="5"/><% } %></svg>
 <% } else if (it.part === 'stats') { %>
       <div class="rk-stats">
-        <p><small><%= it.t('ranking.yourRank') %></small> <b class="rk-medal rk-m<%= it.stat.place %>"><span><%= it.stat.rank %><sup><%= it.stat.suffix %></sup></span></b></p>
+        <p><small><%= it.t('ranking.yourRank') %></small> <b class="rk-medal rk-m<%= it.stat.place %><% if (it.stat.long) { %> rk-long<% } %>"><span><%= it.stat.rank %><sup><%= it.stat.suffix %></sup></span></b></p>
         <p class="rk-score"><small><%= it.t('ranking.yourPoints') %></small> <b><%= it.stat.points %></b></p>
       </div>
+<% } else if (it.part === 'tile') { %>
+          <div class="rk-stats">
+            <p><small><%= it.t('ranking.yourRank') %></small> <b class="rk-medal rk-m<%= it.tile.mine.place %><% if (it.tile.mine.long) { %> rk-long<% } %>"><span><%= it.tile.mine.rank %><sup><%= it.tile.mine.suffix %></sup></span></b></p>
+            <div class="rk-facts">
+              <p><small><%= it.tile.gap.label %></small> <b><%= it.tile.gap.value %></b></p>
+<% if (it.tile.move) { %>
+              <p><small><%= it.t('rk.thisWeek') %></small> <b class="rk-move <%= it.tile.move.dir %>"><svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="<%= it.tile.move.path %>"/></svg><span aria-hidden="true"><%= it.tile.move.short %></span><span class="visually-hidden"><%= it.tile.move.label %></span></b></p>
+<% } %>
+            </div>
+          </div>
+          <ol class="rk-mini" aria-label="<%= it.t('rk.topThree') %>">
+<% for (const entry of it.tile.top) { %>
+            <li<% if (entry.you) { %> class="is-me"<% } %>><b class="rk-coin rk-m<%= entry.place %>"><%= entry.rank %></b><span><%= entry.name %><% if (entry.you) { %> <%= it.t('ranking.you') %><% } %></span><b><%= entry.points %></b></li>
+<% } %>
+          </ol>
+<% } else if (it.part === 'meter') { %>
+        <svg class="rk-bar" viewBox="0 0 119 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><% for (let step = 0; step < 20; step++) { %><rect<% if (step < it.on) { %> class="on"<% } %> x="<%= step * 6 %>" width="5" height="10"/><% } %></svg>
 <% } else if (it.part === 'seats') { %>
       <div class="rk-seats">
-        <span class="rk-dots" aria-hidden="true"><% for (const dot of it.seat.dots) { %><i class="c<%= dot.hue %>"><%= dot.letters %></i><% } %><% if (it.seat.more) { %><i class="rk-more">+<%= it.seat.more %></i><% } %><% if (it.seat.open) { %><i class="rk-free">+</i><% } %></span>
-        <p><b><%= it.seat.count %></b> <small><%= it.seat.left %></small></p>
-        <svg class="rk-bar" viewBox="0 0 <%= it.seat.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.seat.size %>" height="1"/><rect class="rk-cap" x="<%= it.seat.size - 0.2 %>" width="0.2" height="1"/></svg>
+        <div class="rk-who-in">
+          <span class="rk-dots" aria-hidden="true"><% for (const dot of it.seat.dots) { %><i class="rk-c<%= dot.hue %>"><%= dot.letters %></i><% } %><% if (it.seat.more) { %><i class="rk-more">+<%= it.seat.more %></i><% } %></span>
+<% if (it.seat.open) { %>
+          <span class="rk-free" aria-hidden="true">+</span>
+<% } %>
+          <small><%= it.seat.left %></small>
+        </div>
+        <p><b><%= it.seat.count %></b></p>
+<%~ include('ranking', { part: 'meter', on: it.seat.on }) %>
       </div>
 <% } else if (it.part === 'gap') { %>
       <p class="rk-gap"><%= it.mine.gap %><svg class="rk-share" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.mine.share %>" height="5"/></svg></p>

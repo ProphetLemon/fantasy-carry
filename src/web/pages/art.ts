@@ -11,11 +11,16 @@
  *
  * ADR 0014: view models of coach cards and team names carry the team's Leaguepedia logo (`public/teams/`), under the
  * same safeguards (`TEAM_LOGOS`, `TEAM_LOGO_WITHHOLD`). Without one the acronym emblem stays.
+ *
+ * ADR 0015: a competition's view model carries its Leaguepedia logo (`public/competitions/`), under the same safeguards
+ * (`COMPETITION_LOGOS`, `COMPETITION_LOGO_WITHHOLD`). Without one our own typographic emblem stays.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { championImagePath } from '../../assets/champions.ts';
 import type { ChampionManifest } from '../../assets/champions.ts';
+import { parseCompetitionLogoManifest } from '../../assets/competition-logos.ts';
+import type { CompetitionLogoConfig, CompetitionLogoEntry } from '../../assets/competition-logos.ts';
 import { parsePortraitManifest } from '../../assets/portraits.ts';
 import type { PortraitConfig, PortraitEntry } from '../../assets/portraits.ts';
 import { parseTeamLogoManifest } from '../../assets/team-logos.ts';
@@ -29,6 +34,7 @@ import { fill } from './format.ts';
 export const DEFAULT_CHAMPIONS_DIR = new URL('../../../public/champions/', import.meta.url).pathname;
 export const DEFAULT_PORTRAITS_DIR = new URL('../../../public/players/', import.meta.url).pathname;
 export const DEFAULT_TEAM_LOGOS_DIR = new URL('../../../public/teams/', import.meta.url).pathname;
+export const DEFAULT_COMPETITION_LOGOS_DIR = new URL('../../../public/competitions/', import.meta.url).pathname;
 
 /**
  * ADR 0012: large card faces use the loading-screen art. Set to false to go back to the square icon everywhere
@@ -96,6 +102,29 @@ export function loadTeamLogos(dir: string, config: TeamLogoConfig): TeamLogos | 
 /** The logo of a team, or null (switched off, withheld, none, or no team). */
 export function teamLogoOf(logos: TeamLogos | null, teamName: string | null | undefined): TeamLogo | null {
   return (teamName ? logos?.get(teamName) : undefined) ?? null;
+}
+
+/** A competition's logo as a view draws it. */
+export interface CompetitionLogo {
+  url: string;
+  width: number;
+  height: number;
+  /** The competition's name. */
+  alt: string;
+}
+
+/** Competition logos that may be shown, by competition slug. */
+export type CompetitionLogos = ReadonlyMap<string, CompetitionLogoEntry>;
+
+export function loadCompetitionLogos(dir: string, config: CompetitionLogoConfig): CompetitionLogos | null {
+  return loadImages(dir, config, parseCompetitionLogoManifest);
+}
+
+/** The logo of a competition, or null (switched off, withheld or none). */
+export function competitionLogoOf(logos: CompetitionLogos | null, competition: { slug: string; name: string }): CompetitionLogo | null {
+  const entry = logos?.get(competition.slug);
+  if (entry === undefined) return null;
+  return { url: `/competitions/${entry.file}`, width: entry.width, height: entry.height, alt: competition.name };
 }
 
 const SAFE_ID = /^[A-Za-z0-9]+$/;
