@@ -20,7 +20,7 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 | V1 | S6 capture harness | delegated (tooling unit) | sonnet #high | pending | |
 | V2 | S1–S5 E1 card (foundation: tokens, textures, foil, tilt physics; splits CSS per element so later writers can work in parallel) | delegated writer + fresh blind reviewer per round | fable #high / reviewers opus #high | round 2 in progress (r0 lost 3 vs 4; r1 WON 6 vs 3, not impressed) | 49bedb9 (r1) |
 | P1 | ADR 0013 player portraits: Leaguepedia thumbnails at build, kill switch, withhold list, credit, champion-art fallback | delegated | sonnet #high | in progress | |
-| V3 | E2–E8 | delegated writers in parallel on disjoint CSS/view files + fresh blind reviewer per element and round | fable #high / opus #high | pending | |
+| V3 | E2–E8 | delegated writers in parallel, each in its own worktree (`aaa/e*`), + fresh blind reviewer per element and round | fable #high / opus #high | E2 and E3 round 1 in progress (worktrees aaa-e2, aaa-e3); E5, E6 queued (usage limit); E4, E7, E8 later | |
 | V4 | S2 | non-regression: tests, CSP, budgets, a11y, `gentle-ai-verify` | — | pending | |
 
 ## Log
