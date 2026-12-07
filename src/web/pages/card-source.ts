@@ -28,5 +28,5 @@ export async function loadCardSource(
   const subtitles = week
     ? await loadCoachSubtitles(kit.db, { tournamentId: week.tournamentId, teamIds, at: week.lockAt ?? kit.now() })
     : new Map<number, CoachSubtitle>();
-  return { t: request.t, catalog, art, subtitles };
+  return { t: request.t, catalog, art, subtitles, logos: kit.logos };
 }

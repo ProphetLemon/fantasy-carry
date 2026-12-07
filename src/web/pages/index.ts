@@ -18,6 +18,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isMember, joinCompetition } from '../../accounts/index.ts';
 import { portraitConfig } from '../../assets/portraits.ts';
 import type { PortraitConfig } from '../../assets/portraits.ts';
+import { teamLogoConfig } from '../../assets/team-logos.ts';
+import type { TeamLogoConfig } from '../../assets/team-logos.ts';
 import type { User } from '../../accounts/index.ts';
 import { getCardTiers } from '../../collection/index.ts';
 import type { CardRef } from '../../collection/index.ts';
@@ -59,8 +61,17 @@ import {
   safeUrl,
   TIMEZONE_COOKIE,
 } from './format.ts';
-import { DEFAULT_CHAMPIONS_DIR, DEFAULT_PORTRAITS_DIR, loadCardArt, loadChampionManifest, loadPortraits } from './art.ts';
-import type { CardArt } from './art.ts';
+import {
+  DEFAULT_CHAMPIONS_DIR,
+  DEFAULT_PORTRAITS_DIR,
+  DEFAULT_TEAM_LOGOS_DIR,
+  loadCardArt,
+  loadChampionManifest,
+  loadPortraits,
+  loadTeamLogos,
+  teamLogoOf,
+} from './art.ts';
+import type { CardArt, TeamLogo } from './art.ts';
 import { cardSlots, ROLE_ICONS, tierNumber } from './card-views.ts';
 import type { CardView } from './card-views.ts';
 import { registerCollectionPages } from './collection.ts';
@@ -93,6 +104,10 @@ export interface PagesOptions {
   portraitsDir?: string;
   /** Kill switch and withhold list; defaults to `PLAYER_PORTRAITS` and `PORTRAIT_WITHHOLD` of the environment. */
   portraits?: PortraitConfig;
+  /** Directory with the team logos and `manifest.json` (ADR 0014); defaults to `public/teams`. */
+  logosDir?: string;
+  /** Kill switch and withhold list; defaults to `TEAM_LOGOS` and `TEAM_LOGO_WITHHOLD` of the environment. */
+  logos?: TeamLogoConfig;
   /** Reward wiring; defaults to `createRewards` on `db` (injectable for tests). */
   rewards?: Rewards;
   /** Origin of the league invite links (`AuthConfig.publicBaseUrl`); defaults to the development origin. */
@@ -183,6 +198,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   const manifest = loadChampionManifest(options.championsDir ?? DEFAULT_CHAMPIONS_DIR);
   // Same for the portraits (ADR 0013); changing PLAYER_PORTRAITS or PORTRAIT_WITHHOLD takes a restart, not a deploy.
   const portraits = loadPortraits(options.portraitsDir ?? DEFAULT_PORTRAITS_DIR, options.portraits ?? portraitConfig(process.env));
+  const logos = loadTeamLogos(options.logosDir ?? DEFAULT_TEAM_LOGOS_DIR, options.logos ?? teamLogoConfig(process.env));
 
   // --- Whole-app concerns -----------------------------------------------------------------
 
@@ -259,7 +275,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     return { slug, current, resultsHref: target ? resultsHref(slug, target) : null, ...waitingFor(context.t, context.rewards) };
   }
 
-  const kit: PageKit = { db, now, manifest, portraits, memberContext, nav, currentWeek, timeZoneOf };
+  const kit: PageKit = { db, now, manifest, portraits, logos, memberContext, nav, currentWeek, timeZoneOf };
 
   // --- Competitions and joining (F2) -------------------------------------------------------
 
@@ -420,7 +436,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       slot: Role | 'Coach',
       name: string,
       chosenValue: string,
-      rosterCards: { value: string; teamId: number; card: Pick<CardView, 'name' | 'team' | 'subtitle' | 'art' | 'emblem'> }[],
+      rosterCards: { value: string; teamId: number; card: Pick<CardView, 'name' | 'team' | 'subtitle' | 'art' | 'emblem' | 'teamLogo'> }[],
       offRosterName: string | undefined,
       offRosterEmblem = '',
     ): SlotView => {
@@ -471,6 +487,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             subtitle: '',
             art: slot === 'Coach' ? null : (art.get(Number(chosenValue)) ?? null),
             emblem: offRosterEmblem,
+            teamLogo: slot === 'Coach' ? teamLogoOf(logos, offRosterName) : null,
             note: t('lineup.notInRoster'),
             noteId: `${id}-note`,
             flagged: true,
@@ -506,7 +523,13 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           .map((entry) => ({
             value: String(entry.playerId),
             teamId: entry.teamId,
-            card: { name: entry.playerName, team: entry.teamName, subtitle: '', art: art.get(entry.playerId) ?? null },
+            card: {
+              name: entry.playerName,
+              team: entry.teamName,
+              teamLogo: teamLogoOf(logos, entry.teamName),
+              subtitle: '',
+              art: art.get(entry.playerId) ?? null,
+            },
           })),
         offRoster.players.get(Number(selected.slots[role])),
       ),
@@ -522,7 +545,14 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         teams.map(({ teamId, teamName, teamEmblem }) => ({
           value: String(teamId),
           teamId,
-          card: { name: teamName, team: '', subtitle: coachSubtitleText(t, subtitles.get(teamId)), art: null, emblem: teamEmblem },
+          card: {
+            name: teamName,
+            team: '',
+            subtitle: coachSubtitleText(t, subtitles.get(teamId)),
+            art: null,
+            emblem: teamEmblem,
+            teamLogo: teamLogoOf(logos, teamName),
+          },
         })),
         offRoster.teams.get(Number(selected.coach)),
         offRoster.emblems.get(Number(selected.coach)),
@@ -814,6 +844,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         empty: boolean;
         points: string;
         art: CardArt | null;
+        /** Logo of the player's team, or of the coach row's team (ADR 0014). */
+        teamLogo: TeamLogo | null;
       }[] = [];
       let total = '';
       let incomplete = false;
@@ -848,6 +880,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             empty: s.cardId === null,
             points: formatPoints(s.points, lang),
             art: isPlayer && s.cardId !== null ? (art.get(s.cardId) ?? null) : null,
+            teamLogo: teamLogoOf(logos, isPlayer ? player?.teamName : s.cardId === null ? null : names.teams.get(s.cardId)),
           };
         });
         total = formatPoints(score.total, lang);
