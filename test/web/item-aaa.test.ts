@@ -131,19 +131,20 @@ describe('what the item view model already did (preserved)', () => {
 });
 
 describe('item card markup (E3)', () => {
-  test('the card draws the emblem, the name between tier marks, the goal, the role, the cost coin and the bonus tab over the frame', () => {
+  test('the card draws the emblem, the name, one plate with the role and the goal, the labelled cost coin and the bonus banner over the frame', () => {
     const html = render(itemView(t, 'en', definition()));
     assert.match(html, /^<span class="item t5"/);
     assert.match(html, /<span class="item-medal" aria-hidden="true">/);
-    assert.match(html, /<svg class="item-glyph" viewBox="0 0 54 54"><use href="\/textures\/item-emblems\.svg#e-damage" width="54" height="54"><\/use><\/svg>/);
-    // The bonus tab is outside the clipped frame, so it can overlap it.
+    assert.match(html, /<svg class="item-glyph" viewBox="0 0 56 56"><use href="\/textures\/item-emblems\.svg#e-damage" width="56" height="56"><\/use><\/svg>/);
+    // The bonus banner is outside the clipped frame, so it can hang over its edge.
     assert.match(html, /<\/span><span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span><\/span>$/);
-    // The cost is a coin with its number; the word is read and is in the title.
-    assert.match(html, /<span class="item-cost" title="Cost"><span class="visually-hidden">Cost <\/span><b>4<\/b><\/span>/);
-    assert.doesNotMatch(html, /<use href="#gem">/);
-    assert.match(html, /<use href="#ri-top">/);
-    // The tier without colour: its ornament on both sides of the name, and its name read (shown in forced colors).
-    assert.equal(html.split('<use href="#t5">').length - 1, 2);
+    // The cost is a coin with its number and its word.
+    assert.match(html, /<span class="item-cost"><b>4<\/b><small>Cost<\/small><\/span>/);
+    // One name, one size: no class shrinks a long one.
+    assert.match(html, /<span class="item-name"><b>Damage to champions<\/b><\/span>/);
+    // One data plate: the role is inside the goal's plate, before the number.
+    assert.match(html, /<span class="item-goal"><span class="item-role">.*<use href="#ri-top">.*Top<\/span><span class="item-goal-line" aria-hidden="true"/s);
+    // The tier's name is read (and shown in forced colors); the cost, 1 to 4, tells the tier without colour.
     assert.match(html, /<span class="item-tier">Gold item<\/span>/);
     const text = textOf(html);
     for (const words of ['Damage to champions', 'Gold item', 'Top', '≥ 23,000 / game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {

@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import type { FastifyInstance } from 'fastify';
+import { addCardCopies } from '../../src/collection/index.ts';
+import { addInventoryItems, listItemDefinitions, replaceItemCatalog } from '../../src/items/index.ts';
 import { getLineupForWeek, saveLineup } from '../../src/lineups/index.ts';
 import type { LineupInput } from '../../src/lineups/index.ts';
 import { en } from '../../src/web/i18n/en.ts';
@@ -523,7 +525,18 @@ describe('constraints (S5)', () => {
 
   test('first visit weight (NFR-PERF-3): the landing and the lineup page transfer at most 200 KB compressed (card art excluded), JavaScript at most 40 KB compressed', async () => {
     clock.now = WEEK2_OPEN;
-    const { browser } = await member();
+    const { browser, userId } = await member();
+    // The lineup of this visit has a card with an item slot and an item to put in it: the page draws an item, and an
+    // item's emblem comes from a sprite the page names with <use>.
+    await replaceItemCatalog(testDb.sql, { competitionSlug: 'lec', season: 2026 }, [{ target: 'player', role: null, stat: 'deaths', op: '<=', threshold: 3, tier: 'green' }]);
+    const [definition] = await listItemDefinitions(testDb.sql, { competitionSlug: 'lec' });
+    const top = seed.player('Alpha', 'Top');
+    await addCardCopies(testDb.sql, { userId, competitionSlug: 'lec' }, [{ card: { kind: 'player', playerId: top }, tier: 'green' }]);
+    const lineup: LineupInput = { slots: { Top: top } };
+    assert.equal((await saveLineup(testDb.sql, userId, 'lec', seed.week2, lineup, clock.now)).ok, true);
+    await addInventoryItems(testDb.sql, { userId, competitionSlug: 'lec', now: clock.now }, [
+      { definitionId: definition?.id ?? assert.fail('no item definition'), source: 'weekly', expiresAt: new Date('2027-03-01T00:00:00Z') },
+    ]);
     // What a first visit downloads besides the page: every stylesheet and script of the layout, and the font and
     // textures those stylesheets name.
     const linked = [...(await readStyles()).matchAll(/url\(["']?([^"')]*)["']?\)/g)].map((m) => m[1] ?? '').filter((url) => !url.startsWith('#'));
@@ -540,6 +553,7 @@ describe('constraints (S5)', () => {
     const scriptGzip = script.reduce((sum, [, body]) => sum + gzipSync(body).length, 0);
     assert.ok(scriptGzip <= 40_000, `JavaScript is ${scriptGzip} bytes gzipped`);
 
+    const weights: Record<string, number> = {};
     for (const [label, res] of [
       ['landing', await app.inject({ method: 'GET', url: '/' })],
       ['lineup', await browser.get('/c/lec/lineup')],
@@ -552,12 +566,27 @@ describe('constraints (S5)', () => {
       for (const url of requested) {
         assert.ok(url.startsWith('/champions/') || url.startsWith('/players/') || url.startsWith('/teams/') || url in assets, `${label}: unexpected request ${url}`);
       }
+      // A page also downloads the SVG files its drawings point into (<use href="/file.svg#symbol">): they are ours,
+      // they are textures, and they count.
+      const sprites: Record<string, Buffer> = {};
+      for (const [, url = ''] of res.body.matchAll(/<use\b[^>]*?\bhref="([^"#]+)#[^"]*"/g)) {
+        if (url in sprites) continue;
+        assert.match(url, /^\/textures\/[a-z0-9-]+\.svg$/, `${label}: unexpected sprite ${url}`);
+        const sprite = await app.inject({ method: 'GET', url });
+        assert.equal(sprite.statusCode, 200, url);
+        assert.match(String(sprite.headers['content-type']), /image\/svg\+xml/, url);
+        sprites[url] = sprite.rawPayload;
+      }
+      if (label === 'lineup') assert.ok('/textures/item-emblems.svg' in sprites, 'the lineup page draws an item emblem, so its sprite is counted');
       // NFR-PERF-3 is a transfer budget: everything a first visit transfers, compressed (the font already is), card
       // art excluded. (An earlier extra check on uncompressed HTML+CSS+JS was stricter than the requirement and was
       // dropped on 2026-12-07 when the AAA designs needed the room; the compressed budget below is unchanged.)
-      const sent = gzipSync(res.body).length + Object.entries(assets).reduce((sum, [url, body]) => sum + (url.endsWith('.woff2') ? body.length : gzipSync(body).length), 0);
-      assert.ok(sent <= 200_000, `${label}: ${sent} bytes transferred with the font and the textures`);
+      const sent = gzipSync(res.body).length + Object.entries({ ...assets, ...sprites }).reduce((sum, [url, body]) => sum + (url.endsWith('.woff2') ? body.length : gzipSync(body).length), 0);
+      assert.ok(sent <= 200_000, `${label}: ${sent} bytes transferred with the font, the textures and the sprites`);
+      weights[label] = sent;
     }
+    // The sprite is really in the sum: the lineup visit weighs more than the landing one.
+    assert.ok((weights.lineup ?? 0) > (weights.landing ?? 0) + 4_000, JSON.stringify(weights));
   });
 
   test('every new string exists in both catalogs', () => {
