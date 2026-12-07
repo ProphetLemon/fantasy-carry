@@ -192,6 +192,18 @@ describe('league tiles and crests (E6)', () => {
   });
 });
 
+describe('league tiles: numbers of their own (E6)', () => {
+  test('the viewer points appear once; each tile says the distance to a rival, or that there is none', async () => {
+    const ivy = await person('Solo Ivy');
+    await league(ivy, 'Alone one');
+    await league(ivy, 'Alone two');
+    const res = await ivy.browser.get('/c/lec/leagues?lang=en');
+    assert.equal(res.body.match(/class="rk-total"/g)?.length, 1);
+    assert.equal(textOf(res.body).split(en['ranking.yourPoints']).length - 1, 1);
+    assert.equal(textOf(res.body).split(en['rk.alone']).length - 1, 2);
+  });
+});
+
 describe('league page (L4, L8)', () => {
   test('a non-member gets exactly the 404 of a league that does not exist', async () => {
     const owner = await person('Page Owner');

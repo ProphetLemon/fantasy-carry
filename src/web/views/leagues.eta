@@ -4,6 +4,9 @@
 <% if (it.error) { %>
     <div class="notice notice-error" role="alert" id="league-error"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('leagues.errorTitle') %></p><p><%= it.error %></p></div></div>
 <% } %>
+<% if (it.total) { %>
+    <p class="rk-total"><small><%= it.t('ranking.yourPoints') %></small> <b><%= it.total %></b></p>
+<% } %>
 <% if (it.left) { %>
     <div role="status">
 <%~ include('notice', { icon: 'n-ok', text: it.t('leagues.left') }) %>
@@ -14,6 +17,9 @@
       <ul class="rk-grid">
 <% for (const league of it.leagues) { %>
         <li class="rk-card rk-f<%= league.mine.place %> c<%= league.crest.hue %>">
+<% if (league.mine.place === 1) { %>
+          <span class="rk-sheen" aria-hidden="true"></span>
+<% } %>
 <% if (league.isOwner) { %>
           <span class="rk-ribbon"><%~ include('icon', { id: 't5' }) %><%= it.t('leagues.owner') %></span>
 <% } %>
@@ -21,7 +27,15 @@
 <%~ include('ranking', { part: 'crest', crest: league.crest, metal: league.isOwner ? 'm5' : 'm1' }) %>
           </div>
           <h3><a href="<%= league.href %>"><%= league.name %></a></h3>
-<%~ include('ranking', { part: 'stats', stat: league.mine }) %>
+          <div class="rk-stats">
+            <p><small><%= it.t('ranking.yourRank') %></small> <b class="rk-medal rk-m<%= league.mine.place %>"><span><%= league.mine.rank %><sup><%= league.mine.suffix %></sup></span></b></p>
+            <div class="rk-facts">
+              <p><small><%= league.gap.label %></small> <b><%= league.gap.value %></b></p>
+<% if (league.move) { %>
+              <p><small><%= it.t('rk.thisWeek') %></small> <b class="rk-move <%= league.move.dir %>"><svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="<%= league.move.path %>"/></svg><span aria-hidden="true"><%= league.move.short %></span><span class="visually-hidden"><%= league.move.label %></span></b></p>
+<% } %>
+            </div>
+          </div>
           <ol class="rk-mini" aria-label="<%= it.t('rk.topThree') %>">
 <% for (const entry of league.top) { %>
             <li<% if (entry.you) { %> class="is-me"<% } %>><b class="rk-coin rk-m<%= entry.place %>"><%= entry.rank %></b><span><%= entry.name %><% if (entry.you) { %> <%= it.t('ranking.you') %><% } %></span><b><%= entry.points %></b></li>
@@ -48,6 +62,7 @@
 <%~ include('ranking', { part: 'crest', crest: { letters: '+', hue: 0, shape: 0, mark: 3 }, metal: 'm5' }) %>
               </span>
               <span class="rk-new-title"><%= it.t('leagues.createHeading') %></span>
+              <span class="rk-preview" aria-hidden="true"><span class="is-me"><i class="rk-coin rk-m1">1</i><%= it.t('rk.you') %></span><span><i class="rk-coin rk-m2">2</i><%= it.t('rk.openRow') %></span><span><i class="rk-coin rk-m3">3</i><%= it.t('rk.openRow') %></span></span>
 <% for (const perk of it.perks) { %>
               <span class="rk-perk"><%~ include('icon', { id: 'n-ok' }) %><%= perk %></span>
 <% } %>

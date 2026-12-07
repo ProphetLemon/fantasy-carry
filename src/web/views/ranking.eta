@@ -11,6 +11,7 @@
       <div class="rk-seats">
         <span class="rk-dots" aria-hidden="true"><% for (const dot of it.seat.dots) { %><i class="c<%= dot.hue %>"><%= dot.letters %></i><% } %><% if (it.seat.more) { %><i class="rk-more">+<%= it.seat.more %></i><% } %><% if (it.seat.open) { %><i class="rk-free">+</i><% } %></span>
         <p><b><%= it.seat.count %></b> <small><%= it.seat.left %></small></p>
+        <svg class="rk-bar" viewBox="0 0 <%= it.seat.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.seat.size %>" height="1"/></svg>
       </div>
 <% } else if (it.part === 'gap') { %>
       <p class="rk-gap"><%= it.mine.gap %><svg class="rk-share" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.mine.share %>" height="5"/></svg></p>

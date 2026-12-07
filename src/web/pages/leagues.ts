@@ -67,13 +67,28 @@ function medalOf(request: FastifyRequest, rank: number) {
   return { rank, suffix: request.t(`rk.ord.${form}` as MessageKey), place: rank <= 3 ? rank : 0 };
 }
 
+/** The nearest rival's distance: how far behind the leader, or how far ahead of the next when leading. */
+function leadGap(request: FastifyRequest, table: readonly RankingEntry[], userId: number) {
+  const { t, lang } = request;
+  const own = table.find((entry) => entry.userId === userId);
+  const rival = own && (own.rank === 1 ? table.find((entry) => entry.userId !== userId) : table[0]);
+  if (!own || !rival) return { label: t('rk.alone'), value: '–' };
+  const sign = own.rank === 1 ? '+' : '−';
+  return {
+    label: t(own.rank === 1 ? 'rk.leadBy' : 'rk.toFirst'),
+    value: `${sign}${formatPoints(Math.abs(own.total - rival.total), lang)}`,
+  };
+}
+
 /** Who sits in a league, as a stack of monograms, and how many seats are left. */
 function seatsOf(request: FastifyRequest, names: readonly string[]) {
   const { t } = request;
   const open = LEAGUE_MAX_MEMBERS - names.length;
   return {
-    dots: names.slice(0, 5).map(crestOf),
-    more: Math.max(0, names.length - 5),
+    dots: names.slice(0, 4).map(crestOf),
+    more: Math.max(0, names.length - 4),
+    size: names.length,
+    max: LEAGUE_MAX_MEMBERS,
     open,
     count: fill(t('leagues.members'), { count: String(names.length), max: String(LEAGUE_MAX_MEMBERS) }),
     left: fill(t(open === 0 ? 'rk.full' : open === 1 ? 'rk.openSeat' : 'rk.openSeats'), { count: String(open) }),
@@ -110,6 +125,7 @@ export function standings(
               dir: change > 0 ? 'rk-up' : change < 0 ? 'rk-down' : 'rk-same',
               path: change > 0 ? 'M1 7l4-4 4 4' : change < 0 ? 'M1 3l4 4 4-4' : 'M1 5h8',
               by: change === 0 ? '' : String(Math.abs(change)),
+              short: fill(t(change > 0 ? 'rk.upShort' : change < 0 ? 'rk.downShort' : 'rk.held'), { n: String(Math.abs(change)) }),
               label: fill(t(change > 0 ? 'rk.up' : change < 0 ? 'rk.down' : 'rk.same'), { n: String(Math.abs(change)) }),
             },
     };
@@ -194,12 +210,19 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
     const query = request.query as Record<string, unknown>;
     // One competition ranking for every tile; each league is that ranking restricted to its members (L4).
     const season = leagues.length === 0 ? null : await latestSeason(db, competition.slug);
-    const general = season === null ? [] : await competitionRanking(db, competition.slug, season, undefined, now());
+    const clock = now();
+    const general = season === null ? [] : await competitionRanking(db, competition.slug, season, undefined, clock);
+    // This week's movement: the same ranking one locked week earlier, computed once for every tile.
+    const earlier =
+      season === null ? undefined : (await loadCompetitionWeeks(db, competition.slug, season)).filter((week) => isLocked(week, clock)).at(-2);
+    const before = season === null || !earlier ? null : await competitionRanking(db, competition.slug, season, earlier, clock);
+    const own = general.find((entry) => entry.userId === user.id);
     const tiles = await Promise.all(
       leagues.map(async (league) => {
         const found = await getLeague(db, { userId: user.id, leagueId: league.id });
-        const table = rankAmong(general, new Set(found.ok ? found.league.members.map((member) => member.userId) : []));
-        const { entries, mine } = standings(request, table, user.id);
+        const ids = new Set(found.ok ? found.league.members.map((member) => member.userId) : []);
+        const table = rankAmong(general, ids);
+        const { entries, mine } = standings(request, table, user.id, before && rankAmong(before, ids));
         const scored = table.some((entry) => entry.total !== 0);
         // The first three, plus the viewer's own line when it is further down.
         const top = entries.filter((entry, index) => index < 3 || entry.you);
@@ -208,7 +231,9 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
           href: `/c/${competition.slug}/leagues/${league.id}`,
           isOwner: league.isOwner,
           crest: crestOf(league.name),
-          mine: scored && mine ? mine : { rank: '–', suffix: '', place: 0, points: '–' },
+          mine: scored && mine ? mine : { rank: '–', suffix: '', place: 0 },
+          gap: leadGap(request, scored ? table : [], user.id),
+          move: scored ? entries.find((entry) => entry.you)?.move : null,
           seat: seatsOf(request, found.ok ? found.league.members.map((member) => member.displayName) : []),
           top: scored ? top : top.map((entry) => ({ ...entry, place: 0 })),
         };
@@ -224,6 +249,7 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         slug: competition.slug,
         view: 'leagues',
         leagues: tiles,
+        total: own && tiles.length > 0 ? formatPoints(own.total, request.lang) : '',
         perks: [t('rk.perkTable'), t('rk.perkWeeks'), fill(t('rk.perkInvite'), { max: caps.max })],
         atCap: leagues.length >= LEAGUES_PER_USER_PER_COMPETITION,
         capText: fill(t('leagues.capReached'), { max: caps.leagues }),
