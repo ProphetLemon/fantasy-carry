@@ -247,9 +247,12 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
   test('the font and every texture are served from our origin, the font with its license next to it', async () => {
     const app = await appWith('assets', null);
     const css = await readStyles();
-    const urls = new Set([...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1] ?? '').filter((url) => !url.startsWith('#')));
+    const urlsIn = (sheet: string) => new Set([...sheet.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1] ?? '').filter((url) => !url.startsWith('#')));
+    const urls = urlsIn(css);
+    const cardUrls = urlsIn(await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8'));
     let fontBytes = 0;
     let textureBytes = 0;
+    let cardTextureBytes = 0;
     for (const url of urls) {
       const res = await app.inject({ method: 'GET', url });
       assert.equal(res.statusCode, 200, url);
@@ -260,11 +263,14 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
         assert.match(String(res.headers['content-type']), /image\/(svg\+xml|webp)/, url);
         assert.doesNotMatch(res.body, /<script|href="http|url\(http/i, `${url}: a texture requests nothing`);
         textureBytes += res.rawPayload.length;
+        if (cardUrls.has(url)) cardTextureBytes += res.rawPayload.length;
       }
     }
     assert.ok(fontBytes > 0 && fontBytes <= 40_000, `font is ${fontBytes} bytes`);
-    // Material maps (brushed metal, cast, enamel, painted light) and ornaments: a few KB each, 16 KB together.
-    assert.ok(textureBytes <= 16_000, `textures are ${textureBytes} bytes`);
+    // The card's material maps (brushed metal, enamel, painted light) and ornaments: a few KB each, 16 KB together.
+    assert.ok(cardTextureBytes > 0 && cardTextureBytes <= 16_000, `card textures are ${cardTextureBytes} bytes`);
+    // Every element's textures together, raw. The first-visit transfer budget (NFR-PERF-3) is enforced in visual-a.test.ts.
+    assert.ok(textureBytes <= 40_000, `textures are ${textureBytes} bytes`);
     const license = await readFile(new URL('../../public/fonts/OFL.txt', import.meta.url), 'utf8');
     assert.match(license, /SIL Open Font License, Version 1\.1/);
     assert.match(license, /Big Shoulders/);
