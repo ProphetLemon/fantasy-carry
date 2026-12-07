@@ -25,6 +25,16 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L20 (2026-12-08 00:54–01:20, parent): OpenCode restarted with context-mode (`ctx_doctor`: every check PASS, D1 WARN for the 2.2.8 update). The DB container was restarted.
+  - **Round 1 blind results.** All three former losers now win:
+    - E7 landing **6–4** (`round-1-E7.md`);
+    - E8 results **6–2** (`round-1-E8.md`);
+    - E4 packs **6–3** (`round-1-E4.md`).
+
+    Every element now wins blind; none impressed.
+  - **Integration.** `aaa/e3`, `e2`, `e5`, `e4`, `e7` and `e8` merged into `feat/aaa-visual`. The i18n conflicts were add/add only, with no duplicate keys, so both blocks were kept and the typecheck confirms it. E4's "JS knows nothing of the reveal" regex was narrowed to the reveal's own hooks (`app.js` uses `.stage` for the lineup) in 9dfd188. Result: 1099/1099, typecheck clean.
+  - **Running.** E0 r2 (grid, unified tray, ADR 0015 logo and credit wiring), E4 r2 and E7 r2 (worktrees fast-forwarded to 9dfd188).
+  - **Queue.** E8 r2, E3 r8, E1 r11, E2 r7, E5 r6, E6 r6.
 - L19 (2026-12-07, user): "pues cuando puedas paralo para reiniciar, pero cuando termines, para no perder nada". The user installed the context-mode plugin (`opencode plugin add context-mode`, 2.2.7). OpenCode must restart to load it.
   - **Pause plan.** No new designers or reviewers are launched. The three running writers finish first: E4 r1 (`aaa/e4`, session `ses_dadca866cffeZNPiXdRxMSU35N`), E7 r1 (`aaa/e7`, `ses_daea5ab55ffex0Eqw6PGondj4Q`) and E8 r1 (`aaa/e8`, `ses_dadc71e1affed7oXoyUyrno1Dv`). For each: verify the tests, commit in its worktree, build the blind composite, and stop.
   - **After the restart:**
