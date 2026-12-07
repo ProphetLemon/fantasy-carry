@@ -1,7 +1,10 @@
-<% /* A count against its maximum: the numbers as text first (the number of the note stands out), then a gauge of
-     one pip a point: dashes of a line, lit up to the value. States differ by words and a glyph, never by color alone. */ %>
+<% /* A count against its maximum: the numbers as text first (the number of the note stands out), then one bar
+     filled to the value, with a tick every 8 points (every 5 on a short scale). States differ by words and a glyph,
+     never by color alone. */
+   const step = it.meter.max >= 24 ? 8 : 5;
+   const ticks = 'stroke-dasharray=".18 ' + (step - 0.18) + '" stroke-dashoffset=".09"'; %>
     <div class="meter<% if (it.meter.state !== 'ok') { %> meter-<%= it.meter.state %><% } %>">
       <p class="meter-read"><span class="meter-label"><%= it.meter.label %></span> <b class="meter-value"><%= it.meter.value %><i> / <%= it.meter.max %></i></b></p>
       <p class="meter-note"><% for (const part of String(it.meter.note).split(/(\d+)/).filter(Boolean)) { %><% if (/^\d+$/.test(part)) { %><b><%= part %></b><% } else { %><span><% if (it.meter.state !== 'ok') { %><%~ include('icon', { id: it.meter.state === 'over' ? 'n-e' : 'n-w' }) %><% } %><%= part %></span><% } %><% } %></p>
-      <span class="meter-track"><svg class="meter-bar" viewBox="0 0 <%= it.meter.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="meter-pips" d="M0 .5H<%= it.meter.max %>"/><% if (it.meter.fill > 0) { %><linearGradient id="meter-glow" gradientUnits="userSpaceOnUse" x2="<%= it.meter.fill %>" y2="0"><stop class="meter-g0" offset="0"/><stop class="meter-g1" offset="1"/></linearGradient><path class="meter-fill" stroke="url(#meter-glow)" d="M0 .5H<%= it.meter.fill %>"/><path class="meter-edge" d="M<%= it.meter.fill - 1 %> .5H<%= it.meter.fill %>"/><% } %></svg></span>
+      <span class="meter-track"><svg class="meter-bar" viewBox="0 0 <%= it.meter.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="meter-ticks" <%~ ticks %> d="M0 .5H<%= it.meter.max %>"/><% if (it.meter.fill > 0) { %><linearGradient id="meter-glow" gradientUnits="userSpaceOnUse" x2="<%= it.meter.fill %>" y2="0"><stop class="meter-g0" offset="0"/><stop class="meter-g1" offset=".8"/><stop class="meter-g2" offset="1"/></linearGradient><path class="meter-fill" stroke="url(#meter-glow)" d="M0 .5H<%= it.meter.fill %>"/><path class="meter-ticks meter-ticks-lit" <%~ ticks %> d="M0 .5H<%= it.meter.fill %>"/><path class="meter-bloom" d="M<%= it.meter.fill %> 0V1"/><path class="meter-edge" d="M<%= it.meter.fill %> 0V1"/><% } %></svg></span>
     </div>

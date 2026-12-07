@@ -100,9 +100,10 @@ describe('lineup stage (E2)', () => {
     assert.match(ok, /<div class="meter">/);
     assert.ok(textOf(ok).includes('Cost 17 / 48') && textOf(ok).includes('31 left'), textOf(ok));
     assert.match(ok, /<svg class="meter-bar" viewBox="0 0 48 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">/);
-    assert.match(ok, /<path class="meter-pips" d="M0 \.5H48"\/>/, 'one pip a point, up to the cap');
+    assert.match(ok, /<path class="meter-ticks" stroke-dasharray="\.18 7\.82" stroke-dashoffset="\.09" d="M0 \.5H48"\/>/, 'a tick every 8 points, up to the cap');
     assert.match(ok, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H17"\/>/);
-    assert.match(ok, /<path class="meter-edge" d="M16 \.5H17"\/>/, 'the last lit pip');
+    assert.match(ok, /<path class="meter-edge" d="M17 0V1"\/>/, 'the leading edge');
+    assert.match(eta.render('meter', { meter: { label: 'Items', value: 3, max: 15, fill: 3, state: 'ok', note: 'free: 12' } }), /stroke-dasharray="\.18 4\.82"/, 'a short scale ticks every 5');
     assert.match(ok, /<p class="meter-note"><b>31<\/b><span> left<\/span><\/p>/, 'what is left stands out as a number');
     assert.doesNotMatch(ok, /<use href="#n-[ew]">/);
 

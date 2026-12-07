@@ -113,6 +113,7 @@
       toggle.setAttribute('aria-expanded', 'false');
       toggle.closest('.board').classList.add('is-live');
     }
+    for (const form of document.querySelectorAll('[data-lineup-form]:not(.is-clean, .is-dirty)')) markDirty(form);
   }
 
   // Unsaved choices: the save button calls for attention and the tag on the stage says so.
@@ -128,6 +129,8 @@
       tag.dataset.cleanGlyph = glyph.getAttribute('href');
     }
     tag.classList.toggle('is-dirty', dirty);
+    // Nothing to save: the button rests (a refused save is still unsaved).
+    form.classList.toggle('is-clean', !dirty && !tag.classList.contains('save-state-unsaved'));
     write(text, dirty ? tag.dataset.dirtyText : tag.dataset.cleanText);
     glyph.setAttribute('href', dirty ? '#n-w' : tag.dataset.cleanGlyph);
   }
