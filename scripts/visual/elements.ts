@@ -134,6 +134,29 @@ const cardOf = (tier: string) => [`#tier-${tier} .card`, `#tier-${tier} li`];
 /** Air around a single card: its shadow and its tilt fit, its caption and its neighbours stay out. */
 const CARD_PAD = 13;
 
+/** Builds `#vc-ladder`: a row with a copy of the first card of every tier group, gray to gold. */
+const LADDER: Action = {
+  do: 'eval',
+  script: `(() => {
+    const row = document.createElement('div');
+    row.id = 'vc-ladder';
+    row.style.display = 'grid';
+    row.style.gridTemplateColumns = 'repeat(5, 11rem)';
+    row.style.gap = '1.5rem';
+    row.style.width = 'max-content';
+    row.style.padding = '2rem 2rem 3rem';
+    for (const tier of ${JSON.stringify(TIER_NAMES)}) {
+      const card = document.querySelector('#tier-' + tier + ' .card');
+      if (!card) continue;
+      const copy = card.cloneNode(true);
+      for (const img of copy.querySelectorAll('img')) img.loading = 'eager';
+      row.append(copy);
+    }
+    document.querySelector('main').prepend(row);
+    scrollTo(0, 0);
+  })()`,
+};
+
 /** Air around a card that lifts and turns: its tilt and its longer shadow fit. */
 const MOTION_PAD = 34;
 
@@ -166,6 +189,13 @@ const e1: ElementSpec = {
         ...[...TIER_NAMES].reverse().map((tier) => ({ name: `player-row-${tier}`, clip: [`#tier-${tier} .board`, `#tier-${tier}`], viewports: ['desktop' as const] })),
         { name: 'collection-first-screen', viewportOnly: true },
       ],
+    },
+    {
+      // The five tiers side by side, gray to gold, as one image on one continuous page background: the first card
+      // of each tier group is copied into a row at the top of the page (fixed card width, so the row is the same
+      // at both viewports; on the phone it is wider than the screen).
+      url: lec('cards'),
+      shots: [{ name: 'tier-ladder', clip: ['#vc-ladder'], pad: 0, actions: [LADDER, { do: 'wait', ms: 900 }] }],
     },
     {
       url: lec('cards?show=coaches'),

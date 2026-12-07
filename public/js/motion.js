@@ -1,8 +1,8 @@
 /* Fantasy Carry: the physics of the card (progressive enhancement). A card under the pointer leans toward it, lifts
    and catches the light; pressed, it sinks; released or left, it swings back and settles. Every value is a damped
    spring integrated on animation frames, so the motion has weight and a little overshoot and can be interrupted at
-   any point. The script only writes numbers to custom properties of `.card` (public/css/card.css turns them into
-   transforms and light); without it, or with reduced motion, cards are the same objects at rest. */
+   any point. The script only writes numbers to custom properties of `.card` and marks it `is-live` while it moves
+   (public/css/card.css turns them into transforms and light, and keeps a resting card flat); without it, or with reduced motion, cards are the same objects at rest. */
 (() => {
   'use strict';
 
@@ -46,6 +46,7 @@
     if (!state) {
       state = { x: 0, y: 0, live: 0, press: 0, tx: 0, ty: 0, tlive: 0, tpress: 0, vx: 0, vy: 0, vlive: 0, vpress: 0, time: 0 };
       moving.set(card, state);
+      card.classList.add('is-live');
     }
     if (!frame) {
       last = 0;
@@ -56,6 +57,7 @@
 
   function release(card) {
     moving.delete(card);
+    card.classList.remove('is-live');
     for (const property of PROPERTIES) card.style.removeProperty(property);
   }
 

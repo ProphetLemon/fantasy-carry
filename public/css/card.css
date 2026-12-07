@@ -1,12 +1,14 @@
-/* The card (E1): one physical object for every tier. A metal frame with a single cut corner around a recessed
-   window (the player's portrait on a lit ground, or the champion art, or the team crest), a name plate with a fixed
-   baseline under it, and the item sockets machined into the foot of the frame. The tier is the material and the
-   ornament, never the shape, and never a colour laid over the art:
-     1 cast iron: one dark matte casting, heavy grain
-     2 jade enamel: a band of green enamel between two rims of polished steel
-     3 sapphire glass: deep blue glass with hard glints, chrome rims, a gloss band
-     4 amethyst: cut crystal, hard facets, a prism band that crosses it now and then
-     5 gold: polished gold (an anisotropic, banded reflection), a moulded groove, filigree, a foil band
+/* The card (E1): one physical object for every tier. A metal bezel with a single cut corner around a recessed
+   window (the player's portrait on a lit ground, or the champion art, or the team crest), a struck name plate the
+   picture falls under, and the item sockets carved into the foot of the frame. The tier is the material, the finish
+   and the ornament, never the shape and never a colour laid over the art, and it reads without colour:
+     1 cast iron: one dark casting, a plain bevel
+     2 jade: enamel inlaid inside a bezel of brushed steel, filigree at the corners of the plate
+     3 sapphire: enamel in chrome, the corners, and a sheen across the card
+     4 amethyst: enamel in silver, the corners, and a band of foil that crosses the card now and then
+     5 gold: solid brushed gold with a hot edge and a groove, a crest on its top, gold filigree, a glow
+   The surfaces are our own material maps (`/textures/brushed.webp`, `cast.webp`, `enamel.webp`: noise worked
+   with ImageMagick) under gradients; the specular band on the metal moves with the tilt.
    One key light, top left: lit top and left edges and chamfer, shade at the bottom right, the frame's shadow inside
    the window, a contact shadow under the card.
    `/js/motion.js` tilts the card under the pointer by setting --rx, --ry, --mx, --my, --live and --press on `.card`;
@@ -14,103 +16,119 @@
 
 /* ---------- Materials ---------- */
 .card {
-  --metal: linear-gradient(135deg, #71768a 0%, #4b4f62 14%, #32354a 46%, #1f2130 82%, #2b2e3f 100%);
-  --metal-texture: url("/textures/grain.svg");
-  --metal-blend: overlay;
-  --engrave: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
-  --groove: rgba(0, 0, 0, 0);
-  --groove-lip: rgba(0, 0, 0, 0);
-  --rim: rgba(255, 255, 255, 0.12);
-  --rim-width: 1px;
-  --lip: rgba(255, 255, 255, 0.36);
-  --bezel: #07080f;
-  --trim: linear-gradient(90deg, #2d3041, #9499b0 26%, #595d73 58%, #262837);
+  /* The metal of the bezel, the trim of the plate and the socket housing; its map; how hot its highlight is. */
+  --metal: linear-gradient(135deg, #8a8fa6 0%, #555a70 15%, #363a50 46%, #1f2131 82%, #2e3145 100%);
+  --metal-map: url("/textures/cast.webp") 0 0 / 3.25rem;
+  --metal-blend: hard-light;
+  --spec: 0.32;
+  --lip: rgba(255, 255, 255, 0.42);
+  --bezel: #5d6279;
+  --trim: linear-gradient(90deg, #2d3041, #a2a7bd 26%, #5d6178 58%, #262837);
+  /* What is laid into the bezel (nothing: the frame is solid metal), and how far in it starts. */
+  --inlay: rgba(0, 0, 0, 0);
+  --inlay-gloss: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
+  --inlay-edge: 0 0 0 0 rgba(0, 0, 0, 0);
+  --corner: none;
+  --crest: none;
   --plate: #121429;
   --ink-a: #ffffff;
-  --ink-b: #f1eee6;
-  --ink-c: #a9adc9;
+  --ink-b: #e9ebf4;
+  --ink-c: #9ba0ba;
   --backlight: rgba(170, 180, 225, 0.46);
   --rimglow: rgba(196, 204, 240, 0.4);
   --glow: transparent;
   --aura: transparent;
   --gloss: 0;
-  --grain: 0.38;
+  --grain: 0.3;
   --bands: none;
   --emblem-shadow: rgba(0, 0, 0, 0.75);
   --crest-ink: #0d0e22;
 }
 
+/* Enamel: glass fused into a channel of the bezel. It sits lower than the metal (the rim throws a shadow into
+   it), it is mottled in depth and it shines in hard streaks. */
+.card.t2,
+.card.t3,
+.card.t4 {
+  --metal-map: url("/textures/brushed.webp") 0 0 / 9rem 3rem;
+  --metal-blend: hard-light;
+  --inlay-edge: inset 0 0.14rem 0.12rem rgba(0, 0, 0, 0.8), inset 0.14rem 0 0.12rem rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.4), inset -1px 0 0 rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.6);
+  --inlay-gloss: linear-gradient(112deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.7) 34%, rgba(255, 255, 255, 0.12) 39%, rgba(255, 255, 255, 0) 46%, rgba(255, 255, 255, 0) 61%, rgba(255, 255, 255, 0.34) 63.5%, rgba(255, 255, 255, 0) 68%);
+  --corner: url("/textures/corner.svg");
+  --grain: 0.1;
+}
+
 .card.t2 {
-  --metal: linear-gradient(135deg, #8df5c2 0%, #35bd7e 14%, #138a55 44%, #0a5c38 78%, #10764a 100%);
-  --metal-texture: none;
-  --engrave: linear-gradient(116deg, transparent 7%, rgba(255, 255, 255, 0.5) 9.5%, rgba(255, 255, 255, 0) 15%, transparent 61%, rgba(255, 255, 255, 0.2) 64%, transparent 70%);
-  --rim: #d3dae3;
-  --rim-width: 2px;
-  --lip: rgba(255, 255, 255, 0.9);
-  --bezel: #c3ccd7;
-  --trim: linear-gradient(90deg, #7d8795, #f4f7fa 26%, #a7b1bf 56%, #646d7b);
+  --metal: linear-gradient(135deg, #ffffff 0%, #c5ccd6 12%, #7f8896 36%, #dfe4ea 52%, #5d6572 76%, #aab2bf 100%);
+  --spec: 0.7;
+  --lip: rgba(255, 255, 255, 0.95);
+  --bezel: #b9c2ce;
+  --trim: linear-gradient(90deg, #6f7886, #f6f8fb 26%, #a3adbb 56%, #5a6370);
+  --inlay: linear-gradient(135deg, #5fe0a2 0%, #1fa367 22%, #0d7a4b 52%, #075231 82%, #0c6a41 100%);
+  --ink-b: #dcffec;
+  --ink-c: #5fd59b;
   --backlight: rgba(84, 211, 142, 0.3);
   --rimglow: rgba(150, 240, 196, 0.42);
   --glow: rgba(84, 211, 142, 0.16);
-  --grain: 0.12;
 }
 
 .card.t3 {
-  --metal: linear-gradient(135deg, #e6f3ff 0%, #74b8ff 7%, #2468d8 25%, #0f2f7a 52%, #2f7fe6 70%, #0c2a6a 100%);
-  --metal-texture: none;
-  --engrave: linear-gradient(118deg, transparent 0 5%, rgba(255, 255, 255, 0.75) 5% 7.5%, transparent 7.5% 11%, rgba(255, 255, 255, 0.32) 11% 12.5%, transparent 12.5% 53%, rgba(255, 255, 255, 0.36) 53% 55%, transparent 55% 79%, rgba(255, 255, 255, 0.2) 79% 80.5%, transparent 80.5%);
-  --rim: rgba(206, 232, 255, 0.85);
-  --lip: rgba(240, 249, 255, 0.95);
-  --bezel: #9bcdff;
-  --trim: linear-gradient(90deg, #17449b, #cfe7ff 26%, #4f9af5 58%, #123376);
+  --metal: linear-gradient(135deg, #ffffff 0%, #cfdcec 10%, #7e93b0 34%, #eef4fb 50%, #566a88 74%, #b3c4da 100%);
+  --spec: 0.8;
+  --lip: rgba(255, 255, 255, 0.98);
+  --bezel: #c3d3e8;
+  --trim: linear-gradient(90deg, #5d7191, #f7fbff 26%, #9db3d1 56%, #4a5d7c);
+  --inlay: linear-gradient(135deg, #63b0ff 0%, #1f6ae0 20%, #0f3f9c 50%, #0a2562 82%, #123a8c 100%);
+  --ink-b: #dfeeff;
+  --ink-c: #6db0ff;
   --backlight: rgba(98, 174, 255, 0.4);
   --rimglow: rgba(160, 208, 255, 0.5);
-  --glow: rgba(98, 174, 255, 0.3);
+  --glow: rgba(98, 174, 255, 0.26);
   --aura: rgba(98, 174, 255, 0.2);
-  --gloss: 0.5;
-  --grain: 0.08;
-  --bands: linear-gradient(127deg, transparent 46%, rgba(255, 255, 255, 0.55) 49.3%, rgba(255, 255, 255, 0.2) 51%, transparent 53.5%);
+  --gloss: 0.55;
+  --bands: linear-gradient(90deg, rgba(0, 0, 0, 0) 12%, rgba(255, 255, 255, 0.6) 46%, rgba(255, 255, 255, 0.22) 62%, rgba(0, 0, 0, 0) 88%);
 }
 
 .card.t4 {
-  --metal: conic-gradient(from 300deg at 28% 14%, #f7f0ff 0deg, #caa9ff 28deg, #8a5be0 70deg, #3a1c7c 120deg, #9d74ea 170deg, #5a2fa8 215deg, #2c1560 262deg, #b592f7 318deg, #f7f0ff 360deg);
-  --metal-texture: none;
-  --engrave: linear-gradient(118deg, rgba(255, 255, 255, 0.4) 0 8%, rgba(255, 255, 255, 0) 8% 22%, rgba(255, 255, 255, 0.2) 22% 34%, rgba(0, 0, 0, 0.16) 34% 47%, rgba(255, 255, 255, 0) 47% 57%, rgba(0, 0, 0, 0.26) 57% 70%, rgba(255, 255, 255, 0.16) 70% 84%, rgba(0, 0, 0, 0.1) 84% 93%, rgba(255, 255, 255, 0) 93%);
-  --rim: rgba(238, 224, 255, 0.8);
-  --lip: rgba(250, 244, 255, 0.95);
-  --bezel: #d6c0ff;
-  --trim: linear-gradient(90deg, #40208a, #f3e8ff 26%, #a67cf2 58%, #2e1470);
+  --metal: linear-gradient(135deg, #ffffff 0%, #ddd3f0 10%, #9485b8 34%, #f5effd 50%, #62548a 74%, #c4b6e2 100%);
+  --spec: 0.85;
+  --lip: rgba(255, 255, 255, 0.98);
+  --bezel: #d3c6ee;
+  --trim: linear-gradient(90deg, #66588f, #fbf7ff 26%, #b1a1d8 56%, #51447a);
+  --inlay: conic-gradient(from 300deg at 28% 14%, #c9a6ff 0deg, #8a5be0 40deg, #4a2596 100deg, #7a4fd0 160deg, #3a1c7c 215deg, #24104f 262deg, #9d74ea 318deg, #c9a6ff 360deg);
+  --ink-b: #efe4ff;
+  --ink-c: #b494ff;
   --backlight: rgba(188, 150, 255, 0.42);
   --rimglow: rgba(214, 190, 255, 0.55);
-  --glow: rgba(188, 150, 255, 0.34);
+  --glow: rgba(188, 150, 255, 0.3);
   --aura: rgba(188, 150, 255, 0.3);
-  --gloss: 0.6;
-  --grain: 0.08;
-  --bands: linear-gradient(127deg, rgba(0, 0, 0, 0) 46.6%, rgba(90, 225, 255, 0.75) 48%, rgba(255, 255, 255, 0.7) 50%, rgba(255, 120, 235, 0.75) 52%, rgba(0, 0, 0, 0) 53.4%);
+  --gloss: 0.62;
+  --bands: linear-gradient(90deg, rgba(0, 0, 0, 0) 6%, rgba(90, 225, 255, 0.8) 28%, rgba(255, 255, 255, 0.75) 50%, rgba(255, 120, 235, 0.8) 72%, rgba(0, 0, 0, 0) 94%);
 }
 
+/* Gold is solid: a banded, anisotropic reflection under horizontal brushing, a hot edge, a groove half way across
+   the frame. */
 .card.t5 {
-  --metal: conic-gradient(from 315deg at 50% 50%, #fff7cf 0deg, #e2ae30 18deg, #6f4506 50deg, #c28a22 86deg, #ffeb9c 122deg, #a9730f 154deg, #543303 196deg, #cf9a26 236deg, #fff0a6 266deg, #9a650b 300deg, #ecbe40 334deg, #fff7cf 360deg);
-  --metal-texture: url("/textures/brushed.svg");
-  --metal-blend: soft-light;
-  --engrave: linear-gradient(102deg, transparent 0 11%, rgba(255, 255, 255, 0.55) 13%, rgba(255, 255, 255, 0) 18%, transparent 44%, rgba(255, 255, 255, 0.34) 47.5%, rgba(255, 255, 255, 0) 53%, transparent 76%, rgba(58, 33, 0, 0.34) 81%, rgba(58, 33, 0, 0) 90%);
-  --groove: rgba(66, 38, 0, 0.8);
-  --groove-lip: rgba(255, 248, 210, 0.55);
-  --rim: #fff0ae;
-  --rim-width: 1.5px;
-  --lip: rgba(255, 252, 232, 0.98);
-  --bezel: #ffdf78;
+  --metal: conic-gradient(from 315deg at 50% 50%, #fff3bf 0deg, #e0ab2c 16deg, #8a5a0c 46deg, #c48d1f 80deg, #ffe58c 116deg, #b47c14 150deg, #74490a 196deg, #c9951f 236deg, #ffea98 264deg, #a8730f 300deg, #e9b938 334deg, #fff3bf 360deg);
+  --metal-map: url("/textures/brushed.webp") 0 0 / 9rem 3rem;
+  --metal-blend: hard-light;
+  --spec: 0.95;
+  --lip: #fffdf0;
+  --bezel: #f3cf62;
   --trim: linear-gradient(90deg, #6a4206, #fff5c0 26%, #d9a52e 56%, #5a3804);
+  --inlay-edge: inset 0 0 0 1px rgba(52, 29, 0, 0.9), inset 0 1.5px 0 1px rgba(255, 250, 215, 0.7), 0 0 0 1px rgba(255, 246, 200, 0.5);
+  --corner: url("/textures/corner-gold.svg");
+  --crest: url("/textures/crest.svg");
   --ink-a: #fffef6;
   --ink-b: #ffeaa6;
   --ink-c: #dba63a;
   --backlight: rgba(255, 214, 110, 0.4);
   --rimglow: rgba(255, 226, 150, 0.6);
-  --glow: rgba(246, 200, 68, 0.3);
-  --aura: rgba(246, 200, 68, 0.36);
+  --glow: rgba(246, 200, 68, 0.26);
+  --aura: rgba(255, 200, 70, 0.55);
   --gloss: 0.7;
-  --grain: 0.1;
-  --bands: linear-gradient(127deg, rgba(0, 0, 0, 0) 46.6%, rgba(255, 196, 92, 0.8) 47.8%, rgba(255, 255, 255, 0.85) 50%, rgba(150, 245, 225, 0.6) 52.2%, rgba(0, 0, 0, 0) 53.4%);
+  --grain: 0.08;
+  --bands: linear-gradient(90deg, rgba(0, 0, 0, 0) 6%, rgba(255, 196, 92, 0.85) 26%, rgba(255, 255, 255, 0.9) 50%, rgba(150, 245, 225, 0.65) 74%, rgba(0, 0, 0, 0) 94%);
 }
 
 /* ---------- The object ---------- */
@@ -133,7 +151,7 @@
   inset: 10% 5% 0;
   z-index: -1;
   border-radius: 0.75rem;
-  box-shadow: 0 0 1.6rem 0.2rem var(--aura), 0 0.3rem 0.3rem -0.1rem #000, 0 0.75rem 0.7rem -0.25rem rgba(0, 0, 4, 0.95), 0 1.5rem 1.4rem -0.5rem rgba(0, 0, 4, 0.8), 0 2.4rem 2.2rem -1rem rgba(0, 0, 4, 0.6);
+  box-shadow: 0 0 1.8rem 0.3rem var(--aura), 0 0.3rem 0.3rem -0.1rem #000, 0 0.75rem 0.7rem -0.25rem rgba(0, 0, 4, 0.95), 0 1.5rem 1.4rem -0.5rem rgba(0, 0, 4, 0.8), 0 2.4rem 2.2rem -1rem rgba(0, 0, 4, 0.6);
 }
 
 /* The longer, softer shadow of a lifted card. */
@@ -148,11 +166,12 @@
 }
 
 .card-in {
-  --frame: clamp(5px, 3.9cqi, 9px);
-  --nick: clamp(10px, 8cqi, 20px);
-  --pad: clamp(7px, 5.4cqi, 14px);
-  --round: clamp(8px, 5.6cqi, 14px);
-  --chin: clamp(19px, 13.6cqi, 33px);
+  --frame: clamp(7px, 5.4cqi, 13px);
+  --nick: clamp(11px, 8.6cqi, 21px);
+  --pad: clamp(6px, 4.2cqi, 11px);
+  --round: clamp(8px, 5.8cqi, 14px);
+  --chin: clamp(13px, 9.6cqi, 23px);
+  --rim-w: clamp(2.5px, 2cqi, 5px);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -161,29 +180,50 @@
   min-width: 0;
   padding: var(--frame) var(--frame) 0;
   overflow: hidden;
-  /* Only the frame shows this ground (the window, the plate and the track cover the rest): the tier's working
-     (enamel gloss, glints, facets, reflections), the key light across it, its texture, its metal. */
-  background: var(--engrave), radial-gradient(ellipse 60% 42% at 0 0, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0) 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.42) 100%), var(--metal-texture) 0 0 / 15rem 7.5rem, var(--metal);
+  /* The metal. From the top: the specular band (it slides as the card turns), the hot spot of the key light, the
+     fall of the light across the card, the material map, the metal itself. Only the bezel shows it: the inlay,
+     the window, the plate and the housing cover the rest. */
+  background: linear-gradient(104deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, var(--spec)) 48.5%, rgba(255, 255, 255, calc(var(--spec) * 0.5)) 52%, rgba(255, 255, 255, 0) 62%) calc(30% + var(--mx, 0) * -42%) 50% / 240% 100% no-repeat, radial-gradient(ellipse 58% 40% at 0 0, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%), var(--metal-map), var(--metal);
   background-blend-mode: normal, normal, normal, var(--metal-blend), normal;
   border-radius: var(--round);
-  /* The rim, and the lit and shaded edges. */
-  box-shadow: inset 0 2px 0 var(--lip), inset 2px 0 0 rgba(255, 255, 255, 0.34), inset 0 -2px 0 rgba(0, 0, 0, 0.66), inset -2px 0 0 rgba(0, 0, 0, 0.5), inset 0 0 0 var(--rim-width) var(--rim);
+  /* The hot top edge, the lit left edge, the shaded right and bottom edges. */
+  box-shadow: inset 0 1.5px 0 var(--lip), inset 1.5px 0 0 rgba(255, 255, 255, 0.5), inset 0 -2px 0 rgba(0, 0, 0, 0.7), inset -1.5px 0 0 rgba(0, 0, 0, 0.55), inset 0 0 0 0.5px rgba(0, 0, 0, 0.5);
   /* The cut corner, the same on every card. */
   -webkit-mask: linear-gradient(225deg, transparent var(--nick), #000 calc(var(--nick) + 0.7px));
   mask: linear-gradient(225deg, transparent var(--nick), #000 calc(var(--nick) + 0.7px));
+}
+
+/* At rest a card is flat and costs nothing to draw twice: it becomes a layer of its own, in perspective, only
+   while it moves (`is-live`, set by the script for as long as its springs are not at rest). */
+.card.is-live .card-in {
   transform: perspective(clamp(24rem, 300cqi, 56rem)) translate3d(0, calc(var(--live, 0) * -0.3rem), 0) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) scale(calc(1 + var(--live, 0) * 0.035 - var(--press, 0) * 0.05));
 }
 
-/* The groove of a moulded frame, half way across it (gold only; the other frames have none). */
+/* What is laid into the bezel, inside its outer rim: enamel (its streaks of gloss slide as the card turns, its
+   depth is the mottled map), or, on gold, only the groove. */
 .card-in::before {
   content: "";
   position: absolute;
-  inset: calc(var(--frame) * 0.5);
+  inset: var(--rim-w);
   z-index: -1;
-  border: 1px solid var(--groove);
-  border-radius: calc(var(--round) - var(--frame) * 0.5);
-  box-shadow: 0 1px 0 var(--groove-lip), inset 0 1px 0 var(--groove-lip);
+  background: var(--inlay-gloss) calc(36% + var(--mx, 0) * -40%) 50% / 230% 100% no-repeat, url("/textures/enamel.webp") 0 0 / 4.5rem, var(--inlay);
+  background-blend-mode: normal, soft-light, normal;
+  border-radius: calc(var(--round) - var(--rim-w));
+  box-shadow: var(--inlay-edge);
   pointer-events: none;
+}
+
+.card.t1 .card-in::before {
+  display: none;
+}
+
+/* Gold has no inlay: the same element is the groove, half way across the frame. */
+.card.t5 .card-in {
+  --rim-w: calc(var(--frame) * 0.46);
+}
+
+.card.t5 .card-in::before {
+  background: none;
 }
 
 /* Fine grain over the whole body. */
@@ -206,7 +246,7 @@
   position: relative;
   display: grid;
   flex: none;
-  aspect-ratio: 1 / 0.97;
+  aspect-ratio: 1 / 0.99;
   overflow: hidden;
   background: radial-gradient(ellipse 60% 54% at 50% 36%, rgba(255, 255, 255, 0.13) 0, var(--backlight) 26%, rgba(0, 0, 0, 0) 76%), linear-gradient(180deg, rgba(20, 22, 48, 0.8) 0%, rgba(9, 10, 26, 0.9) 100%), url("/textures/guilloche.svg") 50% 34% / 132% no-repeat, #15183a;
   border-radius: calc(var(--round) - var(--frame)) 0 0 0;
@@ -220,16 +260,17 @@
   min-height: 0;
 }
 
-/* The window is recessed. Its bezel is the tier's metal; the frame throws a shadow onto the top and the left of
-   the picture and its far edges catch the light; the foot of the picture sinks into shade before the plate. */
+/* The window is recessed. Its inner bezel is the tier's metal, lit on its upper edge; the frame throws a shadow
+   onto the top and the left of the picture; the foot of the picture fades into the plate and into the shadow the
+   plate's edge throws on it. */
 .card-body::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: linear-gradient(225deg, transparent var(--cut), var(--bezel) var(--cut), var(--bezel) calc(var(--cut) + 1.5px), rgba(0, 0, 0, 0.55) calc(var(--cut) + 1.5px), rgba(0, 0, 0, 0) calc(var(--cut) + 6px)), linear-gradient(to bottom, rgba(4, 5, 16, 0.42) 0, rgba(4, 5, 16, 0) 22%, rgba(4, 5, 16, 0) 70%, rgba(4, 5, 16, 0.86) 100%);
+  background: linear-gradient(225deg, transparent var(--cut), var(--lip) var(--cut), var(--bezel) calc(var(--cut) + 1px), var(--bezel) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0.6) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0) calc(var(--cut) + 7px)), linear-gradient(to bottom, rgba(4, 5, 16, 0.4) 0, rgba(4, 5, 16, 0) 20%, rgba(18, 20, 41, 0) 66%, rgba(18, 20, 41, 0.62) 88%, var(--plate) 100%);
   border-radius: inherit;
-  box-shadow: inset 0 1.5px 0 var(--bezel), inset 1.5px 0 0 var(--bezel), inset -1.5px 0 0 var(--bezel), inset 0 0.4rem 0.45rem -0.1rem rgba(0, 0, 0, 0.8), inset 0.35rem 0 0.4rem -0.2rem rgba(0, 0, 0, 0.6), inset -0.2rem 0 0.3rem -0.2rem rgba(0, 0, 0, 0.4), inset 0 0 0.9rem var(--glow);
+  box-shadow: inset 0 1px 0 var(--lip), inset 0 0 0 2.5px var(--bezel), inset 0 0 0 3.5px rgba(0, 0, 0, 0.7), inset 0 0.45rem 0.45rem -0.05rem rgba(0, 0, 0, 0.8), inset 0.4rem 0 0.4rem -0.2rem rgba(0, 0, 0, 0.6), inset -0.2rem 0 0.3rem -0.2rem rgba(0, 0, 0, 0.4), inset 0 0 0.9rem var(--glow);
   pointer-events: none;
 }
 
@@ -256,7 +297,12 @@
   background: none;
   object-fit: cover;
   outline: 0;
-  transform: translate3d(calc(var(--mx, 0) * -1.6%), calc(var(--my, 0) * -1.6%), 0) scale(1.12);
+  transform: scale(1.12);
+}
+
+.card.is-live .card-splash,
+.card.is-live .card-body > .card-art {
+  transform: translate(calc(var(--mx, 0) * -1.6%), calc(var(--my, 0) * -1.6%)) scale(1.12);
 }
 
 .card-splash {
@@ -272,7 +318,11 @@
   height: 95%;
   object-position: 50% 0;
   filter: drop-shadow(0 0 0.4rem var(--rimglow));
-  transform: translate3d(calc(var(--mx, 0) * -2%), calc(var(--my, 0) * -1.2%), 0);
+  transform: none;
+}
+
+.card.is-live .card-body > .card-art-portrait {
+  transform: translate(calc(var(--mx, 0) * -2%), calc(var(--my, 0) * -1.2%));
 }
 
 /* With the loading-screen art the icon is not drawn (and, being lazy, not downloaded). */
@@ -408,23 +458,51 @@
 }
 
 /* ---------- Name plate ---------- */
-/* One plate on every card: the same height, the same ground, a trim of the tier's metal along its top. The name
-   stands on it at a fixed baseline, never on the picture. */
+/* One plate on every card: the same height, the same brushed ground. It is struck over the foot of the picture:
+   a lit bevel and a trim of the tier's metal along its top edge, its shadow on the picture above, and, from the
+   second tier up, a filigree bracket at each end of that edge. The name stands on it at a fixed baseline. */
 .card-plate {
-  --trim-h: clamp(2px, 1.7cqi, 4px);
+  --trim-h: clamp(2px, 1.8cqi, 4px);
   position: relative;
   z-index: 2;
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: clamp(7px, 5cqi, 12px) var(--pad) clamp(9px, 6.4cqi, 16px);
-  /* From the top: the trim, its lit edge, the shadow it throws on the plate, the sheen of the plate, its brushing. */
-  background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0)) 0 0 / 100% 1px no-repeat, var(--trim) 0 0 / 100% var(--trim-h) no-repeat, linear-gradient(rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0)) 0 var(--trim-h) / 100% 0.4rem no-repeat, linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.28) 100%), url("/textures/brushed.svg") 0 0 / 15rem 7.5rem, var(--plate);
-  background-blend-mode: normal, normal, normal, normal, soft-light, normal;
+  padding: clamp(7px, 5cqi, 12px) var(--pad) clamp(11px, 8.4cqi, 20px);
+  /* From the top: the struck highlight, the trim, the shadow the trim throws on the plate, the sheen of the plate,
+     its brushing. */
+  background: linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)) 0 0 / 100% 1.5px no-repeat, var(--trim) 0 0 / 100% var(--trim-h) no-repeat, linear-gradient(rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0)) 0 var(--trim-h) / 100% 0.4rem no-repeat, linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.3) 100%), url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--plate);
+  background-blend-mode: normal, normal, normal, normal, overlay, normal;
   border-radius: 0 0 calc(var(--round) - var(--frame)) calc(var(--round) - var(--frame));
-  box-shadow: inset 1.5px 0 var(--bezel), inset -1.5px 0 var(--bezel), inset 0 -1.5px var(--bezel), inset 0 -0.3rem 0.4rem -0.2rem rgba(0, 0, 0, 0.6), 0 1.5px 0 rgba(0, 0, 0, 0.7);
+  box-shadow: inset 2.5px 0 var(--bezel), inset -2.5px 0 var(--bezel), inset 0 -2.5px var(--bezel), inset 3.5px 0 rgba(0, 0, 0, 0.7), inset -3.5px 0 rgba(0, 0, 0, 0.7), inset 0 -3.5px rgba(0, 0, 0, 0.7), inset 0 -0.3rem 0.4rem -0.2rem rgba(0, 0, 0, 0.6), 0 -0.45rem 0.5rem -0.1rem rgba(0, 0, 6, 0.8);
 }
 
+.card-plate::before,
+.card-plate::after {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - var(--trim-h));
+  left: 3.5px;
+  width: clamp(15px, 13cqi, 31px);
+  height: clamp(15px, 13cqi, 31px);
+  background: var(--corner) 0 100% / 100% 100% no-repeat;
+}
+
+.card-plate::after {
+  right: 3.5px;
+  left: auto;
+  transform: scaleX(-1);
+}
+
+.card.t1 .card-plate::before,
+.card.t1 .card-plate::after,
+.slot:not(.is-collapsed) .card-plate::before,
+.slot:not(.is-collapsed) .card-plate::after {
+  content: none;
+}
+
+/* The name: one weight, open tracking, struck into the plate (lit on its upper edge, a hard shadow under it), its
+   fill running from white into the tier's tint. */
 .card-name {
   display: block;
   height: 1.1em;
@@ -432,20 +510,19 @@
   color: var(--ink-b);
   font: 800 1.5rem / 1.1 var(--font-card);
   font-size: clamp(1.25rem, 15cqi, 2.4rem);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.035em;
   text-overflow: ellipsis;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9);
   white-space: nowrap;
 }
 
-/* Struck lettering: light on its upper half, shaded below, with a hard edge of shadow under it. */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .card-name {
-    background: linear-gradient(180deg, var(--ink-a) 22%, var(--ink-b) 52%, var(--ink-c) 96%);
+    background: linear-gradient(180deg, var(--ink-a) 20%, var(--ink-b) 50%, var(--ink-c) 94%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.95)) drop-shadow(0 0.12rem 0.2rem rgba(0, 0, 0, 0.55));
+    filter: drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.3)) drop-shadow(0 1.5px 0 rgba(0, 0, 0, 0.95)) drop-shadow(0 0.12rem 0.2rem rgba(0, 0, 0, 0.5));
     text-shadow: none;
   }
 }
@@ -529,15 +606,17 @@
   mask: url("/textures/filigree.svg") 100% 50% / auto 100% no-repeat;
 }
 
-/* Team (or the coach line) and the role, on one line and one size: the role is a chip with its glyph. */
+/* Team (or the coach line) and the role on one baseline, in one face: the team in clear type, the role as its
+   glyph and its word. */
 .card-meta {
   display: flex;
   align-items: center;
   gap: 0.5em;
-  color: #cdd0ea;
-  font: 600 0.8rem / 1.5 var(--font-card);
-  font-size: clamp(0.74rem, 7cqi, 1.1rem);
+  color: #eceef8;
+  font: 700 0.8rem / 1.4 var(--font-card);
+  font-size: clamp(0.76rem, 7.2cqi, 1.14rem);
   letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85);
 }
 
 .card-team,
@@ -556,26 +635,19 @@
   align-items: center;
   gap: 0.3em;
   margin-left: auto;
-  padding: 0 0.5em 0 0.36em;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
-  border-radius: 99em;
-  box-shadow: inset 0 0 0 1px var(--tc), inset 0 1px 0 1px rgba(255, 255, 255, 0.18), 0 1px 0 rgba(0, 0, 0, 0.8);
-  color: var(--chalk);
-  font: 700 0.96em / 1.4 var(--font-card);
+  color: var(--ink-c);
+  font: inherit;
+  font-size: 0.9em;
   letter-spacing: 0.04em;
 }
 
 .card-role .icon {
-  width: clamp(0.72rem, 8cqi, 1.2rem);
-  height: clamp(0.72rem, 8cqi, 1.2rem);
-  color: var(--tc);
+  width: clamp(0.875rem, 8.4cqi, 1.3rem);
+  height: clamp(0.875rem, 8.4cqi, 1.3rem);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9));
 }
 
-/* The coach line already says it: the chip keeps the glyph only. */
-.card-coach .card-role {
-  padding: 0 0.42em;
-}
-
+/* The coach line already says it: the glyph alone. */
 .card-coach .card-role > span {
   position: absolute;
   width: 1px;
@@ -612,8 +684,9 @@
 }
 
 /* ---------- Foot of the frame and item sockets ---------- */
-/* The foot is the frame itself, deeper: the plate ends in round corners above it, a groove is cut along it, and the
-   sockets sit in a milled track at its middle, with the same margin above and below. */
+/* The foot is the frame itself. The socket housing is a piece of the tier's metal let into a notch cut across the
+   bottom edge of the plate: the plate's bezel runs round it, and each socket is a bowl sunk into it, dark inside
+   and lit on its lower rim. A card without sockets keeps the housing, closed. Two wires are inlaid either side. */
 .card-chin {
   position: relative;
   z-index: 5;
@@ -624,8 +697,8 @@
   gap: clamp(4px, 3cqi, 8px);
   height: var(--chin);
   margin-inline: calc(-1 * var(--frame));
-  padding-inline: calc(var(--frame) + var(--pad) * 0.6);
-  font-size: clamp(0.6rem, 6.4cqi, 1rem);
+  padding-inline: calc(var(--frame) + var(--pad) * 0.4);
+  font-size: clamp(0.62rem, 6.6cqi, 1.05rem);
 }
 
 .card-chin::before,
@@ -633,57 +706,61 @@
   content: "";
   flex: 1;
   height: 2px;
-  background: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.6) 30%, rgba(0, 0, 0, 0.6));
+  background: linear-gradient(to right, rgba(0, 0, 0, 0), var(--bezel) 35%, var(--lip));
   border-radius: 1px;
-  box-shadow: 0 1px 0 var(--lip);
+  box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(0, 0, 0, 0.35);
 }
 
 .card-chin::after {
   transform: scaleX(-1);
 }
 
-/* The track, and in it as many sockets as the tier grants. An empty socket is a lit hole; a filled one holds a
-   stone. */
 .card-slots {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.42em;
-  padding: 0.22em 0.5em;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.45));
-  border-radius: 99em;
-  box-shadow: inset 0 0.12em 0.16em #000, 0 1.5px 0 var(--lip), 0 -1px 0 rgba(0, 0, 0, 0.5);
+  justify-content: center;
+  gap: 0.36em;
+  min-width: 2.6em;
+  min-height: 1.5em;
+  margin-top: calc(-0.5 * var(--chin) - 0.25em);
+  padding: 0.25em 0.5em;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.35)), var(--trim);
+  border-radius: 0.8em;
+  /* Its own lit and shaded edges, the notch around it, the plate's bezel running round the notch, its shadow. */
+  box-shadow: inset 0 1px 0 var(--lip), inset 0 -1.5px 0 rgba(0, 0, 0, 0.55), 0 0 0 1.5px #04050d, 0 0 0 3.5px var(--bezel), 0 0 0 4.5px rgba(0, 0, 0, 0.7), 0 0.2rem 0.25rem 0.2rem rgba(0, 0, 0, 0.5);
 }
 
+/* Closed housing: a groove across it where the bowls would be. */
 .card-slots:not(:has(i)) {
-  display: none;
+  background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)) 50% 46% / 46% 1.5px no-repeat, linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)) 50% calc(46% + 1.5px) / 46% 1px no-repeat, linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.35)), var(--trim);
 }
 
 .card-slots i {
   display: block;
   width: 1em;
   height: 1em;
-  background: radial-gradient(circle at 50% 24%, #000 38%, #1b1e3c 78%, #3a3f6e 100%);
+  background: radial-gradient(circle at 50% 30%, #000 30%, #12142b 62%, #454a78 100%);
   border-radius: 50%;
-  box-shadow: inset 0 0.16em 0.14em #000, inset 0 -0.06em 0.05em rgba(255, 255, 255, 0.35), 0 0.07em 0 0.02em var(--lip), 0 -0.06em 0 0.02em rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 0.2em 0.16em #000, inset 0 -0.09em 0.07em rgba(255, 255, 255, 0.55), 0 0.08em 0 rgba(255, 255, 255, 0.75), 0 -0.07em 0 rgba(0, 0, 0, 0.65);
 }
 
 .card-slots .is-filled {
   background: radial-gradient(circle at 34% 28%, #fff 0, var(--tc) 32%, var(--tc) 56%, #0c0d20 125%);
-  box-shadow: inset 0 -0.1em 0.12em rgba(0, 0, 0, 0.55), 0 0.07em 0 0.02em var(--lip), 0 -0.06em 0 0.02em rgba(0, 0, 0, 0.7), 0 0 0.5em 0.05em var(--tc);
+  box-shadow: inset 0 -0.1em 0.12em rgba(0, 0, 0, 0.55), 0 0.08em 0 rgba(255, 255, 255, 0.75), 0 -0.07em 0 rgba(0, 0, 0, 0.65), 0 0 0.5em 0.05em var(--tc);
 }
 
 /* ---------- Light ---------- */
-/* Above everything, clipped by the card: the lit chamfer of the cut corner, the gloss band of the high tiers (a
-   narrow band of foil that rests across the card and slides as it turns; at rest it lies across the shoulder and the plate, off the face) and the highlight under the
-   pointer.
-   None of them is a wash of colour: the band is narrow and the highlight is white. */
+/* Above everything, clipped by the card: the crest on the top of a gold frame, the lit chamfer of the cut corner
+   (the bezel's metal runs along it), the sheen of the high tiers (a narrow band that rests across the shoulder and
+   the plate, off the face, and slides as the card turns) and the highlight under the pointer. None of them is a
+   wash of colour. */
 .card-shine {
   position: absolute;
   inset: 0;
   z-index: 6;
   overflow: hidden;
-  background: linear-gradient(225deg, rgba(0, 0, 0, 0) var(--nick), var(--lip) calc(var(--nick) + 0.7px), rgba(255, 255, 255, 0.25) calc(var(--nick) + 3px), rgba(255, 255, 255, 0) calc(var(--nick) + 3.6px));
+  background: var(--crest) 50% 0.5px / 46cqi auto no-repeat, linear-gradient(225deg, rgba(0, 0, 0, 0) var(--nick), var(--lip) calc(var(--nick) + 0.7px), var(--bezel) calc(var(--nick) + 1.8px), var(--bezel) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0.65) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0) calc(var(--nick) + var(--rim-w) + 1.8px));
   pointer-events: none;
 }
 
@@ -691,24 +768,32 @@
   content: "";
   position: absolute;
   inset: -60%;
+  display: none;
   background: radial-gradient(circle closest-side, rgba(255, 255, 255, 0.8) 0, rgba(255, 255, 255, 0.2) 10%, rgba(255, 255, 255, 0) 30%);
   mix-blend-mode: soft-light;
   opacity: calc(var(--live, 0) * (0.5 + var(--gloss) * 0.3));
-  transform: translate3d(calc(var(--mx, 0) * 22.7%), calc(var(--my, 0) * 22.7%), 0);
+  transform: translate(calc(var(--mx, 0) * 22.7%), calc(var(--my, 0) * 22.7%));
 }
 
+.card.is-live .card-shine::before {
+  display: block;
+}
+
+/* The sheen is a narrow leaning strip, not a sheet over the card: it is the only thing that moves on a resting
+   card (amethyst and gold), so it is kept small. */
 .card-shine::after {
   content: "";
   position: absolute;
-  inset: -50%;
+  inset: 0 auto 0 64%;
+  width: 20%;
   background: var(--bands);
   mix-blend-mode: screen;
-  opacity: calc(var(--gloss) * (0.36 + var(--live, 0) * 0.5));
-  transform: translate3d(calc(var(--mx, 0) * -14% + 17%), calc(var(--my, 0) * -9% + 9%), 0);
+  opacity: calc(var(--gloss) * (0.4 + var(--live, 0) * 0.5));
+  transform: translate(calc(var(--mx, 0) * -90%), 0) skewX(-34deg);
 }
 
-/* Amethyst and gold: the band is foil, a strip with coloured edges, and it travels: it leaves its place, crosses
-   the card and comes back. */
+/* Amethyst and gold: the strip is foil, with coloured edges, and it travels: it leaves its place, crosses the
+   card and comes back. */
 .card.t4 .card-shine::after,
 .card.t5 .card-shine::after {
   animation: card-sheen 7s cubic-bezier(0.45, 0, 0.2, 1) infinite;
@@ -725,11 +810,11 @@
   }
 
   79% {
-    translate: 62% 0;
+    translate: 320% 0;
   }
 
   79.01% {
-    translate: -62% 0;
+    translate: -480% 0;
   }
 
   100% {
@@ -808,14 +893,14 @@
     transform: none;
   }
 
-  .card-splash,
-  .card-body > .card-art {
-    transform: scale(1.12);
+  .card.is-live .card-in,
+  .card.is-live .card-body > .card-art-portrait {
+    transform: none;
   }
 
-  .card-body > .card-art-portrait,
-  .card-body > .card-art-glyph {
-    transform: none;
+  .card.is-live .card-splash,
+  .card.is-live .card-body > .card-art {
+    transform: scale(1.12);
   }
 
   .card-shine::before,
@@ -838,6 +923,8 @@
   .card-cost::after,
   .card-chin::before,
   .card-chin::after,
+  .card-plate::before,
+  .card-plate::after,
   .card::before,
   .card::after {
     display: none;
@@ -869,7 +956,6 @@
     text-shadow: none;
   }
 
-  .card-role,
   .card-flagged .card-note,
   .card-slots i,
   .card-back {
