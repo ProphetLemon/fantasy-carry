@@ -594,22 +594,39 @@ describe('collection and tier-up', () => {
     assert.ok(detail(base).includes(say('cards.base')), detail(base));
   });
 
-  test('each tier header says how many of the cards are there, and the most collected card of the top tier leads', async () => {
+  test('each tier header says its share of your cards; a long shelf leads with its most collected card', async () => {
     clock.now = DAY1;
     const { browser, userId } = await member();
+    const blueOnes: [...Parameters<typeof seed.player>, number][] = [
+      ['Alpha', 'Top', 1], ['Alpha', 'Mid', 1], ['Bravo', 'Top', 1], ['Charlie', 'Jungle', 2], ['Delta', 'Bot', 1],
+    ];
     await addCardCopies(testDb.sql, scope(userId), [
-      { card: playerCard(seed.player('Alpha', 'Mid')), tier: 'blue' },
-      { card: playerCard(seed.player('Charlie', 'Jungle')), tier: 'blue', count: 2 },
+      ...blueOnes.map(([team, role, count]) => ({ card: playerCard(seed.player(team, role)), tier: 'blue' as const, count })),
+      { card: playerCard(seed.player('Bravo', 'Mid')), tier: 'green', count: 2 },
     ]);
     const body = (await browser.get('/c/lec/cards')).body;
     const blue = tierSection(body, 'blue');
-    assert.match(textOf(blue), /\(\s*2\s*\/20\s*\)/);
-    assert.match(textOf(tierSection(body, 'gray')), /\(\s*18\s*\/20\s*\)/);
-    // Alphabetically Alpha Mid comes first; the card with more copies is featured and moves ahead of it.
+    const green = tierSection(body, 'green');
+    const heading = (html: string) => textOf(/<h2[\s\S]*?<\/h2>/.exec(html)?.[0] ?? '');
+    assert.ok(heading(blue).includes(`5 ${say('cards.share', { total: '20' })}`), heading(blue));
+    assert.ok(heading(green).includes(`1 ${say('cards.share', { total: '20' })}`), heading(green));
+
+    // Five cards or more: the most collected one leads as the hero. Fewer: no hero.
+    assert.match(body, /<section class="vault-tier t3 has-hero" id="tier-blue"/);
+    assert.match(blue, /<li class="vault-card[^"]* is-featured/);
     assert.ok(blue.indexOf('Charlie Jungle') < blue.indexOf('Alpha Mid'));
-    assert.equal(body.match(/<li class="vault-card[^"]* is-featured/g)?.length, 1);
     assert.ok(textOf(blue).includes(say('cards.featured')), textOf(blue));
+    assert.doesNotMatch(green, /is-featured/);
+    // A shelf of base cards has a hero too, without the claim of having copies.
+    assert.match(tierSection(body, 'gray'), /is-featured/);
+    assert.ok(!textOf(tierSection(body, 'gray')).includes(say('cards.featured')));
+    // Two copies or more get the foil finish.
+    assert.equal(blue.match(/<li class="vault-card[^"]* is-foil/g)?.length, 1);
+    assert.equal(green.match(/<li class="vault-card[^"]* is-foil/g)?.length, 1);
     assert.match(body, /<ul class="segmented"/);
+
+    const mid = (await browser.get('/c/lec/cards?role=Mid')).body;
+    assert.ok(textOf(mid).includes(say('cards.shareRole', { total: '4', role: say('slot.Mid') })), textOf(mid));
   });
 
   test('tier-up needs a CSRF token and a membership, and an unknown card is a 404', async () => {

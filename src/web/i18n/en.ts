@@ -473,6 +473,8 @@ export const en = {
   'cards.new': 'Just raised',
   'cards.emptyOpen': 'Open a pack',
   'cards.featured': 'Most copies',
+  'cards.share': 'of your {total} cards',
+  'cards.shareRole': 'of your {total} {role} cards',
   // E6 ranking
   'rk.openSeats': '{count} open seats',
   'rk.openSeat': '1 open seat',

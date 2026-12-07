@@ -34,6 +34,9 @@ const lastOf = (value: unknown): string => {
   return typeof single === 'string' ? single : '';
 };
 
+/** Cards a tier shelf needs before its first one is shown as a hero. */
+const HERO_FROM = 5;
+
 /** Digits only: ids in URLs are never parsed leniently. */
 function integer(value: string): number | null {
   return /^\d{1,9}$/.test(value) ? Number(value) : null;
@@ -127,7 +130,10 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
           spare: spare.length > 0 ? fill(t('cards.spare'), { list: spare.join(', ') }) : '',
           next: next === null ? 0 : tierNumber(next),
           fresh: justRaised !== null && sameCard(entry.card, justRaised),
+          /** Leads its shelf as the hero; `claim` says it is there for its copies. */
           featured: false,
+          claim: false,
+          foil: count >= 2,
           tierUpHref: canTierUp(entry) ? `${base}/tier-up/${entry.card.kind}/${refId(entry.card)}` : '',
         },
       ];
@@ -136,22 +142,24 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
     const total = collection.filter(
       (entry) => entry.card.kind === kind && (role === null || cardViewOf(source, entry.card, entry.tier)?.role === role),
     ).length;
+    const share =
+      role === null
+        ? fill(t('cards.share'), { total: String(total) })
+        : fill(t('cards.shareRole'), { total: String(total), role: t(`slot.${role}`) });
     const groups = [...TIERS]
       .reverse()
       .map((tier) => {
         const cards = entries.filter((entry) => entry.tier === tier).sort((a, b) => a.card.name.localeCompare(b.card.name));
-        return { id: `tier-${tier}`, tier: tierNumber(tier), heading: tierName(t, tier), count: cards.length, total, cards };
+        // A long shelf gets a hero: the most collected card of the tier leads it.
+        const hero = !raise && cards.length >= HERO_FROM;
+        if (hero) {
+          const most = Math.max(...cards.map((entry) => entry.count));
+          const [leader] = cards.splice(cards.findIndex((entry) => entry.count === most), 1);
+          if (leader) cards.unshift({ ...leader, featured: true, claim: most > 0 });
+        }
+        return { id: `tier-${tier}`, tier: tierNumber(tier), heading: tierName(t, tier), count: cards.length, total, share, hero, cards };
       })
       .filter((group) => group.count > 0);
-
-    // The focal card: the most collected one of the highest tier shown leads its shelf.
-    const top = raise ? undefined : groups[0];
-    if (top && top.cards.length > 1) {
-      const most = Math.max(...top.cards.map((entry) => entry.count));
-      const index = top.cards.findIndex((entry) => entry.count === most);
-      const [leader] = most > 0 ? top.cards.splice(index, 1) : [];
-      if (leader) top.cards.unshift({ ...leader, featured: true });
-    }
 
     const zone = kit.timeZoneOf(request);
     const items = inventory.map((item: InventoryItem) =>
