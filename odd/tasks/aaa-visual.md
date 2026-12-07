@@ -25,6 +25,17 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L19 (2026-12-07, user): "pues cuando puedas paralo para reiniciar, pero cuando termines, para no perder nada". The user installed the context-mode plugin (`opencode plugin add context-mode`, 2.2.7). OpenCode must restart to load it.
+  - **Pause plan.** No new designers or reviewers are launched. The three running writers finish first: E4 r1 (`aaa/e4`, session `ses_dadca866cffeZNPiXdRxMSU35N`), E7 r1 (`aaa/e7`, `ses_daea5ab55ffex0Eqw6PGondj4Q`) and E8 r1 (`aaa/e8`, `ses_dadc71e1affed7oXoyUyrno1Dv`). For each: verify the tests, commit in its worktree, build the blind composite, and stop.
+  - **After the restart:**
+    1. Run `ctx_doctor`.
+    2. Launch the E4, E7 and E8 r1 blind reviews (composites under `~/lol-fantasy-aaa/blind/E{4,7,8}-r1`, keys in `.keys/`).
+    3. Queue, losers first: E0 r2 (grid, unified tray, wire P3 logo and credit), E1 r11 (`round-10-E1.md` synthesis + `--card-crown`/`--card-cost` switches), E2 r7, E3 r8 (one hero numeral: the reward), E5 r6, E6 r6.
+    4. Merge `feat/aaa-visual` (shell 5fa16e9) into every element branch before its next round.
+  - **Blind results so far.**
+    - Won: E0 6–4, E1 7–2, E2 7–3, E3 6–5, E5 6–3, E6 7–2.
+    - Lost: E4 3–5, E7 4–6, E8 3–4.
+    - No reviewer impressed.
 - L18 (2026-12-07, parent):
   - **E0 round 1 blind (9c7f661): 6–4, clear, not impressed** (`round-1-E0.md`). The defects moved from "a website header" to grid, a unified right tray and craft.
   - **Independent verification of the viewer in the shared layout: PASS, no blockers.**
