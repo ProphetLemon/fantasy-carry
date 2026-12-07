@@ -1,7 +1,7 @@
 /**
  * View models of items (`views/item.eta`) and of the two meters (`views/meter.eta`): the lineup cost against the cap
  * and the inventory against its 15 places. A goal is written twice from the definition: as a sentence (what assistive
- * technology reads) and as a stat line for the card ("≥ 9 AST per game").
+ * technology reads) and as a stat line for the card ("≥ 9 / game").
  */
 import { defaultConfig, ITEM_TIERS } from '../../game/config.ts';
 import type { ItemTier } from '../../game/config.ts';
@@ -72,10 +72,9 @@ export interface ItemView {
   emblem: string;
   /** The goal as a sentence, bonus included. */
   goal: string;
-  /** The goal as a stat line: "≥", "23,000", "DMG", "per game". */
+  /** The goal as a stat line: "≥", "23,000", "/ game" (the name already says what is counted). */
   goalOp: '≥' | '≤';
   goalValue: string;
-  goalUnit: string;
   goalPer: string;
   /** "+5" and "pts". */
   bonus: string;
@@ -159,7 +158,6 @@ export function itemView(t: Translate, language: Language, definition: ItemDefin
     goal: fill(t(definition.op === '>=' ? 'item.goal.atLeast' : 'item.goal.atMost'), { bonus, stat, value }),
     goalOp: definition.op === '>=' ? '≥' : '≤',
     goalValue: value,
-    goalUnit: t(`item.unit.${definition.target}.${definition.stat}` as MessageKey) ?? stat,
     goalPer: t('item.perGame'),
     bonus: `+${bonus}`,
     bonusUnit: t('item.points'),

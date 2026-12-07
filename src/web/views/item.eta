@@ -1,19 +1,18 @@
 <%
   /* The item card (odd/tasks/aaa-visual.md E3). Spans only, so it can sit inside a <label>. A portrait object in the
-     material of its tier (item tiers 2-5: green, blue, purple, gold): the emblem of its stat struck in relief in an
-     enamelled medallion, its name, the goal on a struck plate (the sentence is what assistive technology reads) and
-     its role; the bonus and the cost on two tabs of the top edge. The tier is also told by the studs under the
-     medallion (one to four) and by its name, read and not shown. An owned item has a chin in the frame with its
-     status and the time left set into it (the exact instant is in the title). */
+     material of its tier (item tiers 2-5: green, blue, purple, gold): the tier's gems (one to four; its name is read,
+     not shown), the emblem of its stat sculpted in a medallion, its name, the number to beat lit in a dark well (the
+     sentence is what assistive technology reads) and its role; the bonus on the one large tab, the cost on the gem.
+     An owned item has a chin in the frame with its status and the time left (the exact instant is in the title). */
   const item = it.item;
   const expires = item.expires;
 %><span class="item t<%= item.tier %><% if (item.why) { %> item-off<% } %><% if (item.state) { %> is-<%= item.state %><% } %><% if (expires && expires.urgent) { %> is-urgent<% } %>"><span class="item-in"><span class="item-panel">
+<span class="item-tier"><i aria-hidden="true"></i><span><%= item.tierLabel %></span></span>
 <span class="item-medal" aria-hidden="true"><span class="item-well"><svg class="item-glyph" viewBox="0 0 48 48"><use href="#<%= item.emblem %>" filter="url(#e-relief)"></use></svg></span></span>
-<span class="item-tier"><span><%= item.tierLabel %></span></span>
 <b class="item-name<% if (item.name.length > 16) { %> item-name-long<% } %>"><%= item.name %></b>
-<span class="item-goal"><span class="item-goal-line" aria-hidden="true" title="<%= item.goal %>"><span class="item-op"><%= item.goalOp %></span> <b><%= item.goalValue %></b> <span class="item-unit"><b><%= item.goalUnit %></b> <span><%= item.goalPer %></span></span></span><span class="visually-hidden"><%= item.goal %></span></span>
+<span class="item-goal"><span class="item-goal-line" aria-hidden="true" title="<%= item.goal %>"><span class="item-op"><%= item.goalOp %></span> <b><%= item.goalValue %></b> <small><%= item.goalPer %></small></span><span class="visually-hidden"><%= item.goal %></span></span>
 <span class="item-role"><%~ include('icon', { id: item.roleIcon }) %><%= item.role %></span>
 <span class="item-bonus"><b><%= item.bonus %></b><small><%= item.bonusUnit %></small></span>
-<span class="item-cost"><b><%= item.costValue %></b><small><%= item.costLabel %></small></span>
+<span class="item-cost" title="<%= item.costLabel %>"><%~ include('icon', { id: 'gem' }) %><span class="visually-hidden"><%= item.costLabel %> </span><b><%= item.costValue %></b></span>
 <% if (item.why) { %><span class="item-why" id="<%= item.whyId %>"><%~ include('icon', { id: 'n-w' }) %><span><%= item.why %></span></span>
 <% } %></span><% if (item.status || expires) { %><span class="item-foot"><% if (item.status) { %><span class="item-pill"><i aria-hidden="true"></i><% if (item.pill && item.pill !== item.status) { %><span aria-hidden="true"><%= item.pill %></span><span class="visually-hidden"><%= item.status %></span><% } else { %><span><%= item.status %></span><% } %></span><% } %><% if (expires) { %><span class="item-clock" title="<%= expires.text %>"><%~ include('icon', { id: 'i-clock' }) %><span aria-hidden="true"><%= expires.left %></span><span class="visually-hidden"><% if (expires.urgent) { %><%= it.t('item.expiresSoon') %> <% } %><%= it.t('item.expires').replace('{time}', '') %><time datetime="<%= expires.iso %>" data-local><%= expires.text %></time></span></span><% } %></span><% } %></span></span>

@@ -69,16 +69,12 @@ describe('item view model (E3)', () => {
     assert.doesNotMatch(block, /<image|href="http|url\(http/);
   });
 
-  test('the goal is a stat line (sign, number, unit per game) and the sentence is kept', () => {
+  test('the goal is a stat line (sign, number, per game) and the sentence is kept', () => {
     const atLeast = itemView(t, 'en', definition());
-    assert.deepEqual(
-      { op: atLeast.goalOp, value: atLeast.goalValue, unit: atLeast.goalUnit, per: atLeast.goalPer },
-      { op: '≥', value: '23,000', unit: en['item.unit.player.damage_to_champions'], per: en['item.perGame'] },
-    );
+    assert.deepEqual({ op: atLeast.goalOp, value: atLeast.goalValue, per: atLeast.goalPer }, { op: '≥', value: '23,000', per: '/ game' });
     assert.equal(atLeast.goal, '+25 points if the weekly average of damage to champions per game is 23,000 or more.');
     const atMost = itemView(tEs, 'es', definition({ stat: 'deaths', op: '<=', threshold: 3.5, tier: 'green', role: null }));
-    assert.deepEqual({ op: atMost.goalOp, value: atMost.goalValue, unit: atMost.goalUnit }, { op: '≤', value: '3,5', unit: es['item.unit.player.deaths'] });
-    assert.equal(atMost.goalPer, es['item.perGame']);
+    assert.deepEqual({ op: atMost.goalOp, value: atMost.goalValue, per: atMost.goalPer }, { op: '≤', value: '3,5', per: '/ partida' });
   });
 
   test('the bonus and the cost are a number and a label each; every slot, and any role, has its own role mark', () => {
@@ -125,18 +121,18 @@ describe('what the item view model already did (preserved)', () => {
 });
 
 describe('item card markup (E3)', () => {
-  test('the card draws the emblem in relief, the bonus and cost tabs, the goal plate and the role with its mark', () => {
+  test('the card draws the emblem in relief, the bonus tab, the cost gem, the goal well and the role with its mark', () => {
     const html = render(itemView(t, 'en', definition()));
     assert.match(html, /^<span class="item t5"/);
     assert.match(html, /<span class="item-medal" aria-hidden="true">/);
     assert.match(html, /<use href="#e-damage" filter="url\(#e-relief\)"><\/use>/);
     assert.match(html, /<span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span>/);
-    assert.match(html, /<span class="item-cost"><b>4<\/b><small>Cost<\/small><\/span>/);
+    assert.match(html, /<span class="item-cost" title="Cost">.*<use href="#gem">.*<span class="visually-hidden">Cost <\/span><b>4<\/b><\/span>/s);
     assert.match(html, /<use href="#ri-top">/);
     // The tier's name is not a line of the card any more: it is read (and shown in forced colors).
-    assert.match(html, /<span class="item-tier"><span>Gold item<\/span><\/span>/);
+    assert.match(html, /<span class="item-tier"><i aria-hidden="true"><\/i><span>Gold item<\/span><\/span>/);
     const text = textOf(html);
-    for (const words of ['Damage to champions', 'Gold item', 'Top', '≥ 23,000 DMG per game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
+    for (const words of ['Damage to champions', 'Gold item', 'Top', '≥ 23,000 / game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
       assert.ok(text.includes(words), `${words} in: ${text}`);
     }
     // The stat line is for the eye; assistive technology reads the sentence, once.
@@ -221,12 +217,13 @@ describe('item style (E3; NFR-PERF-3, accessibility)', () => {
     for (const [, body = ''] of css.matchAll(/@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) {
       for (const [, property = ''] of body.matchAll(/([a-z-]+)\s*:/g)) assert.match(property, /^(translate|transform|opacity)$/, `animated property ${property}`);
     }
-    for (const [, url = ''] of css.matchAll(/url\(["']?([^"')]*)["']?\)/g)) assert.match(url, /^\/textures\/[a-z0-9-]+\.(svg|webp)$/, url);
+    // Our own textures, and the tier metals of the page sprite (the emblems are filled with them).
+    for (const [, url = ''] of css.matchAll(/url\(["']?([^"')]*)["']?\)/g)) assert.match(url, /^(\/textures\/[a-z0-9-]+\.(svg|webp)|#m[2-5])$/, url);
   });
 
   test('the new strings exist in both catalogs', () => {
-    const added = Object.keys(en).filter((key) => /^item\.(unit|pill)\.|^item\.(points|costLabel|perGame|expiresSoon)$/.test(key)) as MessageKey[];
-    assert.equal(added.length, PLAYER_ITEM_STATS.length + COACH_ITEM_STATS.length + 6 + 4);
+    const added = Object.keys(en).filter((key) => /^item\.pill\.|^item\.(points|costLabel|perGame|expiresSoon)$/.test(key)) as MessageKey[];
+    assert.equal(added.length, 6 + 4);
     for (const key of added) assert.ok(es[key].trim().length > 0, key);
   });
 });
