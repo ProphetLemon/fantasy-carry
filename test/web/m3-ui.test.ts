@@ -561,8 +561,37 @@ describe('collection and tier-up', () => {
 
     const raised = await browser.post(`/c/lec/cards/tier-up/player/${playerId}`, {});
     const done = (await browser.get(String(raised.headers.location))).body;
-    assert.equal(done.match(/<li class="vault-card[^"]* is-new">/g)?.length, 1);
+    assert.equal(done.match(/<li class="vault-card[^"]* is-new"[^>]*>/g)?.length, 1);
     assert.ok(textOf(tierSection(done, 'blue')).includes(say('cards.new')), textOf(done));
+  });
+
+  test('a card face carries one stat; spare copies are a detail that hover and keyboard focus reveal', async () => {
+    clock.now = DAY1;
+    const { browser, userId } = await member();
+    await addCardCopies(testDb.sql, scope(userId), [
+      { card: playerCard(seed.player('Charlie', 'Jungle')), tier: 'green', count: 3 },
+      { card: playerCard(seed.player('Bravo', 'Top')), tier: 'blue' },
+      { card: playerCard(seed.player('Bravo', 'Top')), tier: 'green' },
+    ]);
+    const body = (await browser.get('/c/lec/cards')).body;
+    const cells = body.match(/<li class="vault-card[\s\S]*?<\/li>/g) ?? [];
+    const cell = (name: string) => cells.find((html) => textOf(html).includes(name)) ?? assert.fail(name);
+    const detail = (html: string) => textOf(/<span class="vault-detail">([\s\S]*?)<\/span>\s*(?=<span class="vault-copies|<span class="vault-new|<a |<\/li>)/.exec(html)?.[1] ?? '');
+
+    const ready = cell('Charlie Jungle');
+    assert.match(ready, /class="button-raise"/);
+    assert.doesNotMatch(ready, /vault-copies|vault-spare|tabindex/);
+
+    const spare = cell('Bravo Top');
+    assert.match(spare, /^<li class="vault-card[^"]*" tabindex="0">/);
+    assert.match(spare, /class="vault-copies"/);
+    assert.doesNotMatch(spare, /vault-spare/);
+    const list = say('cards.spareEntry', { count: '1', tier: say('tier.2') });
+    assert.ok(detail(spare).includes(say('cards.spare', { list })), detail(spare));
+
+    const base = cell('Alpha Top');
+    assert.doesNotMatch(base, /vault-copies|tabindex/);
+    assert.ok(detail(base).includes(say('cards.base')), detail(base));
   });
 
   test('tier-up needs a CSRF token and a membership, and an unknown card is a 404', async () => {

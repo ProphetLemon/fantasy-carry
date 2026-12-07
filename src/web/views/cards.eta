@@ -49,17 +49,15 @@
       <a class="button button-primary" href="<%= it.empty.href %>"><%= it.empty.action %></a>
     </div>
 <% } %>
+    <div class="vault-shelves<% if (it.show === 'coaches') { %> is-compact<% } %>">
 <% for (const group of it.groups) { %>
     <section class="vault-tier t<%= group.tier %>" id="<%= group.id %>" aria-labelledby="<%= group.id %>-heading">
       <h2 id="<%= group.id %>-heading"><span class="crest t<%= group.tier %>" aria-hidden="true"><%~ include('icon', { id: 't' + group.tier }) %></span><span class="vault-name"><%= group.heading %></span> <small><span class="visually-hidden">(</span><%= group.count %><span class="visually-hidden">)</span></small></h2>
       <ul class="vault-grid">
 <% for (const entry of group.cards) { %>
-        <li class="vault-card<% if (entry.next) { %> to-t<%= entry.next %><% } %><% if (entry.spareGems.length > 0) { %> has-spare<% } %><% if (entry.fresh) { %> is-new<% } %>">
+        <li class="vault-card<% if (entry.next) { %> to-t<%= entry.next %><% } %><% if (entry.fresh) { %> is-new<% } %>"<% if (entry.spare) { %> tabindex="0"<% } %>>
           <%~ include('card', { t: it.t, card: entry.card }) %>
-          <span class="visually-hidden"><%= entry.copies %><% if (entry.spare) { %>. <%= entry.spare %><% } %></span>
-<% if (entry.spareGems.length > 0) { %>
-          <span class="vault-spare" aria-hidden="true"><% for (const gem of entry.spareGems) { %><span class="t<%= gem.tier %>"><%~ include('icon', { id: 't' + gem.tier }) %><%= gem.count %></span><% } %></span>
-<% } %>
+          <span class="vault-detail"><span><%= entry.copies %></span><% if (entry.spare) { %><span class="visually-hidden">. </span><span><%= entry.spare %></span><% } %></span>
 <% if (entry.count > 0 && !entry.tierUpHref) { %>
           <span class="vault-copies" aria-hidden="true"><%~ include('icon', { id: 'cd' }) %><b><%= entry.stack %></b></span>
 <% } %>
@@ -74,4 +72,5 @@
       </ul>
     </section>
 <% } %>
+    </div>
 <% } %>

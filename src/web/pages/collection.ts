@@ -115,7 +115,7 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
         {
           tier: entry.tier,
           card,
-          /** Read by assistive technology; the stack glyph (or the tier-up ribbon) draws `count`. */
+          /** The card's detail (hover or focus), also read by assistive technology. */
           copies:
             count === 0
               ? t('cards.base')
@@ -125,7 +125,6 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
           count,
           stack: next === null ? `×${count}` : `${count}/${TIER_UP_COPIES}`,
           spare: spare.length > 0 ? fill(t('cards.spare'), { list: spare.join(', ') }) : '',
-          spareGems: lower.map((tier) => ({ tier: tierNumber(tier), count: entry.copies[tier] })),
           next: next === null ? 0 : tierNumber(next),
           fresh: justRaised !== null && sameCard(entry.card, justRaised),
           tierUpHref: canTierUp(entry) ? `${base}/tier-up/${entry.card.kind}/${refId(entry.card)}` : '',

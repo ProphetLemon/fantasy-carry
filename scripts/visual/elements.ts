@@ -441,6 +441,8 @@ const e5: ElementSpec = {
         { name: 'bar-scrolled', clip: ['.vault'], pad: 40, viewports: ['desktop'], actions: [{ do: 'scroll', y: 1100 }, { do: 'wait', ms: 250 }] },
         { name: 'tier-gold-group', clip: ['#tier-gold'], pad: 12 },
         { name: 'tier-gray-group', clip: ['#tier-gray'], pad: 12 },
+        // The detail of a card with spare copies, as the pointer brings it up.
+        { name: 'card-detail', clip: ['.vault-card[tabindex]'], pad: 20, viewports: ['desktop'], actions: [{ do: 'hover', selector: '.vault-card[tabindex] .card' }, { do: 'wait', ms: 450 }] },
       ],
     },
     { url: lec('cards?show=coaches'), shots: [{ name: 'coaches' }] },
