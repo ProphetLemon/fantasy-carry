@@ -18,7 +18,8 @@
  */
 import type { World } from './seed.ts';
 
-export type ViewportName = 'mobile' | 'desktop';
+/** `tablet` and `laptop` are extra widths a visit asks for by name (the shell changes layout there); the default is `mobile` and `desktop`. */
+export type ViewportName = 'mobile' | 'tablet' | 'laptop' | 'desktop';
 
 export interface Viewport {
   name: ViewportName;
@@ -30,6 +31,8 @@ export interface Viewport {
 
 export const VIEWPORTS: Record<ViewportName, Viewport> = {
   mobile: { name: 'mobile', width: 390, height: 844, dpr: 3, mobile: true },
+  tablet: { name: 'tablet', width: 820, height: 1180, dpr: 2, mobile: true },
+  laptop: { name: 'laptop', width: 1200, height: 800, dpr: 2, mobile: false },
   desktop: { name: 'desktop', width: 1400, height: 900, dpr: 2, mobile: false },
 };
 
@@ -175,6 +178,85 @@ const CORNERS: [number, number][] = [
   [0.08, 0.92],
   [0.5, 0.5],
 ];
+
+// --- E0 — menus and global UI shell -------------------------------------------------------------------------------
+
+/** Marks the top of the page (the bar, the tabs and the title band) as `#vc-top`, so a shot can clip it. */
+const topStrip = (height: number): Action => ({
+  do: 'eval',
+  script: `(() => {
+    const strip = document.createElement('div');
+    strip.id = 'vc-top';
+    strip.style.position = 'absolute';
+    strip.style.inset = '0 0 auto 0';
+    strip.style.height = '${height}px';
+    strip.style.pointerEvents = 'none';
+    document.body.append(strip);
+    scrollTo(0, 0);
+  })()`,
+});
+
+/** Builds `#vc-kit` at the top of the page: every shared component of the shell on one sheet. */
+const KIT: Action = {
+  do: 'eval',
+  script: `(() => {
+    const kit = document.createElement('div');
+    kit.id = 'vc-kit';
+    kit.className = 'stack';
+    kit.style.gap = '1.25rem';
+    kit.style.justifyItems = 'start';
+    kit.style.padding = '1.5rem 0';
+    kit.innerHTML = \`
+      <p class="actions"><a class="button button-primary" href="#">Primary</a> <a class="button" href="#">Secondary</a> <a class="button button-danger" href="#">Danger</a> <a class="button button-small" href="#">Small</a> <a class="button button-primary button-small" href="#">Small primary</a> <a class="button button-icon" href="#" aria-label="Help">?</a> <span class="button" aria-disabled="true">Unavailable</span> <span class="button button-off">Claimed</span></p>
+      <ul class="segmented"><li><a href="#" aria-current="page">General</a></li><li><a href="#">Leagues</a></li><li><a href="#">Friends</a></li></ul>
+      <ul class="chips"><li><a href="#" aria-current="page">All</a></li><li><a href="#">Top</a></li><li><a href="#">Jungle</a></li><li><a href="#">Mid</a></li></ul>
+      <p class="notice"><svg class="icon" aria-hidden="true"><use href="#n-i"></use></svg><span>Unopened packs: 5. <a href="#">Open packs</a></span></p>
+      <p class="notice notice-warn"><svg class="icon" aria-hidden="true"><use href="#n-w"></use></svg><span><span class="notice-title">Saved as a draft.</span> Two slots are empty: they score 0 points.</span></p>
+      <p class="notice notice-error"><svg class="icon" aria-hidden="true"><use href="#n-e"></use></svg><span><span class="notice-title">The lineup was not saved.</span> It costs 51 and the cap is 48.</span></p>
+      <div class="panel panel-narrow"><h2>Panel</h2><div class="field"><label for="vc-input">Invite code</label><input class="input" id="vc-input" value="FRIDAY-DRAFT"></div><p class="hint">A hint under a field.</p><button class="button button-primary" type="button">Join</button></div>\`;
+    document.querySelector('main h1').after(kit);
+    scrollTo(0, 0);
+  })()`,
+};
+
+const e0: ElementSpec = {
+  id: 'E0',
+  title: 'Menus and global UI shell: bar, tabs, title band, phone bar, shared components, footer',
+  visits: [
+    {
+      // Signed in, inside a competition: the bar with the tabs, the cluster and the title band under it.
+      url: lec('lineup'),
+      viewports: ['mobile', 'tablet', 'laptop', 'desktop'],
+      shots: [
+        { name: 'lineup-top', clip: ['#vc-top'], pad: 0, viewports: ['tablet', 'laptop', 'desktop'], actions: [topStrip(220)] },
+        { name: 'lineup-first-screen', viewportOnly: true },
+        { name: 'phone-bar', clip: ['.tabs'], pad: 10, keepFixed: true, viewports: ['mobile'] },
+        { name: 'footer', clip: ['.site-footer'], pad: 0, viewports: ['mobile', 'desktop'] },
+      ],
+    },
+    {
+      // Keyboard focus on the bar: the ring is drawn on every control.
+      url: lec('ranking'),
+      viewports: ['desktop'],
+      shots: [
+        { name: 'focus-tab', clip: ['#vc-top'], pad: 0, actions: [topStrip(120), { do: 'focus', selector: '.tabs a', nth: 1 }, { do: 'wait', ms: 100 }] },
+        { name: 'focus-profile', clip: ['#vc-top'], pad: 0, actions: [{ do: 'focus', selector: '.shell-profile' }, { do: 'wait', ms: 100 }] },
+      ],
+    },
+    { url: lec('lineup'), lang: 'es', viewports: ['mobile', 'laptop', 'desktop'], shots: [{ name: 'lineup-top-es', clip: ['#vc-top'], pad: 0, viewports: ['laptop', 'desktop'], actions: [topStrip(220)] }, { name: 'phone-bar-es', clip: ['.tabs'], pad: 10, keepFixed: true, viewports: ['mobile'] }] },
+    // A newcomer: nothing unopened but the welcome pack, a short name.
+    { url: lec('packs'), as: 'casual', viewports: ['mobile', 'desktop'], shots: [{ name: 'packs-top-casual', clip: ['#vc-top'], pad: 0, viewports: ['desktop'], actions: [topStrip(220)] }, { name: 'packs-first-screen-casual', viewportOnly: true, viewports: ['mobile'] }] },
+    // Signed in, outside a competition: the switch is the plain link, there are no tabs and no wallet.
+    { url: '/competitions', viewports: ['mobile', 'desktop'], shots: [{ name: 'competitions-top', clip: ['#vc-top'], pad: 0, actions: [topStrip(220)] }] },
+    { url: '/account', viewports: ['desktop'], shots: [{ name: 'account-top', clip: ['#vc-top'], pad: 0, actions: [topStrip(220)] }] },
+    // Signed out: the brand, the language and the sign-in button.
+    { url: '/', as: 'anon', viewports: ['mobile', 'tablet', 'desktop'], shots: [{ name: 'signed-out-top', clip: ['#vc-top'], pad: 0, actions: [topStrip(220)] }] },
+    { url: '/no-such-page', as: 'anon', viewports: ['mobile', 'desktop'], shots: [{ name: 'not-found' }] },
+    // The shared components on one sheet (built in the page from the shell's own classes).
+    { url: '/about', viewports: ['mobile', 'desktop'], shots: [{ name: 'components', clip: ['#vc-kit'], pad: 16, actions: [KIT, { do: 'wait', ms: 200 }] }] },
+  ],
+  motions: [],
+};
 
 // --- E1 — cards ---------------------------------------------------------------------------------------------------
 
@@ -547,4 +629,4 @@ const e8: ElementSpec = {
   motions: [],
 };
 
-export const ELEMENTS: ElementSpec[] = [e1, e2, e3, e4, e5, e6, e7, e8];
+export const ELEMENTS: ElementSpec[] = [e0, e1, e2, e3, e4, e5, e6, e7, e8];

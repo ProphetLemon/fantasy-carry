@@ -106,7 +106,8 @@ declare module 'fastify' {
   interface FastifyReply {
     /**
      * Renders `template` inside the shared layout. The template and layout
-     * read `title`, `heading`, `t`, `lang` and the footer data from `it`.
+     * read `title`, `heading`, `t`, `lang`, the footer data and `viewer` (who is
+     * signed in, `{ name }` or null) from `it`.
      */
     page(template: string, data?: Partial<PageData>): Promise<FastifyReply>;
   }
@@ -188,6 +189,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.decorateReply('page', async function page(this: FastifyReply, template, data = {}) {
     const request = this.request;
     const path = request.url.split('?')[0] ?? '/';
+    // Who is signed in, for the shell's profile chip (the session's user was loaded in `onRequest`: no query here).
+    // A page that names its viewer must never be stored by a shared cache; a header the route already set stays.
+    const user = await request.getUser();
+    if (user && !this.hasHeader('cache-control')) this.header('cache-control', 'private, no-store');
     return this.view(template, {
       lang: request.lang,
       t: request.t,
@@ -200,6 +205,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       riotNotice: RIOT_NOTICE,
       sourceUrl,
       ...data,
+      // Last, so no route can name someone other than the session's user.
+      viewer: user ? { name: user.displayName } : null,
     });
   });
 
