@@ -204,7 +204,7 @@ export const es: Record<MessageKey, string> = {
   'cards.spare': 'Copias sobrantes: {list}',
   'cards.spareEntry': '{count} {tier}',
   'cards.canTierUp': 'Cartas que puedes subir de nivel: {count}.',
-  'cards.tierUp': 'Subir de nivel',
+  'cards.tierUp': 'Subir',
   'cards.none': 'Todavía no hay cartas aquí.',
   'tierUp.documentTitle': 'Subir de nivel a {name} · Fantasy Carry',
   'tierUp.heading': 'Subir de nivel',
@@ -501,6 +501,14 @@ export const es: Record<MessageKey, string> = {
   'lineup.unit.s': 's',
   'notify.openPack': 'Abrir sobre',
   'notify.openPacks': 'Abrir {count} sobres',
+  // E5 collection
+  'cards.raiseShow': 'Para subir',
+  'cards.showAll': 'Mostrar todas las cartas',
+  'cards.new': 'Recién subida',
+  'cards.emptyOpen': 'Abrir un sobre',
+  'cards.featured': 'Más copias',
+  'cards.share': 'de tus {total} cartas',
+  'cards.shareRole': 'de tus {total} cartas de {role}',
   // E6 ranking
   'rk.openSeats': '{count} plazas libres',
   'rk.openSeat': '1 plaza libre',

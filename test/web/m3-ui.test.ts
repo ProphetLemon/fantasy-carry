@@ -537,6 +537,98 @@ describe('collection and tier-up', () => {
     assert.deepEqual(rows.map((row) => [row.tier, row.copies]), [['blue', 1], ['green', 0]]);
   });
 
+  test('the call to action filters to the cards that can be raised; copies sit on the card and a raised card is marked', async () => {
+    clock.now = DAY1;
+    const { browser, userId } = await member();
+    const playerId = seed.player('Charlie', 'Jungle');
+    await addCardCopies(testDb.sql, scope(userId), [
+      { card: playerCard(playerId), tier: 'green', count: 3 },
+      { card: playerCard(seed.player('Bravo', 'Top')), tier: 'green' },
+    ]);
+    const all = (await browser.get('/c/lec/cards')).body;
+    assert.match(all, /<a class="vault-cta" href="\/c\/lec\/cards\?raise=1">/);
+    // The ribbon carries the count of a card ready to rise; the others show how far they are.
+    assert.match(tierSection(all, 'green'), /<em aria-hidden="true">&times;3<\/em>/);
+    assert.match(tierSection(all, 'green'), /<b>1\/3<\/b>/);
+    assert.doesNotMatch(all, /is-new/);
+
+    const ready = (await browser.get('/c/lec/cards?raise=1')).body;
+    assert.ok(textOf(ready).includes('Charlie Jungle') && !textOf(ready).includes('Bravo Top'), textOf(ready));
+    assert.match(ready, /<a class="vault-cta" href="\/c\/lec\/cards">/);
+
+    const none = (await browser.get('/c/lec/cards?role=Mid&raise=1')).body;
+    assert.ok(textOf(none).includes(say('cards.none')) && textOf(none).includes(say('cards.showAll')), textOf(none));
+
+    const raised = await browser.post(`/c/lec/cards/tier-up/player/${playerId}`, {});
+    const done = (await browser.get(String(raised.headers.location))).body;
+    assert.equal(done.match(/<li class="vault-card[^"]* is-new"[^>]*>/g)?.length, 1);
+    assert.ok(textOf(tierSection(done, 'blue')).includes(say('cards.new')), textOf(done));
+  });
+
+  test('a card face carries one stat; spare copies are a detail that hover and keyboard focus reveal', async () => {
+    clock.now = DAY1;
+    const { browser, userId } = await member();
+    await addCardCopies(testDb.sql, scope(userId), [
+      { card: playerCard(seed.player('Charlie', 'Jungle')), tier: 'green', count: 3 },
+      { card: playerCard(seed.player('Bravo', 'Top')), tier: 'blue' },
+      { card: playerCard(seed.player('Bravo', 'Top')), tier: 'green' },
+    ]);
+    const body = (await browser.get('/c/lec/cards')).body;
+    const cells = body.match(/<li class="vault-card[\s\S]*?<\/li>/g) ?? [];
+    const cell = (name: string) => cells.find((html) => textOf(html).includes(name)) ?? assert.fail(name);
+    const detail = (html: string) => textOf(/<span class="vault-detail">([\s\S]*?)<\/span>\s*(?=<span class="vault-copies|<span class="vault-new|<a |<\/li>)/.exec(html)?.[1] ?? '');
+
+    const ready = cell('Charlie Jungle');
+    assert.match(ready, /class="button-raise"/);
+    assert.doesNotMatch(ready, /vault-copies|vault-spare|tabindex/);
+
+    const spare = cell('Bravo Top');
+    assert.match(spare, /^<li class="vault-card[^"]*" tabindex="0">/);
+    assert.match(spare, /class="vault-copies"/);
+    assert.doesNotMatch(spare, /vault-spare/);
+    const list = say('cards.spareEntry', { count: '1', tier: say('tier.2') });
+    assert.ok(detail(spare).includes(say('cards.spare', { list })), detail(spare));
+
+    const base = cell('Alpha Top');
+    assert.doesNotMatch(base, /vault-copies|tabindex/);
+    assert.ok(detail(base).includes(say('cards.base')), detail(base));
+  });
+
+  test('each tier header says its share of your cards; a long shelf leads with its most collected card', async () => {
+    clock.now = DAY1;
+    const { browser, userId } = await member();
+    const blueOnes: [...Parameters<typeof seed.player>, number][] = [
+      ['Alpha', 'Top', 1], ['Alpha', 'Mid', 1], ['Bravo', 'Top', 1], ['Charlie', 'Jungle', 2], ['Delta', 'Bot', 1],
+    ];
+    await addCardCopies(testDb.sql, scope(userId), [
+      ...blueOnes.map(([team, role, count]) => ({ card: playerCard(seed.player(team, role)), tier: 'blue' as const, count })),
+      { card: playerCard(seed.player('Bravo', 'Mid')), tier: 'green', count: 2 },
+    ]);
+    const body = (await browser.get('/c/lec/cards')).body;
+    const blue = tierSection(body, 'blue');
+    const green = tierSection(body, 'green');
+    const heading = (html: string) => textOf(/<h2[\s\S]*?<\/h2>/.exec(html)?.[0] ?? '');
+    assert.ok(heading(blue).includes(`5 ${say('cards.share', { total: '20' })}`), heading(blue));
+    assert.ok(heading(green).includes(`1 ${say('cards.share', { total: '20' })}`), heading(green));
+
+    // Five cards or more: the most collected one leads as the hero. Fewer: no hero.
+    assert.match(body, /<section class="vault-tier t3 has-hero" id="tier-blue"/);
+    assert.match(blue, /<li class="vault-card[^"]* is-featured/);
+    assert.ok(blue.indexOf('Charlie Jungle') < blue.indexOf('Alpha Mid'));
+    assert.ok(textOf(blue).includes(say('cards.featured')), textOf(blue));
+    assert.doesNotMatch(green, /is-featured/);
+    // A shelf of base cards has a hero too, without the claim of having copies.
+    assert.match(tierSection(body, 'gray'), /is-featured/);
+    assert.ok(!textOf(tierSection(body, 'gray')).includes(say('cards.featured')));
+    // Two copies or more get the foil finish.
+    assert.equal(blue.match(/<li class="vault-card[^"]* is-foil/g)?.length, 1);
+    assert.equal(green.match(/<li class="vault-card[^"]* is-foil/g)?.length, 1);
+    assert.match(body, /<ul class="segmented"/);
+
+    const mid = (await browser.get('/c/lec/cards?role=Mid')).body;
+    assert.ok(textOf(mid).includes(say('cards.shareRole', { total: '4', role: say('slot.Mid') })), textOf(mid));
+  });
+
   test('tier-up needs a CSRF token and a membership, and an unknown card is a 404', async () => {
     clock.now = DAY1;
     const { browser, userId } = await member();
