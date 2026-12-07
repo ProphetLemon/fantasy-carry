@@ -58,7 +58,12 @@ describe('item view model (E3)', () => {
     }
     // Player kills and team kills are different goals: they do not share a drawing.
     assert.equal(emblems.size, PLAYER_ITEM_STATS.length + COACH_ITEM_STATS.length);
-    for (const id of ['r-any', 'i-clock']) assert.equal(sprite.split(`<symbol id="${id}"`).length - 1, 1, `symbol ${id}`);
+    for (const id of ['ri-top', 'ri-jgl', 'ri-mid', 'ri-adc', 'ri-sup', 'ri-co', 'ri-any', 'i-clock']) {
+      assert.equal(sprite.split(`<symbol id="${id}"`).length - 1, 1, `symbol ${id}`);
+    }
+    // Every emblem is struck by the same relief filter: one key light for the whole set.
+    assert.equal(sprite.split('<filter id="e-relief"').length - 1, 1);
+    assert.equal(sprite.split('<feDistantLight azimuth="225"').length - 1, 2);
     // Drawn by us: no image and nothing from another origin.
     const block = sprite.slice(sprite.indexOf('<!-- E3 item emblems -->'));
     assert.doesNotMatch(block, /<image|href="http|url\(http/);
@@ -76,12 +81,16 @@ describe('item view model (E3)', () => {
     assert.equal(atMost.goalPer, es['item.perGame']);
   });
 
-  test('the bonus and the cost are a number and a label each; an item for any role has a role glyph too', () => {
+  test('the bonus and the cost are a number and a label each; every slot, and any role, has its own role mark', () => {
     const gold = itemView(t, 'en', definition());
     assert.deepEqual({ bonus: gold.bonus, unit: gold.bonusUnit, cost: gold.costValue, label: gold.costLabel }, { bonus: '+25', unit: 'pts', cost: '4', label: 'Cost' });
-    assert.equal(gold.roleIcon, 'r-top');
-    assert.equal(itemView(t, 'en', definition({ stat: 'deaths', role: null })).roleIcon, 'r-any');
-    assert.equal(itemView(t, 'en', definition({ target: 'coach', stat: 'towers', role: null })).roleIcon, 'r-co');
+    assert.equal(gold.roleIcon, 'ri-top');
+    assert.deepEqual(
+      (['Jungle', 'Mid', 'Bot', 'Support'] as const).map((role) => itemView(t, 'en', definition({ role })).roleIcon),
+      ['ri-jgl', 'ri-mid', 'ri-adc', 'ri-sup'],
+    );
+    assert.equal(itemView(t, 'en', definition({ stat: 'deaths', role: null })).roleIcon, 'ri-any');
+    assert.equal(itemView(t, 'en', definition({ target: 'coach', stat: 'towers', role: null })).roleIcon, 'ri-co');
   });
 
   test('a status is a short pill with the full words kept; no status, no pill', () => {
@@ -116,15 +125,16 @@ describe('what the item view model already did (preserved)', () => {
 });
 
 describe('item card markup (E3)', () => {
-  test('the card draws the emblem, the bonus badge, the cost gem, the stat line and the role with its glyph', () => {
+  test('the card draws the emblem in relief, the bonus and cost tabs, the goal plate and the role with its mark', () => {
     const html = render(itemView(t, 'en', definition()));
     assert.match(html, /^<span class="item t5"/);
     assert.match(html, /<span class="item-medal" aria-hidden="true">/);
-    assert.equal(html.split('<use href="#e-damage"').length - 1, 3, 'the emblem and its two light passes');
+    assert.match(html, /<use href="#e-damage" filter="url\(#e-relief\)"><\/use>/);
     assert.match(html, /<span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span>/);
-    assert.match(html, /<span class="item-cost">.*<use href="#gem">.*<b>4<\/b>.*<small>Cost<\/small><\/span>/s);
-    assert.match(html, /<use href="#r-top">/);
-    assert.match(html, /<use href="#t5">/);
+    assert.match(html, /<span class="item-cost"><b>4<\/b><small>Cost<\/small><\/span>/);
+    assert.match(html, /<use href="#ri-top">/);
+    // The tier's name is not a line of the card any more: it is read (and shown in forced colors).
+    assert.match(html, /<span class="item-tier"><span>Gold item<\/span><\/span>/);
     const text = textOf(html);
     for (const words of ['Damage to champions', 'Gold item', 'Top', '≥ 23,000 DMG per game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
       assert.ok(text.includes(words), `${words} in: ${text}`);

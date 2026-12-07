@@ -35,6 +35,17 @@ const EMBLEMS: Record<string, string> = {
   void_grubs: 'e-grubs',
 };
 
+/** The role marks drawn for item cards (`views/icons.eta`): one per slot, and one for an item any role can use. */
+const ROLE_MARKS: Record<keyof typeof ROLE_ICONS | 'any', string> = {
+  Top: 'ri-top',
+  Jungle: 'ri-jgl',
+  Mid: 'ri-mid',
+  Bot: 'ri-adc',
+  Support: 'ri-sup',
+  Coach: 'ri-co',
+  any: 'ri-any',
+};
+
 /** When an item expires: the exact instant (rewritten in the browser's zone) and the time left when the page was drawn. */
 export interface ItemExpiry {
   iso: string;
@@ -143,7 +154,7 @@ export function itemView(t: Translate, language: Language, definition: ItemDefin
     tierLabel: fill(t('item.tier'), { tier: tierName(t, definition.tier) }),
     name: stat.charAt(0).toLocaleUpperCase(LOCALES[language]) + stat.slice(1),
     role: coach ? t('slot.Coach') : definition.role ? t(`slot.${definition.role}`) : t('item.anyRole'),
-    roleIcon: coach ? ROLE_ICONS.Coach : definition.role ? ROLE_ICONS[definition.role] : 'r-any',
+    roleIcon: ROLE_MARKS[coach ? 'Coach' : (definition.role ?? 'any')],
     emblem: coach && definition.stat === 'kills' ? 'e-team-kills' : (EMBLEMS[definition.stat] ?? 'e-kills'),
     goal: fill(t(definition.op === '>=' ? 'item.goal.atLeast' : 'item.goal.atMost'), { bonus, stat, value }),
     goalOp: definition.op === '>=' ? '≥' : '≤',
