@@ -1,6 +1,17 @@
+    <div class="rk-head">
+<% if (it.total) { %>
+      <p class="rk-total"><small><%= it.t('ranking.yourPoints') %></small> <b><%= it.total %></b></p>
+<% } %>
     <nav aria-label="<%= it.t('leagues.switch.label') %>">
-      <ul class="chips">
-        <li><a href="/c/<%= it.slug %>/ranking"<% if (it.view === 'general') { %> aria-current="page"<% } %>><%= it.t('leagues.switch.general') %></a></li>
-        <li><a href="/c/<%= it.slug %>/leagues"<% if (it.view === 'leagues') { %> aria-current="true"<% } %>><%= it.t('leagues.switch.leagues') %></a></li>
+      <ul class="segmented">
+        <li><a href="/c/<%= it.slug %>/ranking"<% if (it.view === 'general') { %> aria-current="page"<% } %>><%~ include('icon', { id: 'rk' }) %><%= it.t('leagues.switch.general') %></a></li>
+        <li><a href="/c/<%= it.slug %>/leagues"<% if (it.view === 'leagues') { %> aria-current="true"<% } %>><%~ include('icon', { id: 'cd' }) %><%= it.t('leagues.switch.leagues') %></a></li>
       </ul>
     </nav>
+<% if (it.help) { %>
+      <details class="rk-help">
+        <summary><span aria-hidden="true">?</span><span class="visually-hidden"><%= it.t('rk.about') %></span></summary>
+        <p><%= it.help %></p>
+      </details>
+<% } %>
+    </div>
