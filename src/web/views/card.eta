@@ -7,7 +7,7 @@
   const roleIcon = { Top: 'r-top', Jungle: 'r-jgl', Mid: 'r-mid', Bot: 'r-adc', Support: 'r-sup', Coach: 'r-co' }[card.role];
   const splash = !card.coach && card.art ? card.art.splash : null;
 %><span class="card t<%= card.tier %><% if (card.coach) { %> card-coach<% } %><% if (card.flagged) { %> card-flagged<% } %>"><span class="card-in">
-<% if (card.cost) { %><span class="card-cost"><%~ include('icon', { id: 'gem' }) %><span class="visually-hidden"><%= it.t('card.cost') %> </span><b><%= card.cost %></b></span>
+<% if (card.cost) { %><span class="card-cost"><%~ include('icon', { id: 'gem' }) %><span class="visually-hidden"><%= it.t('card.cost') %> </span><b<% if (String(card.cost).length > 1) { %> class="card-cost-wide"<% } %>><%= card.cost %></b></span>
 <% } %><span class="card-body"><% if (card.coach && card.emblem) { %><span class="emblem emblem-card<% if (card.emblem.length > 2) { %> emblem-n<%= Math.min(card.emblem.length, 4) %><% } %>" aria-hidden="true"><span><%= card.emblem %></span></span><% } else { %><% if (splash) { %><img class="card-splash" src="<%= splash %>" alt="<%= card.art.alt %>" width="308" height="560" loading="lazy" decoding="async"><% } %><%~ include('card-art', { art: card.art, icon: roleIcon, size: 64 }) %><% } %></span>
 <span class="card-plate"><span class="card-name<% if (card.name.length > 17) { %> card-name-xlong<% } else if (card.name.length > 12) { %> card-name-long<% } %>"><%= card.name %></span>
 <span class="card-tier"><%~ include('icon', { id: 't' + card.tier }) %><span class="card-tier-name"><%= it.t('tier.' + card.tier) %></span></span>
