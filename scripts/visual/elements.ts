@@ -485,9 +485,21 @@ const e6: ElementSpec = {
   visits: [
     {
       url: lec('ranking'),
-      shots: [{ name: 'ranking' }, { name: 'ranking-table', clip: ['table.table-rank', 'table'], pad: 12 }, { name: 'ranking-header', clip: ['.score'], pad: 12 }],
+      shots: [{ name: 'ranking' }, { name: 'ranking-table', clip: ['table.table-rank', 'table'], pad: 12 }, { name: 'ranking-header', clip: ['.rk-hero'], pad: 12 }, { name: 'ranking-first-screen', viewportOnly: true }],
     },
-    { url: lec('leagues'), shots: [{ name: 'leagues-list' }] },
+    { url: lec('leagues'), shots: [{ name: 'leagues-list' }, { name: 'leagues-first-screen', viewportOnly: true }] },
+    {
+      url: lec('leagues'),
+      viewports: ['desktop'],
+      shots: [{ name: 'leagues-help', viewportOnly: true, actions: [{ do: 'eval', script: "document.querySelector('.rk-help summary').click()" }, { do: 'wait', ms: 200 }] }],
+    },
+    {
+      url: lec('leagues'),
+      viewports: ['desktop'],
+      shots: [
+        { name: 'leagues-create-open', clip: ['.rk-grid'], pad: 24, actions: [{ do: 'eval', script: "document.querySelector('.rk-new summary').click()" }, { do: 'wait', ms: 250 }] },
+      ],
+    },
     {
       url: (world) => lec(`leagues/${world.leagues.owned}`),
       shots: [
@@ -500,10 +512,18 @@ const e6: ElementSpec = {
     { url: (world) => lec(`leagues/${world.leagues.joined}`), shots: [{ name: 'league-member' }] },
     { url: lec('leagues'), as: 'casual', shots: [{ name: 'leagues-list-casual' }] },
     {
+      // Design preview only: the fixture's viewer leads no league, so the first card is restyled in the page as 1st.
+      url: lec('leagues'),
+      viewports: ['desktop'],
+      shots: [{ name: 'leagues-first-place-preview', clip: ['.rk-grid'], pad: 32, actions: [{ do: 'eval', script: "const card = document.querySelector('.rk-card'); card.className = card.className.replace(/rk-f./, 'rk-f1'); card.insertAdjacentHTML('afterbegin', '<span class=rk-sheen></span>'); const medal = card.querySelector('.rk-medal'); medal.className = 'rk-medal rk-m1'; medal.innerHTML = '<span>1<sup>st</sup></span>'; card.querySelector('.rk-facts small').textContent = 'Lead'; card.querySelector('.rk-facts b').textContent = '+42.7';" }, { do: 'wait', ms: 300 }] }],
+    },
+    {
       url: (world) => `/leagues/join/${world.leagues.ownedCode}`,
       as: 'anon',
       shots: [{ name: 'invite-signed-out' }],
     },
+    { url: (world) => `/leagues/join/${world.leagues.ownedCode}`, lang: 'es', viewports: ['mobile'], as: 'anon', shots: [{ name: 'invite-es' }] },
+    { url: lec('ranking'), lang: 'es', shots: [{ name: 'ranking-es' }] },
   ],
   motions: [],
 };

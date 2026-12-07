@@ -1,5 +1,9 @@
+<div class="rk rk-join">
+<section class="rk-invite rk-plate<% if (it.state === 'signedOut') { %> sign-in<% } %>">
+  <div class="rk-banner">
+<%~ include('ranking', { part: 'crest', crest: { letters: '', hue: 0, shape: 0, mark: 3 }, metal: it.state === 'refused' ? 'm1' : 'm5' }) %>
+  </div>
 <% if (it.state === 'signedOut') { %>
-    <section class="panel panel-narrow sign-in">
       <p><%= it.t('join.signIn') %></p>
 <% if (it.inviteRequired) { %>
       <form class="stack" method="get">
@@ -33,9 +37,7 @@
       </ul>
 <% } %>
       <p class="small"><a href="/privacy"><%= it.t('home.privacyLink') %></a></p>
-    </section>
 <% } else if (it.state === 'confirm') { %>
-    <section class="panel panel-narrow">
       <p><%= it.text %></p>
 <% if (it.also) { %>
 <%~ include('notice', { icon: 'n-i', text: it.also }) %>
@@ -45,8 +47,9 @@
         <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
         <button class="button button-primary button-block" type="submit"><%= it.t('join.button') %></button>
       </form>
-    </section>
 <% } else { %>
     <div class="notice notice-error" role="alert"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('leagues.errorTitle') %></p><p><%= it.error %></p></div></div>
     <p><a class="button" href="/competitions"><%= it.t('join.toCompetitions') %></a></p>
 <% } %>
+</section>
+</div>

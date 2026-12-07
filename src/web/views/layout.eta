@@ -23,7 +23,7 @@
   <header class="site-header">
     <a class="brand" href="/?lang=<%= it.lang %>" aria-label="<%= it.t('layout.homeLink') %>"><span class="brand-mark" aria-hidden="true">FC</span><%= it.t('site.name') %></a>
     <nav class="site-nav" aria-label="<%= it.t('nav.main') %>">
-      <a href="/competitions"><%= it.t('nav.competitions') %></a>
+      <a href="/competitions"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 2h10v2h3v3a4 4 0 01-3.6 4A5 5 0 0111 13.9V16h3v2H6v-2h3v-2.1A5 5 0 015.6 11 4 4 0 012 7V4h3zM4 6v1a2 2 0 001 1.7V6zm11 0v2.7A2 2 0 0016 7V6z"/></svg><%= it.t('nav.competitions') %></a>
     </nav>
   </header>
   <main id="main" tabindex="-1">

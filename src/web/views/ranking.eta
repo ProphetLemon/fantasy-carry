@@ -1,4 +1,60 @@
+<% if (it.part === 'crest') { %>
+<%/* Our own emblem from a name (never a logo): silhouette, enamel and ordinary are picked by `crestOf`. */%>
+<% const shape = ['M50 3 95 17V62Q91 92 50 111 9 92 5 62V17Z', 'M50 2 94 28V83L50 110 6 83V28Z', 'M7 6H76L93 23V84L50 110 7 84Z'][it.crest.shape]; %>
+<svg class="crest c<%= it.crest.hue %>" viewBox="0 0 100 112" aria-hidden="true" focusable="false"><path d="<%= shape %>" fill="url(#<%= it.metal || 'm1' %>)"/><g transform="translate(7 7.8) scale(.86)"><path class="crest-field" d="<%= shape %>"/><path class="crest-mark" d="<%= ['M36 14H64V90L50 99 36 90Z', 'M12 70 50 42 88 70V86L50 58 12 86Z', 'M14 66 66 14H86V24L26 84Z', 'M50 20 86 56 50 92 14 56ZM50 34 28 56 50 78 72 56Z'][it.crest.mark] %>"/><path class="crest-shade" d="M50 56H93V62Q88 88 50 106Z"/></g><path class="crest-gloss" d="M15 22 50 11 85 22V38Q52 36 15 60Z"/><% if (it.crest.letters) { %><text x="50" y="71" text-anchor="middle"><%= it.crest.letters %></text><% } else { %><path d="M37 52h26v24H37zM42 52v-7a8 8 0 0116 0v7" fill="none" stroke="#fff" stroke-width="5"/><% } %></svg>
+<% } else if (it.part === 'stats') { %>
+      <div class="rk-stats">
+        <p><small><%= it.t('ranking.yourRank') %></small> <b class="rk-medal rk-m<%= it.stat.place %>"><span><%= it.stat.rank %><sup><%= it.stat.suffix %></sup></span></b></p>
+        <p class="rk-score"><small><%= it.t('ranking.yourPoints') %></small> <b><%= it.stat.points %></b></p>
+      </div>
+<% } else if (it.part === 'seats') { %>
+      <div class="rk-seats">
+        <span class="rk-dots" aria-hidden="true"><% for (const dot of it.seat.dots) { %><i class="c<%= dot.hue %>"><%= dot.letters %></i><% } %><% if (it.seat.more) { %><i class="rk-more">+<%= it.seat.more %></i><% } %><% if (it.seat.open) { %><i class="rk-free">+</i><% } %></span>
+        <p><b><%= it.seat.count %></b> <small><%= it.seat.left %></small></p>
+        <svg class="rk-bar" viewBox="0 0 <%= it.seat.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.seat.size %>" height="1"/><rect class="rk-cap" x="<%= it.seat.size - 0.2 %>" width="0.2" height="1"/></svg>
+      </div>
+<% } else if (it.part === 'gap') { %>
+      <p class="rk-gap"><%= it.mine.gap %><svg class="rk-share" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.mine.share %>" height="5"/></svg></p>
+<% } else if (it.part === 'board') { %>
+<% if (it.podium) { %>
+      <ol class="rk-podium" aria-hidden="true">
+<% for (const [place, entry] of it.entries.slice(0, 3).entries()) { %>
+        <li class="rk-place rk-p<%= place + 1 %><% if (entry.you) { %> is-me<% } %>">
+<%~ include('ranking', { part: 'crest', crest: entry.crest, metal: ['m5', 'm1', 'm5'][place] }) %>
+          <b><%= entry.name %></b>
+<% if (entry.you) { %>
+          <span class="rk-pill rk-pill-you"><%= it.t('rk.you') %></span>
+<% } %>
+          <span><%= entry.points %></span>
+          <span class="rk-step"><%= entry.rank %></span>
+        </li>
+<% } %>
+      </ol>
+<% } %>
+      <table class="table table-rank">
+        <caption class="visually-hidden"><%= it.caption %></caption>
+        <thead>
+          <tr><th scope="col"><%= it.t('ranking.rank') %></th><th scope="col"><%= it.t('ranking.player') %></th><th scope="col" class="num"><%= it.t('ranking.points') %></th></tr>
+        </thead>
+        <tbody>
+<% for (const entry of it.entries) { %>
+          <tr<% if (entry.you) { %> class="is-you"<% } %>>
+            <th scope="row"><%= entry.rank %></th>
+            <td><div class="rk-who">
+<%~ include('ranking', { part: 'crest', crest: entry.crest }) %>
+              <span><b class="rk-name"><%= entry.name %></b><% if (entry.you) { %> <%= it.t('ranking.you') %><% } %><svg class="rk-share" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= entry.share %>" height="5"/></svg></span>
+<% if (entry.move) { %>
+              <span class="rk-move <%= entry.move.dir %>"><svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="<%= entry.move.path %>"/></svg><span aria-hidden="true"><%= entry.move.by %></span><span class="visually-hidden"><%= entry.move.label %></span></span>
+<% } %>
+            </div></td>
+            <td class="num"><%= entry.points %></td>
+          </tr>
+<% } %>
+        </tbody>
+      </table>
+<% } else { %>
 <%~ include('competition-nav') %>
+<div class="rk">
 <% if (it.member) { %>
 <%~ include('ranking-switch', { t: it.t, slug: it.nav.slug, view: 'general' }) %>
 <% } %>
@@ -6,25 +62,14 @@
 <%~ include('notice', { icon: 'n-i', text: it.t('ranking.empty') }) %>
 <% } else { %>
 <% if (it.mine) { %>
-    <div class="score">
-      <p><small><%= it.t('ranking.yourRank') %></small> <b class="score-big"><%= it.mine.rank %></b></p>
-      <p><small><%= it.t('ranking.yourPoints') %></small> <b class="score-side"><%= it.mine.points %></b></p>
+    <div class="rk-card rk-hero rk-f<%= it.mine.place %>">
+<%~ include('ranking', { part: 'crest', crest: it.mine.crest }) %>
+<%~ include('ranking', { part: 'stats', stat: it.mine }) %>
+<%~ include('ranking', { part: 'gap' }) %>
     </div>
 <% } %>
-    <table class="table table-rank">
-      <caption><%= it.t('ranking.caption') %></caption>
-      <thead>
-        <tr><th scope="col"><%= it.t('ranking.rank') %></th><th scope="col"><%= it.t('ranking.player') %></th><th scope="col" class="num"><%= it.t('ranking.points') %></th></tr>
-      </thead>
-      <tbody>
-<% for (const entry of it.entries) { %>
-        <tr<% if (entry.you) { %> class="is-you"<% } %>>
-          <th scope="row"><%= entry.rank %></th>
-          <td><%= entry.name %><% if (entry.you) { %> <%= it.t('ranking.you') %><% } %></td>
-          <td class="num"><%= entry.points %></td>
-        </tr>
-<% } %>
-      </tbody>
-    </table>
+<%~ include('ranking', { part: 'board', caption: it.t('ranking.caption') }) %>
     <p class="muted small"><%= it.t('ranking.note') %></p>
+<% } %>
+</div>
 <% } %>

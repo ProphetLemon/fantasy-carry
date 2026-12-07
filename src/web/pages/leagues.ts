@@ -17,6 +17,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isMember, PROVIDERS } from '../../accounts/index.ts';
 import type { User } from '../../accounts/index.ts';
 import { isLocked, loadCompetitionWeeks } from '../../game/weeks/index.ts';
+import { competitionRanking } from '../../lineups/index.ts';
+import type { RankingEntry } from '../../lineups/index.ts';
 import type { CompetitionWeek } from '../../game/weeks/index.ts';
 import {
   createLeague,
@@ -40,6 +42,112 @@ import { fill, formatPoints } from './format.ts';
 import { NO_STORE } from './kit.ts';
 import type { MemberContext, PageKit } from './kit.ts';
 import { latestSeason } from './queries.ts';
+
+// --- View model of the standings (also used by the general ranking) ------------------------------------------
+
+/** Our own emblem for a name (never a logo): its initials and a silhouette, enamel and ordinary picked by hash. */
+export function crestOf(name: string) {
+  const words = name.match(/[\p{L}\p{N}]+/gu) ?? [name.trim() || '?'];
+  const [first = '', second] = words;
+  const letters = second ? [...first][0]! + [...second][0]! : [...first].slice(0, 2).join('');
+  let hash = 2166136261;
+  for (const char of name) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619) >>> 0;
+  return { letters: letters.toUpperCase(), shape: hash % 3, hue: (hash >>> 8) % 6, mark: (hash >>> 16) % 4 };
+}
+
+/** Ranks a subset of a ranking among itself, by the league rule (equal totals share a rank). */
+export function rankAmong(ranking: readonly RankingEntry[], ids: ReadonlySet<number>): RankingEntry[] {
+  const subset = ranking.filter((entry) => ids.has(entry.userId));
+  return subset.map((entry) => ({ ...entry, rank: 1 + subset.filter((other) => other.total > entry.total).length }));
+}
+
+/** "1st", "2.º"… as a suffix, and the medal of the first three (0: none). */
+function medalOf(request: FastifyRequest, rank: number) {
+  const form = new Intl.PluralRules(request.lang, { type: 'ordinal' }).select(rank);
+  return { rank, suffix: request.t(`rk.ord.${form}` as MessageKey), place: rank <= 3 ? rank : 0 };
+}
+
+/** The nearest rival's distance: how far behind the leader, or how far ahead of the next when leading. */
+function leadGap(request: FastifyRequest, table: readonly RankingEntry[], userId: number) {
+  const { t, lang } = request;
+  const own = table.find((entry) => entry.userId === userId);
+  const rival = own && (own.rank === 1 ? table.find((entry) => entry.userId !== userId) : table[0]);
+  if (!own || !rival) return { label: t('rk.alone'), value: '–' };
+  const sign = own.rank === 1 ? '+' : '−';
+  return {
+    label: t(own.rank === 1 ? 'rk.leadBy' : 'rk.toFirst'),
+    value: `${sign}${formatPoints(Math.abs(own.total - rival.total), lang)}`,
+  };
+}
+
+/** Who sits in a league, as a stack of monograms, and how many seats are left. */
+function seatsOf(request: FastifyRequest, names: readonly string[]) {
+  const { t } = request;
+  const open = LEAGUE_MAX_MEMBERS - names.length;
+  return {
+    dots: names.slice(0, 4).map(crestOf),
+    more: Math.max(0, names.length - 4),
+    size: names.length,
+    max: LEAGUE_MAX_MEMBERS,
+    open,
+    count: fill(t('leagues.members'), { count: String(names.length), max: String(LEAGUE_MAX_MEMBERS) }),
+    left: fill(t(open === 0 ? 'rk.full' : open === 1 ? 'rk.openSeat' : 'rk.openSeats'), { count: String(open) }),
+  };
+}
+
+/**
+ * The standings as the page draws them. Display names only (NFR-PRIV-6): no avatar, no ids. `previous` is the ranking
+ * one locked week earlier; without it no movement is shown.
+ */
+export function standings(
+  request: FastifyRequest,
+  ranking: readonly RankingEntry[],
+  userId: number,
+  previous: readonly RankingEntry[] | null = null,
+) {
+  const { t, lang } = request;
+  const best = ranking[0]?.total ?? 0;
+  const before = new Map(previous?.map((entry) => [entry.userId, entry.rank]));
+  const entries = ranking.map((entry) => {
+    const was = before.get(entry.userId);
+    const change = was === undefined ? null : was - entry.rank;
+    return {
+      ...medalOf(request, entry.rank),
+      name: entry.displayName,
+      you: entry.userId === userId,
+      points: formatPoints(entry.total, lang),
+      share: best > 0 ? Math.max(0, Math.round((entry.total / best) * 100)) : 0,
+      crest: crestOf(entry.displayName),
+      move:
+        change === null
+          ? null
+          : {
+              dir: change > 0 ? 'rk-up' : change < 0 ? 'rk-down' : 'rk-same',
+              path: change > 0 ? 'M1 7l4-4 4 4' : change < 0 ? 'M1 3l4 4 4-4' : 'M1 5h8',
+              by: change === 0 ? '' : String(Math.abs(change)),
+              short: fill(t(change > 0 ? 'rk.upShort' : change < 0 ? 'rk.downShort' : 'rk.held'), { n: String(Math.abs(change)) }),
+              label: fill(t(change > 0 ? 'rk.up' : change < 0 ? 'rk.down' : 'rk.same'), { n: String(Math.abs(change)) }),
+            },
+    };
+  });
+  const own = ranking.find((entry) => entry.userId === userId);
+  const above = own && ranking.findLast((entry) => entry.total > own.total);
+  const mine = own
+    ? {
+        ...medalOf(request, own.rank),
+        points: formatPoints(own.total, lang),
+        crest: crestOf(own.displayName),
+        // How far the viewer is towards the rank above (full at the top).
+        share: above && above.total > 0 ? Math.max(0, Math.round((own.total / above.total) * 100)) : best > 0 ? 100 : 0,
+        gap: above
+          ? fill(t('rk.behind'), { points: formatPoints(above.total - own.total, lang), rank: String(above.rank) })
+          : best > 0
+            ? t('rk.leading')
+            : '',
+      }
+    : null;
+  return { entries, mine, podium: entries.length >= 3 && best > 0 };
+}
 
 export interface LeaguePagesOptions {
   /** Origin of the invite links the owner copies: `AuthConfig.publicBaseUrl` (never taken from the request). */
@@ -100,6 +208,37 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
     const { t } = request;
     const leagues = await listMyLeagues(db, { userId: user.id, competitionSlug: competition.slug });
     const query = request.query as Record<string, unknown>;
+    // One competition ranking for every tile; each league is that ranking restricted to its members (L4).
+    const season = leagues.length === 0 ? null : await latestSeason(db, competition.slug);
+    const clock = now();
+    const general = season === null ? [] : await competitionRanking(db, competition.slug, season, undefined, clock);
+    // This week's movement: the same ranking one locked week earlier, computed once for every tile.
+    const earlier =
+      season === null ? undefined : (await loadCompetitionWeeks(db, competition.slug, season)).filter((week) => isLocked(week, clock)).at(-2);
+    const before = season === null || !earlier ? null : await competitionRanking(db, competition.slug, season, earlier, clock);
+    const own = general.find((entry) => entry.userId === user.id);
+    const tiles = await Promise.all(
+      leagues.map(async (league) => {
+        const found = await getLeague(db, { userId: user.id, leagueId: league.id });
+        const ids = new Set(found.ok ? found.league.members.map((member) => member.userId) : []);
+        const table = rankAmong(general, ids);
+        const { entries, mine } = standings(request, table, user.id, before && rankAmong(before, ids));
+        const scored = table.some((entry) => entry.total !== 0);
+        // The first three, plus the viewer's own line when it is further down.
+        const top = entries.filter((entry, index) => index < 3 || entry.you);
+        return {
+          name: league.name,
+          href: `/c/${competition.slug}/leagues/${league.id}`,
+          isOwner: league.isOwner,
+          crest: crestOf(league.name),
+          mine: scored && mine ? mine : { rank: '–', suffix: '', place: 0 },
+          gap: leadGap(request, scored ? table : [], user.id),
+          move: scored ? entries.find((entry) => entry.you)?.move : null,
+          seat: seatsOf(request, found.ok ? found.league.members.map((member) => member.displayName) : []),
+          top: scored ? top : top.map((entry) => ({ ...entry, place: 0 })),
+        };
+      }),
+    );
     return reply
       .code(refused ? ERROR_STATUS[refused.reason] : 200)
       .header('cache-control', NO_STORE)
@@ -109,12 +248,9 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         nav: await kit.nav(context, 'ranking'),
         slug: competition.slug,
         view: 'leagues',
-        leagues: leagues.map((league) => ({
-          name: league.name,
-          href: `/c/${competition.slug}/leagues/${league.id}`,
-          members: fill(t('leagues.members'), { count: String(league.memberCount), max: caps.max }),
-          isOwner: league.isOwner,
-        })),
+        leagues: tiles,
+        total: own && tiles.length > 0 ? formatPoints(own.total, request.lang) : '',
+        perks: [t('rk.perkTable'), t('rk.perkWeeks'), fill(t('rk.perkInvite'), { max: caps.max })],
         atCap: leagues.length >= LEAGUES_PER_USER_PER_COMPETITION,
         capText: fill(t('leagues.capReached'), { max: caps.leagues }),
         left: !refused && lastOf(query.left) === '1',
@@ -176,7 +312,7 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
     refused?: { reason: LeagueError; name?: string },
   ): Promise<FastifyReply> {
     const { competition, user } = context;
-    const { t, lang } = request;
+    const { t } = request;
     const base = `/c/${competition.slug}/leagues/${league.id}`;
     const clock = now();
     const season = await latestSeason(db, competition.slug);
@@ -189,6 +325,15 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
       await reply.callNotFound();
       return reply;
     }
+
+    // Movement: the season ranking against the same ranking one locked week earlier.
+    let previous: RankingEntry[] | null = null;
+    const earlier = weeks.at(-2);
+    if (season !== null && earlier && !chosen?.week) {
+      const ids = new Set(league.members.map((member) => member.userId));
+      previous = rankAmong(await competitionRanking(db, competition.slug, season, earlier, clock), ids);
+    }
+    const table = standings(request, ranking?.entries ?? [], user.id, previous);
 
     const query = request.query as Record<string, unknown>;
     const noticeKey = refused ? undefined : (Object.keys(NOTICES) as (keyof typeof NOTICES)[]).find((key) => lastOf(query[key]) === '1');
@@ -212,16 +357,14 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
           { label: t('league.scope.season'), href: base, current: !chosen?.week },
           ...weeks.map((week) => ({ label: week.weekLabel, href: weekHref(week), current: week === chosen?.week })),
         ],
-        // Display names only (NFR-PRIV-6): no avatar, no ids.
-        entries: (ranking?.entries ?? []).map((entry) => ({
-          rank: entry.rank,
-          name: entry.displayName,
-          you: entry.userId === user.id,
-          points: formatPoints(entry.total, lang),
-        })),
+        ...table,
+        crest: crestOf(league.name),
+        seat: seatsOf(request, league.members.map((member) => member.displayName)),
+        confirmMissing: refused?.reason === 'CONFIRM',
         memberCount: fill(t('leagues.members'), { count: String(league.members.length), max: caps.max }),
         members: league.members.map((member) => ({
           name: member.displayName,
+          crest: crestOf(member.displayName),
           isOwner: member.isOwner,
           you: member.userId === user.id,
           // Only the owner gets a remove form, and never for themselves.
@@ -291,6 +434,19 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
   action('leave', async (_request, league, user) => {
     const result = await leaveLeague(db, { userId: user.id, leagueId: league.id });
     return result.ok ? { ok: true, to: `/c/${league.competitionSlug}/leagues?left=1` } : result;
+  });
+
+  // --- A typed or pasted code (the form on the leagues page) ----
+
+  /**
+   * Takes a code or a whole invite link and leads to the invite's own page, which does the rest: only the shape is
+   * checked here (no database, no oracle) and the code travels in the body, never in a logged URL.
+   */
+  app.post<{ Body: Body }>(INVITE_PATH.slice(0, -1), { preHandler: [app.csrfProtection, requireUser] }, async (request, reply) => {
+    const typed = lastOf(request.body?.code).slice(0, 300).trim();
+    const code = typed.split(/[?#]/)[0]!.replace(/\/+$/, '').split('/').at(-1)!;
+    if (!INVITE_CODE.test(code)) return sendJoin(request, reply, { state: 'refused', reason: 'INVALID_CODE' });
+    return reply.header('cache-control', NO_STORE).redirect(`${INVITE_PATH}${code}`, 303);
   });
 
   // --- Invite link (L2) --------------------------------------------------------------------------------------
