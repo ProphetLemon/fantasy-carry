@@ -467,7 +467,7 @@ export const en = {
   'join.signIn': 'Sign in to accept the invitation. You will come back to this page to confirm.',
   'join.toCompetitions': 'Go to competitions',
   // E5 collection
-  'cards.raiseShow': 'Show them',
+  'cards.raiseShow': 'Ready to raise',
   'cards.showAll': 'Show all cards',
   'cards.new': 'Just raised',
   'cards.emptyOpen': 'Open a pack',

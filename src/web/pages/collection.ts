@@ -115,7 +115,7 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
         {
           tier: entry.tier,
           card,
-          /** Read by assistive technology; the badge on the card draws `count` and `pips`. */
+          /** Read by assistive technology; the stack glyph (or the tier-up ribbon) draws `count`. */
           copies:
             count === 0
               ? t('cards.base')
@@ -123,7 +123,7 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
                 ? fill(t('cards.copiesTop'), { count: String(count) })
                 : fill(t('cards.copies'), { count: String(count), needed: String(TIER_UP_COPIES) }),
           count,
-          pips: next === null ? [] : Array.from({ length: TIER_UP_COPIES }, (_, index) => index < count),
+          stack: next === null ? `×${count}` : `${count}/${TIER_UP_COPIES}`,
           spare: spare.length > 0 ? fill(t('cards.spare'), { list: spare.join(', ') }) : '',
           spareGems: lower.map((tier) => ({ tier: tierNumber(tier), count: entry.copies[tier] })),
           next: next === null ? 0 : tierNumber(next),
@@ -192,6 +192,7 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
         ready.length > 0
           ? {
               text: fill(t('cards.canTierUp'), { count: String(ready.length) }),
+              count: raise ? 0 : ready.length,
               href: raise ? allView : readyView,
               action: t(raise ? 'cards.showAll' : 'cards.raiseShow'),
               /** How many are ready at each tier, highest first. */

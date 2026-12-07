@@ -199,7 +199,7 @@ export const es: Record<MessageKey, string> = {
   'cards.spare': 'Copias sobrantes: {list}',
   'cards.spareEntry': '{count} {tier}',
   'cards.canTierUp': 'Cartas que puedes subir de nivel: {count}.',
-  'cards.tierUp': 'Subir de nivel',
+  'cards.tierUp': 'Subir',
   'cards.none': 'Todavía no hay cartas aquí.',
   'tierUp.documentTitle': 'Subir de nivel a {name} · Fantasy Carry',
   'tierUp.heading': 'Subir de nivel',
@@ -473,7 +473,7 @@ export const es: Record<MessageKey, string> = {
   'join.signIn': 'Inicia sesión para aceptar la invitación. Volverás a esta página para confirmar.',
   'join.toCompetitions': 'Ir a las competiciones',
   // E5 collection
-  'cards.raiseShow': 'Verlas',
+  'cards.raiseShow': 'Para subir',
   'cards.showAll': 'Mostrar todas las cartas',
   'cards.new': 'Recién subida',
   'cards.emptyOpen': 'Abrir un sobre',

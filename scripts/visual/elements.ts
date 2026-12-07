@@ -437,6 +437,8 @@ const e5: ElementSpec = {
         { name: 'players-first-screen', viewportOnly: true },
         { name: 'players-chips', clip: ['.vault'], pad: 10 },
         { name: 'ready-cta', clip: ['.vault-cta'], pad: 14 },
+        // The bar stays with the reader: the cards under it prove it left its place in the flow.
+        { name: 'bar-scrolled', clip: ['.vault'], pad: 40, viewports: ['desktop'], actions: [{ do: 'scroll', y: 1100 }, { do: 'wait', ms: 250 }] },
         { name: 'tier-gold-group', clip: ['#tier-gold'], pad: 12 },
         { name: 'tier-gray-group', clip: ['#tier-gray'], pad: 12 },
       ],

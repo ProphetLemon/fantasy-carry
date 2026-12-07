@@ -547,7 +547,9 @@ describe('collection and tier-up', () => {
     ]);
     const all = (await browser.get('/c/lec/cards')).body;
     assert.match(all, /<a class="vault-cta" href="\/c\/lec\/cards\?raise=1">/);
-    assert.match(tierSection(all, 'green'), /<b><small>&times;<\/small>3<\/b>/);
+    // The ribbon carries the count of a card ready to rise; the others show how far they are.
+    assert.match(tierSection(all, 'green'), /<em aria-hidden="true">&times;3<\/em>/);
+    assert.match(tierSection(all, 'green'), /<b>1\/3<\/b>/);
     assert.doesNotMatch(all, /is-new/);
 
     const ready = (await browser.get('/c/lec/cards?raise=1')).body;
