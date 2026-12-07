@@ -36,17 +36,24 @@ export interface DownloadTeamLogosOptions extends ImageDownloadSettings {
   client: Pick<LeaguepediaImageClient, 'cargoQuery' | 'imageThumbnails'>;
 }
 
-/** `Teams.Image` of every team that has one. */
-async function teamImages(client: DownloadTeamLogosOptions['client'], teams: readonly string[]): Promise<Map<string, string>> {
+/** The wide "profile" wordmark of a team has a square icon next to it on the wiki more often than not. */
+const PROFILE_LOGO = /logo profile(\.[a-z]+)$/i;
+
+/**
+ * `Teams.Image` of every team that has one. When it is the profile wordmark, the square icon is asked for first:
+ * a wordmark cannot be read at the size of a card's roundel.
+ */
+async function teamImages(client: DownloadTeamLogosOptions['client'], teams: readonly string[]): Promise<Map<string, string | readonly string[]>> {
   const wanted = new Set(teams);
-  const images = new Map<string, string>();
+  const images = new Map<string, string | readonly string[]>();
   for (let start = 0; start < teams.length; start += TEAMS_PER_QUERY) {
     const names = teams.slice(start, start + TEAMS_PER_QUERY).map(cargoString).join(',');
     const rows = await client.cargoQuery({ tables: 'Teams=T', fields: 'T.Name=Name,T.Image=Image', where: `T.Name IN (${names})` });
     for (const row of rows) {
       const name = row['Name'] ?? '';
       const image = (row['Image'] ?? '').trim();
-      if (wanted.has(name) && image !== '') images.set(name, image);
+      if (!wanted.has(name) || image === '') continue;
+      images.set(name, PROFILE_LOGO.test(image) ? [image.replace(PROFILE_LOGO, 'logo square$1'), image] : image);
     }
   }
   return images;

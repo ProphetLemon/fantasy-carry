@@ -91,6 +91,39 @@ describe('downloadTeamLogos', () => {
     assert.ok(await exists(join(out, g2.file)));
   });
 
+  test('a square icon is preferred to the wide profile wordmark when the wiki has one, in the same lookup', async () => {
+    const out = join(dir, 'square');
+    const wide: ImageThumbnail = { url: 'https://static.wikia.nocookie.net/t/wide.png', width: 256, height: 37 };
+    const { client, thumbRequests } = fakeClient(
+      { 'G2 Esports': 'G2 Esportslogo profile.png', Fnatic: 'Fnaticlogo profile.png', 'Movistar KOI': 'Movistar KOIlogo square.png' },
+      {
+        'G2 Esportslogo profile.png': wide,
+        'G2 Esportslogo square.png': thumb('g2-square.png'),
+        'Fnaticlogo profile.png': wide,
+        'Movistar KOIlogo square.png': thumb('koi.png'),
+      },
+    );
+    const result = await downloadTeamLogos({ teams: ['G2 Esports', 'Fnatic', 'Movistar KOI'], client, fetch: imageFetch, outDir: out, config: enabled, log: quiet });
+    assert.equal(result.ready, 3);
+    assert.equal(thumbRequests.length, 1, 'one lookup for every candidate');
+    assert.deepEqual([...thumbRequests[0]!.files].sort(), ['Fnaticlogo profile.png', 'Fnaticlogo square.png', 'G2 Esportslogo profile.png', 'G2 Esportslogo square.png', 'Movistar KOIlogo square.png']);
+    const manifest = await readManifest(out);
+    assert.equal(manifest.teams['G2 Esports']!.source, 'G2 Esportslogo square.png');
+    assert.deepEqual([manifest.teams['G2 Esports']!.width, manifest.teams['G2 Esports']!.height], [256, 256]);
+    assert.equal(manifest.teams['Fnatic']!.source, 'Fnaticlogo profile.png', 'no square icon: the wordmark stays');
+    assert.equal(manifest.teams['Movistar KOI']!.source, 'Movistar KOIlogo square.png');
+
+    // A second run downloads nothing: the preferred icon is kept without a lookup, the fallback after one.
+    const again = fakeClient(
+      { 'G2 Esports': 'G2 Esportslogo profile.png', Fnatic: 'Fnaticlogo profile.png' },
+      { 'G2 Esportslogo profile.png': wide, 'G2 Esportslogo square.png': thumb('g2-square.png'), 'Fnaticlogo profile.png': wide },
+    );
+    const rerun = await downloadTeamLogos({ teams: ['G2 Esports', 'Fnatic'], client: again.client, fetch: imageFetch, outDir: out, config: enabled, log: quiet });
+    assert.equal(rerun.downloaded, 0);
+    assert.equal(rerun.kept, 2);
+    assert.deepEqual(again.thumbRequests.flatMap((r) => [...r.files]).sort(), ['Fnaticlogo profile.png', 'Fnaticlogo square.png']);
+  });
+
   test('two teams that share one logo file both get it', async () => {
     const out = join(dir, 'shared');
     const { client, thumbRequests } = fakeClient({ GIANTX: 'GX.png', 'GIANTX iTero': 'GX.png' }, { 'GX.png': thumb('gx.png') });
