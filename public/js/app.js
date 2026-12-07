@@ -40,33 +40,64 @@
     }
   }
 
-  // The countdown is plain text, not a live region. In the last hour its panel takes the urgent look; at zero it
-  // says the week is locked (the server refuses the next save anyway).
+  // The countdown is plain text, not a live region, mirrored on the split flaps of the lock timer (two digits a
+  // cell: days, hours and minutes; minutes and seconds in the last hour, when its panel takes the urgent look).
+  // At zero it says the week is locked (the server refuses the next save anyway).
+  function flaps(ms) {
+    const seconds = Math.max(0, Math.floor(ms / 1000));
+    const minutes = Math.floor(seconds / 60);
+    if (ms < HOUR) return [[minutes, 'm'], [seconds % 60, 's']];
+    return [[Math.floor(minutes / 1440), 'd'], [Math.floor((minutes % 1440) / 60), 'h'], [minutes % 60, 'm']];
+  }
+
+  function write(element, text) {
+    if (element.textContent !== text) element.textContent = text;
+  }
+
+  function showFlaps(digits, ms) {
+    const cells = flaps(ms);
+    const units = (digits.getAttribute('data-units') || 'd,h,m,s').split(',');
+    while (digits.children.length > cells.length) digits.lastElementChild.remove();
+    while (digits.children.length < cells.length) digits.append(digits.firstElementChild.cloneNode(true));
+    cells.forEach(([value, unit], index) => {
+      const cell = digits.children[index];
+      write(cell.firstElementChild, String(value).padStart(2, '0'));
+      write(cell.lastElementChild, units['dhms'.indexOf(unit)]);
+    });
+  }
+
   function updateCountdowns() {
     for (const element of document.querySelectorAll('[data-countdown]')) {
       const date = new Date(element.getAttribute('data-countdown'));
       if (Number.isNaN(date.getTime())) continue;
       const left = date.getTime() - Date.now();
       const closed = element.getAttribute('data-closed');
-      element.textContent = left <= 0 && closed ? closed : remaining(left);
+      write(element, left <= 0 && closed ? closed : remaining(left));
       const panel = element.closest('[data-lock]');
-      if (panel) panel.classList.toggle('lock-hot', left > 0 && left < HOUR);
+      if (!panel) continue;
+      panel.classList.toggle('lock-hot', left > 0 && left < HOUR);
+      panel.classList.toggle('lock-soon', left >= HOUR && left < 24 * HOUR);
+      const digits = panel.querySelector('[data-digits]');
+      if (digits && digits.firstElementChild) showFlaps(digits, left);
     }
   }
 
-  // --- Lineup board: fold each slot down to its chosen card -------------------------------------------------
-  // The chosen card is the checked radio itself, so there is no state here beyond which lists are open.
+  // --- Lineup stage: only the chosen card of each slot shows; its bench opens under the row -------------------
+  // The chosen card is the checked radio itself, so the only state here is which slot is open (one at a time).
 
   function toggleOf(slot) {
     return slot.querySelector('[data-slot-toggle]');
   }
 
   function setOpen(slot, open) {
-    slot.classList.toggle('is-collapsed', !open);
+    const board = slot.closest('.board');
+    slot.classList.toggle('is-open', open);
     toggleOf(slot).setAttribute('aria-expanded', String(open));
+    board.classList.toggle('has-open', board.querySelector('.is-open') !== null);
   }
 
   function openSlot(slot) {
+    for (const other of slot.closest('.board').querySelectorAll('.is-open')) setOpen(other, false);
     setOpen(slot, true);
     const radio = slot.querySelector('.pick-input:checked') || slot.querySelector('.pick-input:not(:disabled)');
     if (radio) radio.focus();
@@ -78,13 +109,47 @@
   }
 
   function foldSlots() {
-    for (const slot of document.querySelectorAll('.slot')) {
-      const toggle = toggleOf(slot);
-      if (!toggle || !toggle.hidden) continue;
+    for (const toggle of document.querySelectorAll('[data-slot-toggle][hidden]')) {
       toggle.hidden = false;
-      setOpen(slot, false);
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.closest('.board').classList.add('is-live');
     }
+    for (const form of document.querySelectorAll('[data-lineup-form]:not(.is-clean, .is-dirty)')) markDirty(form);
   }
+
+  // Unsaved choices: the save button calls for attention and the tag on the stage says so.
+  function markDirty(form) {
+    const dirty = [...form.querySelectorAll('.pick-input')].some((radio) => radio.checked !== radio.defaultChecked);
+    form.classList.toggle('is-dirty', dirty);
+    const tag = form.closest('.stage').querySelector('[data-save-state]');
+    if (!tag) return;
+    const text = tag.lastElementChild;
+    const glyph = tag.querySelector('use');
+    if (!tag.dataset.cleanText) {
+      tag.dataset.cleanText = text.textContent;
+      tag.dataset.cleanGlyph = glyph.getAttribute('href');
+    }
+    tag.classList.toggle('is-dirty', dirty);
+    // Nothing to save: the button rests (a refused save is still unsaved).
+    form.classList.toggle('is-clean', !dirty && !tag.classList.contains('save-state-unsaved'));
+    write(text, dirty ? tag.dataset.dirtyText : tag.dataset.cleanText);
+    glyph.setAttribute('href', dirty ? '#n-w' : tag.dataset.cleanGlyph);
+  }
+
+  // The swap badge of a slot (and the coach's banner) take the tier of the card they sit on.
+  function tint(slot) {
+    const face = slot.querySelector('.pick-input:checked + .pick-face');
+    const tier = face && /\bt\d\b/.exec(face.className);
+    if (!tier) return;
+    for (const mark of slot.querySelectorAll('.slot-toggle, .slot-role')) mark.className = mark.className.replace(/\bt\d\b/, tier[0]);
+  }
+
+  document.addEventListener('change', (event) => {
+    const form = event.target instanceof Element && event.target.matches('.pick-input') && event.target.closest('[data-lineup-form]');
+    if (!form) return;
+    markDirty(form);
+    tint(event.target.closest('.slot'));
+  });
 
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
@@ -95,27 +160,31 @@
       else openSlot(slot);
       return;
     }
-    // A pointer on a card: the folded card opens its list, a card in the open list is the choice and folds it.
-    // Arrow keys never come through here (they click the radio, not its label), so they only move the choice.
+    // A pointer on a card: the chosen card opens (or closes) its bench, a row of the bench is the choice and
+    // takes its place. Arrow keys never come through here (they click the radio, not its label), so they only
+    // move the choice.
     const face = event.target.closest('.pick-face');
-    const slot = face && face.closest('.slot');
-    if (!slot || !toggleOf(slot) || toggleOf(slot).hidden) return;
-    const radio = document.getElementById(face.htmlFor);
+    const slot = face && face.closest('.is-live .slot');
+    const radio = slot && document.getElementById(face.htmlFor);
     if (!radio || radio.disabled) return;
-    if (slot.classList.contains('is-collapsed')) {
-      event.preventDefault();
-      openSlot(slot);
-    } else {
-      radio.checked = true;
-      event.preventDefault();
-      closeSlot(slot);
+    event.preventDefault();
+    if (radio.checked) {
+      if (slot.classList.contains('is-open')) closeSlot(slot);
+      else openSlot(slot);
+      return;
     }
+    radio.checked = true;
+    face.classList.add('is-new');
+    face.addEventListener('animationend', () => face.classList.remove('is-new'), { once: true });
+    markDirty(radio.form);
+    tint(slot);
+    closeSlot(slot);
   });
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !(event.target instanceof Element)) return;
-    const slot = event.target.closest('.slot');
-    if (slot && toggleOf(slot) && !toggleOf(slot).hidden && !slot.classList.contains('is-collapsed')) closeSlot(slot);
+    const slot = event.target.closest('.slot.is-open');
+    if (slot) closeSlot(slot);
   });
 
   // --- Item panel: after an equip or a remove the pressed button can be gone (the slot is full, the item moved).
@@ -155,7 +224,9 @@
   }
 
   refresh();
-  setInterval(updateCountdowns, 30000);
+  setInterval(updateCountdowns, 1000);
+  // A swapped-in stage is folded before it is painted.
+  document.addEventListener('htmx:afterSwap', foldSlots);
   document.addEventListener('htmx:afterSettle', () => {
     refresh();
     keepFocusInPanel();
