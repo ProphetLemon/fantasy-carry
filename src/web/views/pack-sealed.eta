@@ -1,15 +1,22 @@
-<% const pack = it.pack; %>
-          <span class="pack" aria-hidden="true"><b><%= pack.title %></b><span><%= pack.count %></span></span>
+<%
+  /* A sealed pack: the object (a foil pouch with a crimped seal, decoration: its name and count are text beside it)
+     and, unless `only` is 'object', its name, why it was given and the two ways to open it. The object is a `.card`
+     for the pointer physics of /js/motion.js and nothing else: it tilts, lifts and catches the light like a card. */
+  const pack = it.pack;
+%>
+          <span class="pack card pack-<%= pack.source %>" aria-hidden="true"><span class="pack-in"><i class="pack-flap"></i><span class="pack-face"><span class="brand-mark">FC</span><b><%= pack.title %></b><span class="pack-count"><b><%= pack.count %></b></span></span></span></span>
+<% if (it.only !== 'object') { %>
           <div class="pack-text">
 <% if (it.heading) { %>
             <h3><%= pack.title %></h3>
 <% } %>
-            <p class="muted small"><%= pack.reason %> <%= pack.countText %>.</p>
+            <p class="pack-why"><% if (it.sealed) { %><%= it.sealed %> <% } %><%= pack.reason %> <%= pack.countText %>.</p>
 <% if (it.available) { %>
             <form method="post" action="<%= pack.openHref %>" class="pack-actions">
               <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
               <button class="button button-primary" type="submit" name="reveal" value="1"><%= it.t('packs.open') %><span class="visually-hidden">: <%= pack.title %></span></button>
-              <button class="button" type="submit" name="reveal" value="0"><%= it.t('packs.openPlain') %><span class="visually-hidden">: <%= pack.title %></span></button>
+              <button class="pack-plain" type="submit" name="reveal" value="0"><%= it.t('packs.openPlain') %><span class="visually-hidden">: <%= pack.title %></span></button>
             </form>
 <% } %>
           </div>
+<% } %>

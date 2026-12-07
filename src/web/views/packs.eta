@@ -4,8 +4,9 @@
 <% } else if (!it.available) { %>
 <%~ include('notice', { icon: 'n-i', text: it.t('packs.unavailable') }) %>
 <% } %>
+    <div class="packs<% if (it.daily.state !== 'unavailable') { %> packs-daily<% } %>">
 <% if (it.daily.state !== 'unavailable') { %>
-    <section class="panel panel-narrow daily" aria-labelledby="daily-heading">
+    <section class="daily" aria-labelledby="daily-heading">
       <h2 id="daily-heading"><%= it.t('daily.heading') %></h2>
 <% if (it.daily.state === 'ready') { %>
       <span class="card-back card-back-large" aria-hidden="true"><span class="brand-mark">FC</span></span>
@@ -16,7 +17,7 @@
       </form>
 <% } else { %>
 <% if (it.daily.entry) { %>
-<%~ include('reveal', { t: it.t, entries: [it.daily.entry], go: it.daily.reveal, label: it.t('daily.heading') }) %>
+<%~ include('reveal', { t: it.t, seats: it.daily.seats, go: it.daily.reveal, label: it.t('daily.heading') }) %>
 <% } %>
 <% if (it.daily.added) { %>
       <div role="status">
@@ -28,22 +29,23 @@
 <% } %>
     </section>
 <% } %>
-    <section class="stack" aria-labelledby="packs-heading">
+    <section class="packs-shelf" aria-labelledby="packs-heading">
       <h2 id="packs-heading"><%= it.t('packs.unopened') %></h2>
 <% if (it.unopened.length === 0) { %>
       <p class="muted"><%= it.t('packs.none') %></p>
 <% } else { %>
       <ul class="pack-list">
 <% for (const pack of it.unopened) { %>
-        <li class="panel pack-row">
+        <li class="pack-row">
 <%~ include('pack-sealed', { t: it.t, pack, heading: true, available: it.available, csrfToken: it.csrfToken }) %>
         </li>
 <% } %>
       </ul>
 <% } %>
     </section>
+    </div>
 <% if (it.opened.length > 0) { %>
-    <section class="stack" aria-labelledby="opened-heading">
+    <section class="stack packs-opened" aria-labelledby="opened-heading">
       <h2 id="opened-heading"><%= it.t('packs.opened') %></h2>
       <ul class="chips">
 <% for (const pack of it.opened) { %>
@@ -52,4 +54,4 @@
       </ul>
     </section>
 <% } %>
-    <p class="muted small"><%= it.t('packs.noTrade') %></p>
+    <p class="pack-legal"><%= it.t('packs.noTrade') %></p>
