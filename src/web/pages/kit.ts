@@ -5,6 +5,7 @@ import type { ChampionManifest } from '../../assets/champions.ts';
 import type { Sql } from '../../db/client.ts';
 import type { CompetitionWeek } from '../../game/weeks/index.ts';
 import type { Translate } from '../i18n/index.ts';
+import type { Portraits } from './art.ts';
 import { fill } from './format.ts';
 import type { RewardSummary } from './rewards.ts';
 
@@ -48,6 +49,8 @@ export interface PageKit {
   now: () => Date;
   /** Champion icons manifest (card art); null when there is none. */
   manifest: ChampionManifest | null;
+  /** Player portraits that may be shown (ADR 0013); null when they are switched off. */
+  portraits: Portraits | null;
   /**
    * The signed-in user (guaranteed by `requireUser`) and the competition, or null after answering: 404 for an
    * unknown competition, a redirect to the competitions list for a non-member when membership is required.

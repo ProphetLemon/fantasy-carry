@@ -29,7 +29,8 @@ npm test               # node:test, against the local database
 npm run typecheck      # tsc --noEmit
 npm run ingest -- --competition les --season 2026   # ingest a Leaguepedia season (lec | les)
 npm run items:generate -- --competition lec --season 2026   # generate the item catalog from that season's data
-npm run assets:champions   # download champion card art from Data Dragon into public/champions/ (idempotent)
+npm run assets:champions   # download champion card art from Data Dragon into public/champions/ (idempotent), then player portraits into public/players/
+npm run assets:portraits   # only the player portraits (also the last step of assets:champions)
 npm run dev            # web app with auto-restart on http://localhost:3000 (PORT, HOST)
 npm start              # web app, no watcher (what production runs)
 ```
@@ -50,6 +51,8 @@ The web app reads these environment variables (locally from `.env`; never commit
 | `PRIVACY_CONTACT_EMAIL` | before public sign-up | Contact address of the privacy policy (`/privacy`), shown as a `mailto:` link. Unset: the page says the address is pending (public sign-up must wait for it). A value that is not an email address stops the app at startup. |
 | `PORT`, `HOST` | no | Listen address (defaults `3000` and `0.0.0.0`). |
 | `SOURCE_URL` | no | Source-code link in the footer (AGPL). Default: `https://github.com/ProphetLemon/fantasy-carry`. |
+| `PLAYER_PORTRAITS` | no | Kill switch of the player portraits ([ADR 0013](docs/adr/0013-player-portraits-from-leaguepedia.md)). Default on; `off` (also `false`, `0`, `no`) shows champion art on every card and makes the build skip the download. Read at startup: change it and restart, no code deploy. |
+| `PORTRAIT_WITHHOLD` | no | Comma-separated canonical Leaguepedia pages (`players.leaguepedia_page`, for example `Caps,Upset`) whose portrait is never shown or downloaded: use it for a removal request received through the privacy contact. Read at startup. |
 | `TRUST_PROXY` | behind a proxy | Number of reverse-proxy hops whose `X-Forwarded-For` is trusted (`1` on Render), so per-IP rate limits see the client address. Unset: direct connections. |
 
 A provider without both credentials is disabled and shown as unavailable; the app starts without any provider.
@@ -57,6 +60,8 @@ A provider without both credentials is disabled and shown as unavailable; the ap
 Sessions are server-side: the cookie holds a random id, the database only its hash; sign-out revokes it and account deletion removes every session of the user. Rate limits (per IP on `/auth/*`, per user on other POST requests and on account deletion) are proposals in `src/web/auth/limits.ts`; counters live in memory per instance.
 
 Card art (each player's signature champion, [ADR 0010](docs/adr/0010-card-art-signature-champion.md) and [ADR 0012](docs/adr/0012-card-art-loading-screen.md)) comes from Riot's Data Dragon. `npm run assets:champions` downloads the latest square icons and a `manifest.json` into `public/champions/`, and the portrait loading-screen art of large card faces with its own `manifest.json` into `public/champions/loading/` (git-ignored build artifacts; a re-run for the same version downloads nothing). Deployment: the Render build command must be `npm ci && npm run assets:champions`, which needs network access to `ddragon.leagueoflegends.com` during the build.
+
+Player portraits ([ADR 0013](docs/adr/0013-player-portraits-from-leaguepedia.md), the maintainer's informed decision; the images are not CC BY-SA and their rights belong to their owners): the last step of `npm run assets:champions` (or `npm run assets:portraits` alone) reads each rostered player's most recent headshot from Leaguepedia's `PlayerImages` table (linked by the canonical player page, never by display name), asks the wiki for a 400 px thumbnail and saves it into the git-ignored `public/players/` with a `manifest.json` keyed by the page. It needs `DATABASE_URL` (the roster to look up) and network access to `lol.fandom.com` and its image host during the build, honors `PLAYER_PORTRAITS` and `PORTRAIT_WITHHOLD`, and never fails the build: without a portrait (no headshot, a download that failed, the kill switch, the withhold list) a card shows its champion art. A re-run keeps portraits whose source file did not change; delete `public/players/` to refresh them all. The footer credits "Player photos via Leaguepedia; rights belong to their owners." and the privacy policy tells professional players they can ask for their photo's removal through the contact address.
 
 `ingest` is idempotent: re-running it for the same competition and season overwrites stored values with Leaguepedia's current data and records each run in `ingestion_runs`. Requests are throttled, so a season takes several minutes (about 7 for LES).
 

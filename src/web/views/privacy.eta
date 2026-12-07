@@ -49,6 +49,10 @@
         <p><%= it.t('privacy.public.text') %></p>
         <p><%= it.t('privacy.public.leagues') %></p>
       </section>
+      <section aria-labelledby="privacy-portraits">
+        <h2 id="privacy-portraits"><%= it.t('privacy.portraitsHeading') %></h2>
+        <p><%= it.t('privacy.portraits') %></p>
+      </section>
       <section aria-labelledby="privacy-cookies">
         <h2 id="privacy-cookies"><%= it.t('privacy.cookiesHeading') %></h2>
         <ul class="bullets">

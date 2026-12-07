@@ -16,7 +16,7 @@
 - ✅ Data comes from [Leaguepedia](https://lol.fandom.com) (CC BY-SA). Attribution is required, and derived data we publish is shared under the same license.
 - ✅ Project name: **Fantasy Carry**. Riot's policy forbids registering domains or social media accounts that use its trademarks, trade names or character names, so names like "LoL Fantasy" were rejected. Generic MOBA and fantasy vocabulary (carry, draft, split, roster, pick) is fine; champion or monster names (Baron, Nashor) and "Rift" are not.
 - ❓ Check that the domain and the GitHub organization/repository name are available before publishing.
-- 🟡 No team or Riot logos; use text names.
+- 🟡 No Riot or competition logos; use text names and our own emblems. Team logos from Leaguepedia are used by the maintainer's informed decision ([ADR 0014](adr/0014-team-logos-from-leaguepedia.md), 2026-12-07).
 - ✅ Register the project in the Riot Developer Portal before launch. Riot's League of Legends developer policy requires it for products that serve players, even when they don't use the official APIs.
 - ✅ Code license: **AGPL**. Anyone running a modified version on a server must publish its source, so nobody can close the project or turn it into a paid product.
 
@@ -44,7 +44,7 @@
   | Purple / Gold | 3 |
 
 - ✅ Tiers grant **item slots and cost only**, with no point multiplier. Base points are the same for every user: the player's real stats. This prevents veterans from compounding advantages and matches the reference game (§12).
-- ✅ **Card art is the player's signature champion** (most played in the competition's current season, then the previous season, else a role glyph), from Data Dragon. No player photos ([ADR 0010](adr/0010-card-art-signature-champion.md), decided 2026-12-04).
+- ✅ **Card art is the player's latest Leaguepedia portrait** (maintainer's informed decision of 2026-12-07, accepting the licence, image-rights and jersey-logo risk; kill switch and withhold list — [ADR 0013](adr/0013-player-portraits-from-leaguepedia.md)); fallback: the player's signature champion from Data Dragon ([ADR 0010](adr/0010-card-art-signature-champion.md), [0012](adr/0012-card-art-loading-screen.md)), else a role glyph.
 - ✅ **Coach / team cards work like player cards:** same tiers, same item slots per tier, same cost rules. Coach items use team goals built on per-game totals (e.g., "+5 if the team takes ≥ 3 dragons"); first-objective goals are not possible (§8).
 - ✅ **Lineup cost cap.** Every card has a cost that grows with its tier, equipped items add their own cost, and the lineup's total cost cannot exceed a cap. This is the main counterweight to collection size: nobody can field five max-tier cards fully loaded with items.
 - 🟡 MVP uses a **fixed cost per tier** (and per item tier). Calibrated proposal ([docs/calibration/economy.md](calibration/economy.md)): cards gray 2 / green 3 / blue 5 / purple 8 / gold 12, items 1 / 2 / 3 / 4, lineup cap 48. The cap is sensitive; tune it in playtesting.
