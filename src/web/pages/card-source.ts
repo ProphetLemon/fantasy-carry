@@ -20,6 +20,7 @@ export async function loadCardSource(
   const art = await loadCardArt(kit.db, kit.manifest, request.t, {
     competitionSlug,
     season,
+    portraits: kit.portraits,
     playerIds: cards.flatMap((card) => (card.kind === 'player' ? [card.playerId] : [])),
   });
   const teamIds = cards.flatMap((card) => (card.kind === 'coach' ? [card.teamId] : []));

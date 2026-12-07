@@ -4,17 +4,24 @@
  * The manifests are git-ignored build artifacts (`npm run assets:champions`); when the icon manifest is missing or
  * invalid there is simply no art and every card shows its role glyph, and without the loading-art manifest every
  * card keeps its icon.
+ *
+ * ADR 0013: a player with a Leaguepedia portrait (downloaded at build into `public/players/`, found by the canonical
+ * page, never by name) shows it instead, on large faces and small rows alike, unless portraits are switched off
+ * (`PLAYER_PORTRAITS=off`) or the player is on the withhold list (`PORTRAIT_WITHHOLD`). Coaches never have art here.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { championImagePath } from '../../assets/champions.ts';
 import type { ChampionManifest } from '../../assets/champions.ts';
+import { isSafePortraitFile, parsePortraitManifest } from '../../assets/portraits.ts';
+import type { PortraitConfig, PortraitEntry } from '../../assets/portraits.ts';
 import type { Db } from '../../esports/repository.ts';
 import { signatureChampions } from '../../game/signature/repository.ts';
 import type { Translate } from '../i18n/index.ts';
 import { fill } from './format.ts';
 
 export const DEFAULT_CHAMPIONS_DIR = new URL('../../../public/champions/', import.meta.url).pathname;
+export const DEFAULT_PORTRAITS_DIR = new URL('../../../public/players/', import.meta.url).pathname;
 
 /**
  * ADR 0012: large card faces use the loading-screen art. Set to false to go back to the square icon everywhere
@@ -26,11 +33,35 @@ const LOADING_SCREEN_ART = true;
 export const SPLASH_SIZE = { width: 308, height: 560 } as const;
 
 export interface CardArt {
-  /** The square icon. */
+  /** The square icon, or the player's portrait thumbnail when `portrait` is set. */
   src: string;
   alt: string;
   /** The portrait loading-screen art for large card faces; null or absent when there is none. */
   splash?: string | null;
+  /** Set when `src` is the player's portrait (ADR 0013): the pixel size of that thumbnail. */
+  portrait?: { width: number; height: number } | null;
+}
+
+/** Portraits that may be shown, by canonical Leaguepedia page. */
+export type Portraits = ReadonlyMap<string, PortraitEntry>;
+
+/**
+ * Reads `<dir>/manifest.json` and keeps the entries whose file exists and whose page is not withheld. Null when
+ * portraits are switched off; empty when the manifest is absent or invalid. Never throws.
+ */
+export function loadPortraits(dir: string, config: PortraitConfig): Portraits | null {
+  if (!config.enabled) return null;
+  const portraits = new Map<string, PortraitEntry>();
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+    for (const [page, entry] of parsePortraitManifest(parsed)) {
+      if (config.withhold.has(page) || !isSafePortraitFile(entry.file) || !existsSync(join(dir, entry.file))) continue;
+      portraits.set(page, entry);
+    }
+  } catch {
+    // No manifest: every card keeps its champion art.
+  }
+  return portraits;
 }
 
 const SAFE_ID = /^[A-Za-z0-9]+$/;
@@ -74,22 +105,39 @@ function championId(manifest: ChampionManifest, path: string): string | null {
   return Object.values(manifest.champions).find((entry) => entry.file === file)?.id ?? null;
 }
 
+/** Portrait art of the players that have one, by player id. */
+async function loadPortraitArt(db: Db, portraits: Portraits, playerIds: readonly number[]): Promise<Map<number, CardArt>> {
+  const art = new Map<number, CardArt>();
+  if (portraits.size === 0 || playerIds.length === 0) return art;
+  const rows = await db<{ id: number; page: string; name: string }[]>`
+    select id, leaguepedia_page as page, display_name as name from players where id = any(${playerIds as number[]}::int[])`;
+  for (const row of rows) {
+    const entry = portraits.get(row.page);
+    if (entry === undefined) continue;
+    // File names are content hashes, so the URL never goes stale.
+    art.set(row.id, { src: `/players/${entry.file}`, alt: row.name, splash: null, portrait: { width: entry.width, height: entry.height } });
+  }
+  return art;
+}
+
 /**
- * Art per player id. The URLs carry `?v=<Data Dragon version>`: file names are stable across versions, so
- * the version keeps the one-year immutable cache safe when the art is refreshed.
+ * Art per player id: the portrait when there is one (ADR 0013), else the signature champion. The champion URLs carry
+ * `?v=<Data Dragon version>`: file names are stable across versions, so the version keeps the one-year immutable
+ * cache safe when the art is refreshed.
  */
 export async function loadCardArt(
   db: Db,
   manifest: ChampionManifest | null,
   t: Translate,
-  input: { competitionSlug: string; season: number | null; playerIds: readonly number[] },
+  input: { competitionSlug: string; season: number | null; playerIds: readonly number[]; portraits?: Portraits | null },
 ): Promise<Map<number, CardArt>> {
-  const art = new Map<number, CardArt>();
-  if (!manifest || input.season === null || input.playerIds.length === 0) return art;
+  const art = input.portraits ? await loadPortraitArt(db, input.portraits, input.playerIds) : new Map<number, CardArt>();
+  const remaining = input.playerIds.filter((id) => !art.has(id));
+  if (!manifest || input.season === null || remaining.length === 0) return art;
   const signatures = await signatureChampions(db, {
     competitionSlug: input.competitionSlug,
     season: input.season,
-    playerIds: input.playerIds,
+    playerIds: remaining,
   });
   for (const [playerId, signature] of signatures) {
     const path = championImagePath(manifest, signature.champion);

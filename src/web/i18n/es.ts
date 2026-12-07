@@ -10,6 +10,7 @@ export const es: Record<MessageKey, string> = {
   'footer.dataEnd': '.',
   'footer.noAffiliation':
     'Fantasy Carry es un proyecto gratuito, sin ánimo de lucro y hecho por aficionados, sin ninguna afiliación con Riot Games.',
+  'footer.portraitCredit': 'Fotos de jugadores vía Leaguepedia; los derechos pertenecen a sus propietarios.',
   'footer.source': 'Código fuente',
   'home.documentTitle': 'Fantasy Carry: un juego fantasy gratuito de esports de LoL',
   'home.heading': 'Arma tu alineación semanal y lleva a tu liga.',
@@ -379,6 +380,9 @@ export const es: Record<MessageKey, string> = {
     'Tu nombre visible aparece en las clasificaciones de las competiciones, que puede ver cualquier jugador con sesión iniciada. Tu avatar, tus identificadores y el resto de tus datos no se muestran a los demás.',
   'privacy.public.leagues':
     'En una liga privada, el nombre de la liga y los nombres visibles de sus miembros solo los ven los miembros de esa liga. Cualquiera que tenga el enlace de invitación puede unirse, así que compártelo solo con quien quieras dentro.',
+  'privacy.portraitsHeading': 'Fotos de jugadores',
+  'privacy.portraits':
+    'Los jugadores profesionales que aparecen en una carta pueden pedir que se retire su foto a través de la dirección de contacto de abajo, y dejaremos de mostrarla.',
   'privacy.cookiesHeading': 'Cookies',
   'privacy.cookies.necessary':
     'Cookies estrictamente necesarias: tu sesión, la protección contra peticiones falsificadas (CSRF) y el intento de inicio de sesión en curso.',

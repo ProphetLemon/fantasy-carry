@@ -1,13 +1,15 @@
 // Downloads Data Dragon champion art into public/champions/ (ADR 0010, amended by ADR 0012):
 //   <out>/<File>.png and <out>/manifest.json                 square icons (small card faces, result rows)
 //   <out>/loading/<Id>_0.jpg and <out>/loading/manifest.json  portrait loading-screen art (large card faces)
-// Usage: node scripts/fetch-champion-assets.ts
+// Then it also downloads player portraits into public/players/ (ADR 0013, scripts/fetch-player-portraits.ts).
+// Usage: node --env-file-if-exists=.env scripts/fetch-champion-assets.ts
 import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { runCli } from '../src/assets/cli.ts';
 import { DDRAGON_BASE, USER_AGENT } from '../src/assets/download.ts';
+import { fetchPlayerPortraits } from './fetch-player-portraits.ts';
 
 const SAFE_ID = /^[A-Za-z0-9]+$/;
 const CONCURRENCY = 4;
@@ -94,3 +96,7 @@ if (process.exitCode === 0) {
     process.exitCode = 1;
   }
 }
+
+// ADR 0013: player portraits are the last step, so the one build command fetches everything. It never throws and
+// never changes the exit code: a portrait failure only means the cards show their champion art.
+await fetchPlayerPortraits();

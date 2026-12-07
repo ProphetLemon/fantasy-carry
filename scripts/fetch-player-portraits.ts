@@ -1,0 +1,59 @@
+// Downloads the current Leaguepedia portrait of every player of each competition's latest season into
+// public/players/ (ADR 0013): <out>/<hash>.<ext> thumbnails and <out>/manifest.json keyed by the Leaguepedia page.
+// It is also the last step of `npm run assets:champions`, so Render's build command needs no change.
+// A failure here never fails the build: it is logged, and cards without a portrait show their champion art.
+// Needs DATABASE_URL (the players to look up) and network access to lol.fandom.com. Honors PLAYER_PORTRAITS and
+// PORTRAIT_WITHHOLD (see README).
+// Usage: node --env-file-if-exists=.env scripts/fetch-player-portraits.ts
+import { fileURLToPath } from 'node:url';
+
+import { downloadPortraits, portraitConfig } from '../src/assets/portraits.ts';
+import { createSql } from '../src/db/client.ts';
+import { createLeaguepediaClient } from '../src/leaguepedia/client.ts';
+
+export const PORTRAITS_DIR = fileURLToPath(new URL('../public/players', import.meta.url));
+
+/** Canonical pages of the players on the rosters of each competition's latest season (coaches have no portrait). */
+async function rosterPages(): Promise<string[]> {
+  const sql = createSql();
+  try {
+    const rows = await sql<{ page: string }[]>`
+      select distinct p.leaguepedia_page as page
+      from tournament_roster r
+      join players p on p.id = r.player_id
+      join tournaments t on t.id = r.tournament_id
+      where r.role <> 'Coach'
+        and t.season = (select max(latest.season) from tournaments latest where latest.competition_id = t.competition_id)
+      order by page`;
+    return rows.map((row) => row.page);
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/** Never throws: returns the one-line outcome that was logged. */
+export async function fetchPlayerPortraits(outDir: string = PORTRAITS_DIR): Promise<string> {
+  const config = portraitConfig(process.env);
+  let line: string;
+  try {
+    if (!config.enabled) {
+      await downloadPortraits({ pages: [], client: createLeaguepediaClient(), outDir, config });
+      line = 'Player portraits are switched off (PLAYER_PORTRAITS): none downloaded.';
+    } else if (!process.env['DATABASE_URL']) {
+      line = 'Player portraits skipped: DATABASE_URL is not set, so there is no roster to look up. Cards use champion art.';
+    } else {
+      const pages = await rosterPages();
+      const result = await downloadPortraits({ pages, client: createLeaguepediaClient(), outDir, config, log: () => undefined });
+      line =
+        `Player portraits ready: ${result.ready} of ${result.total} players ` +
+        `(${result.downloaded} downloaded, ${result.kept} kept, ${result.failed} failed, ` +
+        `${result.total - result.ready} fall back to champion art, ${(result.bytes / 1024).toFixed(0)} KiB) in ${outDir}`;
+    }
+  } catch (error) {
+    line = `Player portraits failed (cards use champion art): ${error instanceof Error ? error.message : String(error)}`;
+  }
+  console.log(line);
+  return line;
+}
+
+if (import.meta.main) await fetchPlayerPortraits();

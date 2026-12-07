@@ -434,7 +434,7 @@ describe('tokens and base styles (S1)', () => {
     // One self-hosted font and self-hosted textures (NFR-PERF-3): nothing is requested from another origin.
     assert.doesNotMatch(css, /@import/);
     assert.equal(css.match(/@font-face/g)?.length, 1, 'one web font');
-    for (const [, url = ''] of css.matchAll(/url\(["']?([^"')]*)["']?\)/g)) assert.match(url, /^\/(fonts|textures)\//, url);
+    for (const [, url = ''] of css.matchAll(/url\(["']?([^"')]*)["']?\)/g)) assert.match(url, /^(\/(fonts|textures)\/|#m[1-5]$)/, url);
     assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
     assert.match(css, /:focus-visible/);
     assert.match(css, /@media \(forced-colors:\s*active\)/);
@@ -526,7 +526,7 @@ describe('constraints (S5)', () => {
     const { browser } = await member();
     // What a first visit downloads besides the page: every stylesheet and script of the layout, and the font and
     // textures those stylesheets name.
-    const linked = [...(await readStyles()).matchAll(/url\(["']?([^"')]*)["']?\)/g)].map((m) => m[1] ?? '');
+    const linked = [...(await readStyles()).matchAll(/url\(["']?([^"')]*)["']?\)/g)].map((m) => m[1] ?? '').filter((url) => !url.startsWith('#'));
     const assets: Record<string, Buffer> = {};
     for (const url of new Set([...(await stylesheetPaths()), ...(await scriptPaths()), ...linked])) {
       const res = await app.inject({ method: 'GET', url });

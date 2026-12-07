@@ -7,6 +7,7 @@ export const en = {
   'footer.dataAfter': ', licensed under ',
   'footer.dataEnd': '.',
   'footer.noAffiliation': 'Fantasy Carry is a free, non-profit fan project with no affiliation with Riot Games.',
+  'footer.portraitCredit': 'Player photos via Leaguepedia; rights belong to their owners.',
   'footer.source': 'Source code',
   'home.documentTitle': 'Fantasy Carry: a free fantasy game for LoL esports',
   'home.heading': 'Build your weekly lineup. Carry your league.',
@@ -373,6 +374,9 @@ export const en = {
     'Your display name appears in the competition rankings, which every signed-in player can see. Your avatar, ids and the rest of your data are not shown to others.',
   'privacy.public.leagues':
     'In a private league, the league name and the display names of its members are visible only to the members of that league. Anyone who has the invite link can join it, so share the link only with people you want in.',
+  'privacy.portraitsHeading': 'Player photos',
+  'privacy.portraits':
+    'Professional players who appear on a card can ask for their photo to be removed through the contact address below, and we will stop showing it.',
   'privacy.cookiesHeading': 'Cookies',
   'privacy.cookies.necessary':
     'Strictly necessary cookies: your session, protection against forged requests (CSRF) and the sign-in attempt in progress.',

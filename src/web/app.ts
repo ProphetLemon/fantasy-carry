@@ -162,8 +162,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     root: PUBLIC_DIR,
     maxAge: '1h',
     // Champion icons (ADR 0010): page URLs carry `?v=<Data Dragon version>`, so a year-long immutable cache is safe.
+    // Player portraits (ADR 0013) have content-hashed names, so they are immutable too.
     setHeaders(res, path) {
-      if (path.includes('/public/champions/')) res.header('cache-control', 'public, max-age=31536000, immutable');
+      if (path.includes('/public/champions/') || path.includes('/public/players/')) res.header('cache-control', 'public, max-age=31536000, immutable');
     },
   });
   app.register(fastifyView, {
