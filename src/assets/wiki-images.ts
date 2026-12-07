@@ -1,0 +1,218 @@
+// Images taken from the wiki at build time (player portraits, ADR 0013; team logos, ADR 0014): the configuration
+// (kill switch and withhold list), the manifest the app reads and the download. The thumbnails are saved into a
+// git-ignored folder with content-hashed names and served from our own origin. Rights belong to their owners.
+import { createHash } from 'node:crypto';
+import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import type { LeaguepediaImageClient } from '../leaguepedia/client.ts';
+
+const CONCURRENCY = 2;
+const ATTEMPTS = 5;
+const TIMEOUT_MS = 20_000;
+const MAX_BYTES = 3 * 1024 * 1024;
+const SAFE_FILE = /^[0-9a-f]{16}\.(?:png|jpg|webp)$/;
+const EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+const USER_AGENT = 'FantasyCarry/0.1 (open-source fan project; images from Leaguepedia)';
+
+export interface ImageEntry {
+  /** File name inside the images folder (content-hashed, so URLs never go stale). */
+  file: string;
+  width: number;
+  height: number;
+  /** The wiki file name the thumbnail was made from. */
+  source: string;
+}
+
+export interface ImageConfig {
+  /** Kill switch: no image anywhere. */
+  enabled: boolean;
+  /** Keys (player page or team name) whose image must not be used. */
+  withhold: ReadonlySet<string>;
+}
+
+/** The switch `switchName` is on by default (`off`, `false`, `0` or `no` turn it off); `withholdName` is a comma list. */
+export function imageConfig(env: Readonly<Record<string, string | undefined>>, switchName: string, withholdName: string): ImageConfig {
+  const switchValue = (env[switchName] ?? '').trim().toLowerCase();
+  const withhold = (env[withholdName] ?? '')
+    .split(',')
+    .map((key) => key.trim())
+    .filter((key) => key !== '');
+  return { enabled: !['off', 'false', '0', 'no'].includes(switchValue), withhold: new Set(withhold) };
+}
+
+export function isSafeImageFile(file: string): boolean {
+  return SAFE_FILE.test(file);
+}
+
+/** The valid entries under `property` of a parsed `manifest.json`. Anything malformed is dropped; never throws. */
+export function parseImageEntries(value: unknown, property: string): Map<string, ImageEntry> {
+  const result = new Map<string, ImageEntry>();
+  const entries = typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[property] : null;
+  if (typeof entries !== 'object' || entries === null || Array.isArray(entries)) return result;
+  for (const [key, raw] of Object.entries(entries)) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const { file, width, height, source } = raw as Record<string, unknown>;
+    if (typeof file !== 'string' || !isSafeImageFile(file)) continue;
+    if (!Number.isInteger(width) || !Number.isInteger(height) || (width as number) <= 0 || (height as number) <= 0) continue;
+    result.set(key, { file, width: width as number, height: height as number, source: typeof source === 'string' ? source : '' });
+  }
+  return result;
+}
+
+/** What the callers of a specific kind of image pass through. */
+export interface ImageDownloadSettings {
+  fetch?: typeof fetch;
+  outDir: string;
+  config: ImageConfig;
+  now?: () => Date;
+  log?: (line: string) => void;
+  /** Base delay between attempts to download one image; attempt n waits retryBackoffMs * 2^n. */
+  retryBackoffMs?: number;
+}
+
+export interface DownloadImagesOptions extends ImageDownloadSettings {
+  keys: readonly string[];
+  /** The wiki file of each key that has one. */
+  sources: (keys: readonly string[]) => Promise<Map<string, string>>;
+  client: Pick<LeaguepediaImageClient, 'imageThumbnails'>;
+  /** Width of the thumbnails, in pixels. */
+  width: number;
+  /** Property of `manifest.json` that holds the entries. */
+  property: string;
+  disabledMessage: string;
+}
+
+export interface DownloadImagesResult {
+  /** Keys asked for, after dropping the withheld ones. */
+  total: number;
+  /** Keys with an image on the wiki. */
+  withImage: number;
+  /** Keys whose image has a thumbnail to download (not counting the ones kept from a previous run). */
+  withThumbnail: number;
+  /** Keys with an image in the new manifest. */
+  ready: number;
+  downloaded: number;
+  /** Images of a previous run whose source file did not change. */
+  kept: number;
+  /** Images that could not be downloaded or were not images. */
+  failed: number;
+  /** Size of the image files of the manifest. */
+  bytes: number;
+}
+
+const exists = (path: string) => access(path).then(() => true, () => false);
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Each write gets its own temp file: two keys may share one image, so one target can be written twice at once. */
+let writes = 0;
+async function writeAtomic(path: string, data: Uint8Array | string): Promise<void> {
+  const temp = `${path}.tmp-${process.pid}-${writes++}`;
+  await writeFile(temp, data);
+  await rename(temp, path);
+}
+
+/** Only the image hosts of the wiki: a Leaguepedia answer never makes the build fetch an arbitrary URL. */
+function isWikiImageUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && (url.hostname.endsWith('.nocookie.net') || url.hostname === 'fandom.com' || url.hostname.endsWith('.fandom.com'));
+  } catch {
+    return false;
+  }
+}
+
+/** The image bytes and extension, or null when the host has no such image, keeps failing or answers something else. */
+async function fetchImage(doFetch: typeof fetch, url: string, backoffMs: number): Promise<{ bytes: Uint8Array; extension: string } | null> {
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    if (attempt > 0) await sleep(backoffMs * 2 ** (attempt - 1));
+    try {
+      const response = await doFetch(url, { headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (response.ok) {
+        const extension = EXTENSIONS[(response.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase()];
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        return extension === undefined || bytes.length === 0 || bytes.length > MAX_BYTES ? null : { bytes, extension };
+      }
+      // Only a missing file is final: the image host answers an intermittent 403 (a Cloudflare challenge) to cold requests.
+      if (response.status === 404) return null;
+    } catch {
+      // Retried.
+    }
+  }
+  return null;
+}
+
+async function readPreviousManifest(outDir: string, property: string): Promise<Map<string, ImageEntry>> {
+  try {
+    return parseImageEntries(JSON.parse(await readFile(join(outDir, 'manifest.json'), 'utf8')), property);
+  } catch {
+    return new Map();
+  }
+}
+
+/**
+ * Downloads the thumbnail of every key into `outDir` and writes `manifest.json` last, so the app never links a file
+ * that is not there. A Leaguepedia failure throws (the previous manifest stays); a single image that cannot be
+ * downloaded is only counted. With the kill switch off nothing is requested and the manifest is empty.
+ */
+export async function downloadWikiImages(options: DownloadImagesOptions): Promise<DownloadImagesResult> {
+  const doFetch = options.fetch ?? fetch;
+  const now = options.now ?? (() => new Date());
+  const log = options.log ?? console.log;
+  const keys = [...new Set(options.keys)].filter((key) => !options.config.withhold.has(key)).sort();
+  const result: DownloadImagesResult = { total: keys.length, withImage: 0, withThumbnail: 0, ready: 0, downloaded: 0, kept: 0, failed: 0, bytes: 0 };
+  const entries: Record<string, ImageEntry> = {};
+  const finish = async (): Promise<DownloadImagesResult> => {
+    const sorted = Object.fromEntries(Object.entries(entries).sort(([a], [b]) => a.localeCompare(b)));
+    const manifest = { generatedAt: now().toISOString(), width: options.width, [options.property]: sorted };
+    await writeAtomic(join(options.outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+    return result;
+  };
+
+  await mkdir(options.outDir, { recursive: true });
+  if (!options.config.enabled) {
+    log(options.disabledMessage);
+    result.total = 0;
+    return finish();
+  }
+
+  const images = await options.sources(keys);
+  result.withImage = images.size;
+
+  // Keys whose source file did not change keep their image; the others need a thumbnail.
+  const previous = await readPreviousManifest(options.outDir, options.property);
+  const pending: [string, string][] = [];
+  for (const [key, source] of images) {
+    const old = previous.get(key);
+    if (old !== undefined && old.source === source && (await exists(join(options.outDir, old.file)))) {
+      entries[key] = old;
+      result.kept++;
+    } else {
+      pending.push([key, source]);
+    }
+  }
+
+  const thumbnails = await options.client.imageThumbnails([...new Set(pending.map(([, source]) => source))], options.width);
+  const queue = pending.filter(([, source]) => thumbnails.has(source));
+  result.withThumbnail = queue.length;
+  const worker = async () => {
+    for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
+      const [key, source] = job;
+      const thumbnail = thumbnails.get(source)!;
+      const image = isWikiImageUrl(thumbnail.url) ? await fetchImage(doFetch, thumbnail.url, options.retryBackoffMs ?? 500) : null;
+      if (image === null) {
+        result.failed++;
+        continue;
+      }
+      const file = `${createHash('sha256').update(image.bytes).digest('hex').slice(0, 16)}.${image.extension}`;
+      await writeAtomic(join(options.outDir, file), image.bytes);
+      entries[key] = { file, width: thumbnail.width, height: thumbnail.height, source };
+      result.downloaded++;
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+
+  result.ready = Object.keys(entries).length;
+  result.bytes = (await Promise.all(Object.values(entries).map((entry) => readFile(join(options.outDir, entry.file)).then((data) => data.length, () => 0)))).reduce((a, b) => a + b, 0);
+  return finish();
+}

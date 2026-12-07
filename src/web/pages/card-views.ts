@@ -8,7 +8,8 @@ import { defaultConfig, TIERS } from '../../game/config.ts';
 import type { Tier } from '../../game/config.ts';
 import type { CoachSubtitle } from '../../game/staff/index.ts';
 import type { MessageKey, Translate } from '../i18n/index.ts';
-import type { CardArt } from './art.ts';
+import { teamLogoOf } from './art.ts';
+import type { CardArt, TeamLogo, TeamLogos } from './art.ts';
 import { fill } from './format.ts';
 import { coachSubtitleText } from './messages.ts';
 import type { CardCatalog } from './queries.ts';
@@ -67,6 +68,11 @@ export interface CardView {
   art: CardArt | null;
   /** Coach card only: the team emblem text drawn in the art box; empty on a player card. */
   emblem?: string;
+  /**
+   * Logo of the card's team (ADR 0014), on coach and player cards; null or absent when there is none, and a coach
+   * card then shows its `emblem`.
+   */
+  teamLogo?: TeamLogo | null;
   /** Why the card needs attention or cannot be chosen; empty when there is nothing to say. */
   note: string;
   /** Id of the note element, named by the radio's `aria-describedby`. */
@@ -92,6 +98,7 @@ export interface CardSource {
   catalog: CardCatalog;
   art: Map<number, CardArt>;
   subtitles: Map<number, CoachSubtitle>;
+  logos: TeamLogos | null;
 }
 
 /**
@@ -111,7 +118,7 @@ export function cardViewOf(source: CardSource, ref: CardRef, tier: Tier): CardVi
     const team = source.catalog.teams.get(ref.teamId);
     if (team === undefined) return null;
     const subtitle = coachSubtitleText(source.t, source.subtitles.get(ref.teamId));
-    return { ...shared, role: 'Coach', coach: true, name: team.name, team: '', subtitle, art: null, emblem: team.emblem };
+    return { ...shared, role: 'Coach', coach: true, name: team.name, team: '', subtitle, art: null, emblem: team.emblem, teamLogo: teamLogoOf(source.logos, team.name) };
   }
   const player = source.catalog.players.get(ref.playerId);
   if (!player) return null;
@@ -121,6 +128,7 @@ export function cardViewOf(source: CardSource, ref: CardRef, tier: Tier): CardVi
     coach: false,
     name: player.name,
     team: player.teamName,
+    teamLogo: teamLogoOf(source.logos, player.teamName),
     subtitle: '',
     art: source.art.get(ref.playerId) ?? null,
   };
