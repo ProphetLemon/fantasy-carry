@@ -8,13 +8,19 @@
  * ADR 0013: a player with a Leaguepedia portrait (downloaded at build into `public/players/`, found by the canonical
  * page, never by name) shows it instead, on large faces and small rows alike, unless portraits are switched off
  * (`PLAYER_PORTRAITS=off`) or the player is on the withhold list (`PORTRAIT_WITHHOLD`). Coaches never have art here.
+ *
+ * ADR 0014: view models of coach cards and team names carry the team's Leaguepedia logo (`public/teams/`), under the
+ * same safeguards (`TEAM_LOGOS`, `TEAM_LOGO_WITHHOLD`). Without one the acronym emblem stays.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { championImagePath } from '../../assets/champions.ts';
 import type { ChampionManifest } from '../../assets/champions.ts';
-import { isSafePortraitFile, parsePortraitManifest } from '../../assets/portraits.ts';
+import { parsePortraitManifest } from '../../assets/portraits.ts';
 import type { PortraitConfig, PortraitEntry } from '../../assets/portraits.ts';
+import { parseTeamLogoManifest } from '../../assets/team-logos.ts';
+import type { TeamLogoConfig } from '../../assets/team-logos.ts';
+import type { ImageConfig, ImageEntry } from '../../assets/wiki-images.ts';
 import type { Db } from '../../esports/repository.ts';
 import { signatureChampions } from '../../game/signature/repository.ts';
 import type { Translate } from '../i18n/index.ts';
@@ -22,6 +28,7 @@ import { fill } from './format.ts';
 
 export const DEFAULT_CHAMPIONS_DIR = new URL('../../../public/champions/', import.meta.url).pathname;
 export const DEFAULT_PORTRAITS_DIR = new URL('../../../public/players/', import.meta.url).pathname;
+export const DEFAULT_TEAM_LOGOS_DIR = new URL('../../../public/teams/', import.meta.url).pathname;
 
 /**
  * ADR 0012: large card faces use the loading-screen art. Set to false to go back to the square icon everywhere
@@ -46,22 +53,49 @@ export interface CardArt {
 export type Portraits = ReadonlyMap<string, PortraitEntry>;
 
 /**
- * Reads `<dir>/manifest.json` and keeps the entries whose file exists and whose page is not withheld. Null when
- * portraits are switched off; empty when the manifest is absent or invalid. Never throws.
+ * The entries of `<dir>/manifest.json` whose file exists and whose key is not withheld. Null when switched off; empty
+ * when the manifest is absent or invalid. Never throws.
  */
-export function loadPortraits(dir: string, config: PortraitConfig): Portraits | null {
+function loadImages(dir: string, config: ImageConfig, parse: (value: unknown) => Map<string, ImageEntry>): Map<string, ImageEntry> | null {
   if (!config.enabled) return null;
-  const portraits = new Map<string, PortraitEntry>();
+  const images = new Map<string, ImageEntry>();
   try {
-    const parsed: unknown = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
-    for (const [page, entry] of parsePortraitManifest(parsed)) {
-      if (config.withhold.has(page) || !isSafePortraitFile(entry.file) || !existsSync(join(dir, entry.file))) continue;
-      portraits.set(page, entry);
+    for (const [key, entry] of parse(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')))) {
+      if (!config.withhold.has(key) && existsSync(join(dir, entry.file))) images.set(key, entry);
     }
   } catch {
-    // No manifest: every card keeps its champion art.
+    // No manifest: cards keep their champion art or emblem.
   }
-  return portraits;
+  return images;
+}
+
+export function loadPortraits(dir: string, config: PortraitConfig): Portraits | null {
+  return loadImages(dir, config, parsePortraitManifest);
+}
+
+/** A team's logo as a view draws it. */
+export interface TeamLogo {
+  url: string;
+  width: number;
+  height: number;
+  /** The team name. */
+  alt: string;
+}
+
+/** Team logos that may be shown, by team name (`teams.leaguepedia_name`). */
+export type TeamLogos = ReadonlyMap<string, TeamLogo>;
+
+export function loadTeamLogos(dir: string, config: TeamLogoConfig): TeamLogos | null {
+  const entries = loadImages(dir, config, parseTeamLogoManifest);
+  if (entries === null) return null;
+  return new Map(
+    [...entries].map(([name, { file, width, height }]) => [name, { url: `/teams/${file}`, width, height, alt: name }]),
+  );
+}
+
+/** The logo of a team, or null (switched off, withheld, none, or no team). */
+export function teamLogoOf(logos: TeamLogos | null, teamName: string | null | undefined): TeamLogo | null {
+  return (teamName ? logos?.get(teamName) : undefined) ?? null;
 }
 
 const SAFE_ID = /^[A-Za-z0-9]+$/;

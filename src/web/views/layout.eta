@@ -40,7 +40,7 @@
     </nav>
     <p><%= it.t('footer.dataBefore') %><a href="https://lol.fandom.com" rel="noopener">Leaguepedia</a><%= it.t('footer.dataAfter') %><a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA</a><%= it.t('footer.dataEnd') %></p>
     <p><%= it.t('footer.noAffiliation') %></p>
-    <p><%= it.t('footer.portraitCredit') %></p>
+    <p><%= it.t('footer.portraitCredit') %> <%= it.t('footer.logoCredit') %></p>
     <p class="legal" lang="en"><%= it.riotNotice %></p>
     <ul class="footer-links">
       <li><a href="/about"><%= it.t('footer.about') %></a></li>

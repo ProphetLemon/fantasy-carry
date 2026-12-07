@@ -20,6 +20,7 @@
     "dev": "node --watch --env-file-if-exists=.env src/web/server.ts",
     "assets:champions": "node --env-file-if-exists=.env scripts/fetch-champion-assets.ts",
     "assets:portraits": "node --env-file-if-exists=.env scripts/fetch-player-portraits.ts",
+    "assets:logos": "node --env-file-if-exists=.env scripts/fetch-team-logos.ts",
     "vendor:htmx": "cp node_modules/htmx.org/dist/htmx.min.js public/vendor/htmx.min.js",
     "visual:capture": "node --env-file-if-exists=.env scripts/visual/capture.ts",
     "visual:pair": "node scripts/visual/pair.ts"
