@@ -18,7 +18,7 @@ The maintainer chose (question tool, verbatim): **"Usar los logos, asumo el ries
 - Coach cards and team references use the team's Leaguepedia logo (`Teams.Image`, by the team's Leaguepedia name), fetched as API thumbnails at build time into a git-ignored folder and served from our own origin (CSP unchanged); never committed.
 - Fallback: the original acronym emblem (current coach card) when a team has no logo or it is withheld.
 - Safeguards as in ADR 0013: kill switch (`TEAM_LOGOS=off`), per-team withhold list (`TEAM_LOGO_WITHHOLD`), credit ("Team logos via Leaguepedia; trademarks of their owners." en/es), removal requests through the privacy contact.
-- Riot and competition (LEC/LES) logos stay out: the competition emblems remain our own.
+- Riot and competition (LEC/LES) logos stay out: the competition emblems remain our own. *(Amended by [ADR 0015](0015-competition-logos-from-leaguepedia.md): LEC and LES logos identify their competition; the Riot Games mark stays out.)*
 
 ## Consequences
 
