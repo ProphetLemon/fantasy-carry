@@ -1,45 +1,127 @@
-/* Collection (E5): the grid of owned cards and the tier-up comparison. */
+/* Collection (E5): the vault of owned cards (filters, tier crests, badges on the card) and the tier-up forge. */
+:root:has(.vault) { --page: 80rem; }
+main:has(.vault, .forge) h1 { font: 900 3rem / 1 var(--font-card); letter-spacing: 0.02em; text-align: center; }
+.to-t2 { --nc: var(--tier-2); }
+.to-t3 { --nc: var(--tier-3); }
+.to-t4 { --nc: var(--tier-4); }
+.to-t5 { --nc: var(--tier-5); }
 
-/* ---------- M3: collection ---------- */
-/* The card needs air: its shadow falls between it and its caption, and neighbours never touch. */
-.collection {
-  gap: var(--space-5) 0.875rem;
+.gi { display: inline-block; flex: none; width: 1.15em; height: 1.15em; background: currentColor; -webkit-mask: var(--gi) 50% / contain no-repeat; mask: var(--gi) 50% / contain no-repeat; }
+.gi-players { --gi: url("/textures/collection-players.svg"); }
+.gi-coach { --gi: url("/textures/collection-coach.svg"); }
+.gi-gem { --gi: url("/textures/collection-gem.svg"); }
+.gi-grid { --gi: url("/textures/collection-grid.svg"); }
+.gi-up { --gi: url("/textures/collection-up.svg"); }
+.gi-spark { --gi: url("/textures/collection-spark.svg"); }
+
+.vault { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.vault nav { flex: 1 1 100%; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 4px; background: linear-gradient(#090a1b,#12142d); border-radius: 0.75rem; box-shadow: inset 0 2px 6px #000,inset 0 0 0 1px var(--line),0 1px 0 rgba(255,255,255,0.1); }
+.seg a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 3.25rem; border-radius: 0.5rem; color: var(--muted); font: 700 0.9rem / 1 var(--font-card); letter-spacing: 0.04em; text-decoration: none; white-space: nowrap; }
+.seg a:hover { background: rgba(255,255,255,0.08); color: var(--chalk); }
+.seg a[aria-current] { background: linear-gradient(#fff 0,#f4f1e8 45%,#cfc8b2); box-shadow: inset 0 1px 0 #fff,inset 0 -3px 0 rgba(90,70,20,0.28),0 3px 8px #000,0 0 1.1rem rgba(255,244,205,0.35); color: var(--stage); }
+.seg .icon, .seg .gi { width: 1.15rem; height: 1.15rem; }
+
+.vault-done, .vault-cta { display: flex; align-items: center; gap: var(--space-3); border-radius: 0.75rem; }
+.vault-done { max-width: none; padding: var(--space-3) var(--space-4); background: linear-gradient(90deg,rgba(246,200,68,0.3),rgba(246,200,68,0.04)),var(--surface); box-shadow: inset 0 0 0 1px var(--tier-5),0 0 1.5rem rgba(246,200,68,0.25); font: 800 1.35rem / 1.2 var(--font-card); }
+.vault-done .gi { color: var(--tier-5); }
+
+.vault-cta { flex-wrap: wrap; padding: var(--space-3) var(--space-4); background: radial-gradient(ellipse 45% 140% at 0 50%,rgba(246,200,68,0.34),transparent),linear-gradient(90deg,#232654 55%,rgba(35,38,84,0.4)),url("/textures/guilloche.svg") 112% 50% / 18rem no-repeat,#232654; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25),inset 0 0 0 1px rgba(246,200,68,0.55),0 0.6rem 1.2rem -0.4rem #000; font: 800 1.2rem / 1.15 var(--font-card); letter-spacing: 0.02em; text-decoration: none; }
+.vault-cta b { flex: 1; min-width: 12rem; }
+.vault-cta-icon { display: grid; place-items: center; width: 3rem; height: 3rem; background: radial-gradient(circle at 35% 28%,#fffbe2,#ffd85a 45%,#a36b0c); border-radius: 50%; box-shadow: inset 0 -3px 5px rgba(80,45,0,0.5),0 0 1.2rem rgba(246,200,68,0.6); color: #2b1a00; font-size: 1.4rem; }
+.vault-cta-tiers { display: flex; gap: var(--space-4); }
+.vault-cta-tiers > span { display: flex; align-items: center; gap: var(--space-1); }
+.vault-cta-tiers .crest { width: 2rem; height: 2.25rem; }
+.vault-cta-go { padding: 0.65rem 1.4rem; background: linear-gradient(#fff,#d9d2bd); border-radius: 0.5rem; box-shadow: 0 3px 0 #6d6650,0 6px 10px rgba(0,0,0,0.6); color: var(--stage); text-align: center; }
+
+.crest.t1 { --m: linear-gradient(135deg,#a3a9c0,#4b4f62 35%,#1f2130 80%,#565a70); }
+.crest.t2 { --m: linear-gradient(135deg,#e9fff4,#35bd7e 28%,#0a5c38 75%,#8df5c2); }
+.crest.t3 { --m: linear-gradient(135deg,#e6f3ff,#4f9af5 25%,#0f2f7a 70%,#74b8ff); }
+.crest.t4 { --m: conic-gradient(from 300deg,#f7f0ff,#8a5be0,#3a1c7c,#b592f7,#5a2fa8,#f7f0ff); }
+.crest.t5 { --m: conic-gradient(from 315deg,#fff7cf,#a36b0c,#ffeb9c,#6f4506,#fff0a6,#9a650b,#fff7cf); }
+.crest { --hex: polygon(50% 0,100% 22%,100% 74%,50% 100%,0 74%,0 22%); position: relative; isolation: isolate; display: inline-grid; flex: none; place-items: center; width: 3.25rem; height: 3.6rem; filter: drop-shadow(0 0.25rem 0.25rem #000) drop-shadow(0 0 0.6rem color-mix(in srgb,var(--tc) 55%,transparent)); }
+.crest::before, .crest::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--m); clip-path: var(--hex); }
+.crest::after { inset: 13%; background: radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--tc) 45%,#14162f),#0a0b1c 75%); }
+.crest .icon { width: 46%; height: 46%; color: color-mix(in srgb,var(--tc) 70%,#fff); }
+
+body:has(.vault, .forge) { background: radial-gradient(ellipse 70% 34rem at 50% 12rem,#272b60,var(--stage)) no-repeat var(--stage); }
+.vault-tier { padding-top: var(--space-4); background: radial-gradient(ellipse 45% 14rem at 50% 2.5rem,color-mix(in srgb,var(--tc) 17%,transparent),transparent); }
+.vault-tier h2 { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.vault-name { color: color-mix(in srgb,var(--tc) 60%,#fff); font: 900 2.2rem / 1 var(--font-card); letter-spacing: 0.04em; text-shadow: 0 2px 0 #000,0 0 1rem color-mix(in srgb,var(--tc) 45%,transparent); }
+.vault-tier h2 small { min-width: 2.2em; padding: 0.1em 0.5em; background: #0b0c20; border-radius: 99em; box-shadow: inset 0 0 0 1px var(--tc); color: var(--chalk); font: 800 1.05rem / 1.5 var(--font-card); text-align: center; }
+.vault-tier h2::before, .vault-tier h2::after { content: ""; flex: 1; height: 3px; background: linear-gradient(90deg,transparent,var(--tc)); border-radius: 2px; }
+.vault-tier h2::after { transform: scaleX(-1); }
+
+.vault-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3) 1rem; }
+.vault-card { position: relative; isolation: isolate; display: grid; align-content: start; width: calc(50% - 0.5rem); padding-bottom: 2.4rem; container-type: inline-size; }
+.vault-card::before { content: ""; position: absolute; inset: 4% 3% 12%; z-index: -1; border-radius: 1rem; box-shadow: 0 0 2.6rem 0.8rem var(--glow-c,rgba(200,205,255,0.28)); opacity: 0; transition: opacity 0.25s; }
+.vault-card:hover::before, .vault-card:focus-within::before, .vault-card.is-new::before { opacity: 1; }
+.vault-tier .vault-card { --glow-c: color-mix(in srgb,var(--tc) 55%,transparent); }
+
+.vault-copies, .vault-spare, .vault-new { position: absolute; z-index: 2; pointer-events: none; }
+.vault-copies { top: 12cqi; right: -3cqi; display: grid; justify-items: center; gap: 1cqi; min-width: 21cqi; padding: 2cqi 2.5cqi 2.5cqi; background: linear-gradient(#30346a,#0d0e26); border-radius: 3cqi; box-shadow: inset 0 0 0 1.5px var(--tc),inset 0 2px 0 rgba(255,255,255,0.3),2.2cqi -2.2cqi 0 -1px #20234c,2.2cqi -2.2cqi 0 0 var(--tc),0 4px 10px #000; font-family: var(--font-card); }
+.vault-copies b { font: 900 12cqi / 1 var(--font-card); }
+.vault-copies small { margin-right: 0.05em; color: var(--tc); font-size: 0.7em; }
+.vault-copies > span { display: flex; gap: 1cqi; }
+.vault-copies i { width: 4.2cqi; height: 2.4cqi; background: #05060f; border-radius: 1px; box-shadow: 0 1px 0 rgba(255,255,255,0.25); }
+.vault-copies .is-on { background: var(--tc); box-shadow: 0 0 5px var(--tc); }
+.vault-spare { top: 79cqi; left: 6cqi; display: flex; gap: 2.5cqi; padding: 1.2cqi 2.5cqi; background: rgba(7,8,22,0.88); border-radius: 99em; box-shadow: inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,0.28); font: 800 8cqi / 1.2 var(--font-card); }
+.vault-spare::before { content: "+"; color: var(--muted); }
+.vault-spare > span { display: flex; align-items: center; gap: 0.8cqi; }
+.vault-spare .icon { width: 7cqi; height: 7cqi; color: var(--tc); filter: drop-shadow(0 0 3px var(--tc)); }
+.vault-new { top: -0.7rem; left: 50%; display: flex; align-items: center; gap: 0.35em; padding: 0.15rem 0.7rem; background: linear-gradient(#fff,#ffd85a); border-radius: 99em; box-shadow: 0 0 1.2rem #f6c844,0 3px 6px #000; color: #2b1a00; font: 900 0.95rem / 1.3 var(--font-card); white-space: nowrap; transform: translateX(-50%); }
+
+.button-raise > span, .button-forge { --lit: linear-gradient(color-mix(in srgb,var(--nc) 30%,#fff),var(--nc) 55%,color-mix(in srgb,var(--nc) 75%,#000)); display: flex; align-items: center; justify-content: center; gap: 0.4em; color: #0b0c22; font-family: var(--font-card); font-weight: 900; letter-spacing: 0.03em; }
+.button-raise { position: absolute; z-index: 3; bottom: 0; left: 50%; width: 88%; filter: drop-shadow(0 0 0.55rem var(--nc)) drop-shadow(0 0.25rem 0.25rem #000); text-decoration: none; transform: translateX(-50%); }
+.button-raise > span { min-height: 2.75rem; padding: 0 1rem; background: linear-gradient(112deg,transparent 38%,rgba(255,255,255,0.85) 48%,transparent 58%) 130% 0 / 250% 100%,var(--lit); clip-path: polygon(0 0,100% 0,calc(100% - 0.7rem) 50%,100% 100%,0 100%,0.7rem 50%); box-shadow: inset 0 2px 0 rgba(255,255,255,0.8); font-size: 1.05rem; text-align: center; animation: raise-shine 3.6s ease-in-out infinite; }
+.button-raise:hover > span { filter: brightness(1.12); }
+@keyframes raise-shine { 0%, 55% { background-position: 130% 0,0 0; } 100% { background-position: -60% 0,0 0; } }
+
+.vault-empty { display: grid; justify-items: center; gap: var(--space-4); padding: var(--space-6) var(--space-4); }
+.vault-empty .empty-slot { width: 11rem; font-size: 3.6rem; }
+
+.forge { display: grid; justify-items: center; gap: var(--space-4); text-align: center; }
+.forge > * { min-width: 0; max-width: 40rem; }
+.forge-have { font: 700 1.3rem / 1.3 var(--font-card); letter-spacing: 0.02em; }
+.tier-up { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: var(--space-2); width: 100%; padding-bottom: var(--space-3); }
+.tier-up-one { grid-template-columns: minmax(0,15rem); justify-content: center; }
+.tier-up figure { display: grid; gap: var(--space-3); margin: 0; }
+.tier-up figcaption { color: color-mix(in srgb,var(--tc) 50%,#fff); font: 900 1.4rem / 1 var(--font-card); letter-spacing: 0.06em; }
+.forge-after { isolation: isolate; position: relative; }
+.forge-after::before { content: ""; position: absolute; inset: 0 -25% -12%; z-index: -1; background: radial-gradient(closest-side,color-mix(in srgb,var(--nc) 55%,transparent),transparent); }
+.forge-arrow { color: var(--nc); filter: drop-shadow(0 0 0.5rem var(--nc)); font-size: 1.6rem; transform: rotate(90deg); }
+.forge-flow { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
+.forge-flow .crest { width: 2.5rem; height: 2.8rem; }
+.forge-flow .crest-big { width: 4rem; height: 4.4rem; }
+.forge-flow .forge-arrow { margin-inline: var(--space-3); }
+.ledger { width: 100%; border-spacing: 0 4px; font-size: 0.95rem; text-align: left; }
+.ledger caption { margin-bottom: var(--space-1); font: 800 1.2rem / 1.2 var(--font-card); letter-spacing: 0.03em; }
+.ledger th, .ledger td { padding: 0.6rem var(--space-3); background: #23264f; }
+.ledger th { border-radius: 0.5rem 0 0 0.5rem; color: var(--muted); font-weight: 400; }
+.ledger td { border-radius: 0 0.5rem 0.5rem 0; font-weight: 700; text-align: right; }
+.forge form { width: 100%; max-width: 24rem; }
+.button-forge { width: 100%; min-height: 3.75rem; padding: 0 var(--space-4); background: var(--lit); border: 0; border-radius: 0.75rem; box-shadow: inset 0 2px 0 rgba(255,255,255,0.8),0 5px 0 color-mix(in srgb,var(--nc) 40%,#000),0 0 2rem color-mix(in srgb,var(--nc) 60%,transparent); cursor: pointer; font-size: 1.6rem; }
+.forge-undo { display: flex; gap: var(--space-2); color: var(--muted); font-size: var(--text-note); text-align: left; }
+.forge-undo .icon { margin-top: 3px; color: var(--signal); }
+
+@media (min-width: 45rem) {
+  .vault { gap: var(--space-5); }
+  .vault nav { flex: 1 1 auto; }
+  .seg a { flex-direction: row; gap: 0.5em; height: 2.75rem; padding: 0 1.25rem; font-size: 1.05rem; }
+  .vault-grid { gap: var(--space-4) 1.75rem; }
+  .vault-card { width: 13.5rem; }
+  .tier-up { gap: var(--space-6); max-width: 40rem; }
+  .forge-arrow { font-size: 2.6rem; }
 }
 
-.collection-card {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-width: 0;
+@media (prefers-reduced-motion: reduce) {
+  .button-raise > span { animation: none; }
 }
 
-.collection-card > .card {
-  margin-bottom: 0.5rem;
-}
-
-.tier-change {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 30rem;
-}
-
-.tier-change-one {
-  grid-template-columns: minmax(0, 14rem);
-}
-
-.tier-change figure {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-}
-
-.tier-change figcaption {
-  color: var(--muted);
-  font: 700 var(--text-meta) / 1.3 var(--font-text);
-}
-
-.tier-arrow {
-  font: 700 1.625rem / 1 var(--font-display);
+@media (forced-colors: active) {
+  .gi { background: CanvasText; forced-color-adjust: none; }
+  .seg a[aria-current] { outline: 3px solid Highlight; outline-offset: -3px; }
+  .vault-cta, .vault-done, .vault-copies, .vault-spare, .vault-new, .button-forge, .button-raise > span { border: 2px solid CanvasText; clip-path: none; }
+  .vault-copies .is-on { background: CanvasText; }
+  .crest::before, .crest::after { display: none; }
 }

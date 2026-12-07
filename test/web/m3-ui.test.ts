@@ -537,6 +537,32 @@ describe('collection and tier-up', () => {
     assert.deepEqual(rows.map((row) => [row.tier, row.copies]), [['blue', 1], ['green', 0]]);
   });
 
+  test('the call to action filters to the cards that can be raised; copies sit on the card and a raised card is marked', async () => {
+    clock.now = DAY1;
+    const { browser, userId } = await member();
+    const playerId = seed.player('Charlie', 'Jungle');
+    await addCardCopies(testDb.sql, scope(userId), [
+      { card: playerCard(playerId), tier: 'green', count: 3 },
+      { card: playerCard(seed.player('Bravo', 'Top')), tier: 'green' },
+    ]);
+    const all = (await browser.get('/c/lec/cards')).body;
+    assert.match(all, /<a class="vault-cta" href="\/c\/lec\/cards\?raise=1">/);
+    assert.match(tierSection(all, 'green'), /<b><small>&times;<\/small>3<\/b>/);
+    assert.doesNotMatch(all, /is-new/);
+
+    const ready = (await browser.get('/c/lec/cards?raise=1')).body;
+    assert.ok(textOf(ready).includes('Charlie Jungle') && !textOf(ready).includes('Bravo Top'), textOf(ready));
+    assert.match(ready, /<a class="vault-cta" href="\/c\/lec\/cards">/);
+
+    const none = (await browser.get('/c/lec/cards?role=Mid&raise=1')).body;
+    assert.ok(textOf(none).includes(say('cards.none')) && textOf(none).includes(say('cards.showAll')), textOf(none));
+
+    const raised = await browser.post(`/c/lec/cards/tier-up/player/${playerId}`, {});
+    const done = (await browser.get(String(raised.headers.location))).body;
+    assert.equal(done.match(/<li class="vault-card[^"]* is-new">/g)?.length, 1);
+    assert.ok(textOf(tierSection(done, 'blue')).includes(say('cards.new')), textOf(done));
+  });
+
   test('tier-up needs a CSRF token and a membership, and an unknown card is a 404', async () => {
     clock.now = DAY1;
     const { browser, userId } = await member();

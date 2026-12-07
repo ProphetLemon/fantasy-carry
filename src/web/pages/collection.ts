@@ -17,7 +17,7 @@ import { materializeItemSettlement, ROLES } from '../../lineups/index.ts';
 import { requireUser } from '../auth/index.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import { loadCardSource } from './card-source.ts';
-import { cardViewOf, tierName } from './card-views.ts';
+import { cardViewOf, ROLE_ICONS, tierName, tierNumber } from './card-views.ts';
 import { fill, formatInstant } from './format.ts';
 import { itemView, meterView } from './item-views.ts';
 import { NO_STORE } from './kit.ts';
@@ -95,7 +95,10 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
     const raisedEntry = raisedRef ? collection.find((entry) => sameCard(entry.card, raisedRef)) : undefined;
 
     const kind = show === 'coaches' ? 'coach' : 'player';
-    const shown = show === 'items' ? [] : collection.filter((entry) => entry.card.kind === kind);
+    /** `?raise=1`: only the cards that can be raised now (the target of the call to action). */
+    const raise = lastOf(query.raise) === '1';
+    const shown = show === 'items' ? [] : collection.filter((entry) => entry.card.kind === kind && (!raise || canTierUp(entry)));
+    const justRaised = raisedEntry && raisedEntry.tier !== 'gray' ? raisedEntry.card : null;
     const source = await loadCardSource(kit, request, competition.slug, season, [
       ...shown.map((entry) => entry.card),
       ...(raisedEntry ? [raisedEntry.card] : []),
@@ -105,20 +108,26 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
       const card = cardViewOf(source, entry.card, entry.tier);
       if (!card || (role !== null && card.role !== role)) return [];
       const count = entry.copies[entry.tier];
-      const spare = TIERS.filter((tier) => TIERS.indexOf(tier) < TIERS.indexOf(entry.tier) && entry.copies[tier] > 0).map((tier) =>
-        fill(t('cards.spareEntry'), { count: String(entry.copies[tier]), tier: tierName(t, tier) }),
-      );
+      const next = nextTier(entry.tier);
+      const lower = TIERS.filter((tier) => TIERS.indexOf(tier) < TIERS.indexOf(entry.tier) && entry.copies[tier] > 0);
+      const spare = lower.map((tier) => fill(t('cards.spareEntry'), { count: String(entry.copies[tier]), tier: tierName(t, tier) }));
       return [
         {
           tier: entry.tier,
           card,
+          /** Read by assistive technology; the badge on the card draws `count` and `pips`. */
           copies:
             count === 0
               ? t('cards.base')
-              : nextTier(entry.tier) === null
+              : next === null
                 ? fill(t('cards.copiesTop'), { count: String(count) })
                 : fill(t('cards.copies'), { count: String(count), needed: String(TIER_UP_COPIES) }),
+          count,
+          pips: next === null ? [] : Array.from({ length: TIER_UP_COPIES }, (_, index) => index < count),
           spare: spare.length > 0 ? fill(t('cards.spare'), { list: spare.join(', ') }) : '',
+          spareGems: lower.map((tier) => ({ tier: tierNumber(tier), count: entry.copies[tier] })),
+          next: next === null ? 0 : tierNumber(next),
+          fresh: justRaised !== null && sameCard(entry.card, justRaised),
           tierUpHref: canTierUp(entry) ? `${base}/tier-up/${entry.card.kind}/${refId(entry.card)}` : '',
         },
       ];
@@ -127,7 +136,7 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
       .reverse()
       .map((tier) => {
         const cards = entries.filter((entry) => entry.tier === tier).sort((a, b) => a.card.name.localeCompare(b.card.name));
-        return { id: `tier-${tier}`, heading: tierName(t, tier), count: cards.length, cards };
+        return { id: `tier-${tier}`, tier: tierNumber(tier), heading: tierName(t, tier), count: cards.length, cards };
       })
       .filter((group) => group.count > 0);
 
@@ -139,7 +148,9 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
       }),
     );
     const raisedName = raisedEntry ? cardViewOf(source, raisedEntry.card, raisedEntry.tier)?.name : undefined;
-    const ready = collection.filter(canTierUp).length;
+    const ready = collection.filter(canTierUp);
+    const readyView = ready.some((entry) => entry.card.kind === 'player') ? `${base}?raise=1` : `${base}?show=coaches&raise=1`;
+    const allView = show === 'coaches' ? `${base}?show=coaches` : base;
 
     return reply.header('cache-control', NO_STORE).page('cards.eta', {
       title: fill(t('cards.documentTitle'), { name: competition.name }),
@@ -152,9 +163,10 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
       nav: await kit.nav(context, 'cards'),
       show,
       views: [
-        { label: t('cards.show.players'), href: base, current: show === 'players' },
-        { label: t('cards.show.coaches'), href: `${base}?show=coaches`, current: show === 'coaches' },
+        { icon: 'players', label: t('cards.show.players'), href: base, current: show === 'players' },
+        { icon: 'coach', label: t('cards.show.coaches'), href: `${base}?show=coaches`, current: show === 'coaches' },
         {
+          icon: 'gem',
           label: fill(t('cards.show.items'), { count: String(inventory.length), cap: String(INVENTORY_CAP) }),
           href: `${base}?show=items`,
           current: show === 'items',
@@ -163,8 +175,9 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
       roles:
         show === 'players'
           ? [
-              { label: t('cards.allRoles'), href: base, current: role === null },
+              { icon: '', label: t('cards.allRoles'), href: base, current: role === null },
               ...ROLES.map((candidate: Role) => ({
+                icon: ROLE_ICONS[candidate],
                 label: t(`slot.${candidate}`),
                 href: `${base}?role=${candidate}`,
                 current: role === candidate,
@@ -175,7 +188,24 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
         raisedEntry && raisedName !== undefined && raisedEntry.tier !== 'gray'
           ? fill(t('tierUp.done'), { name: raisedName, tier: tierName(t, raisedEntry.tier) })
           : '',
-      ready: ready > 0 ? fill(t('cards.canTierUp'), { count: String(ready) }) : '',
+      ready:
+        ready.length > 0
+          ? {
+              text: fill(t('cards.canTierUp'), { count: String(ready.length) }),
+              href: raise ? allView : readyView,
+              action: t(raise ? 'cards.showAll' : 'cards.raiseShow'),
+              /** How many are ready at each tier, highest first. */
+              tiers: [...TIERS]
+                .reverse()
+                .map((tier) => ({ tier: tierNumber(tier), count: ready.filter((entry) => entry.tier === tier).length }))
+                .filter((group) => group.count > 0),
+            }
+          : null,
+      /** The way out of an empty shelf: clear the filter, or open a pack when there is none to clear. */
+      empty:
+        raise || role !== null
+          ? { href: allView, action: t('cards.showAll') }
+          : { href: `/c/${competition.slug}/packs`, action: t('cards.emptyOpen') },
       groups,
       items,
       meter: meterView(t('inventory.count'), inventory.length, INVENTORY_CAP, { left: t('inventory.left'), over: t('inventory.left') }),
@@ -269,6 +299,7 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
             ]
           : [],
       confirm: to ? fill(t('tierUp.confirm'), { tier: tierName(t, to) }) : '',
+      spendCount: TIER_UP_COPIES,
       path,
       back,
       csrfToken: reply.csrfToken(),

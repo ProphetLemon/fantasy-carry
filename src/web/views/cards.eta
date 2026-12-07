@@ -1,23 +1,25 @@
 <%~ include('competition-nav') %>
-    <nav aria-label="<%= it.t('cards.views') %>">
-      <ul class="chips">
+    <div class="vault">
+      <nav aria-label="<%= it.t('cards.views') %>">
+        <ul class="seg">
 <% for (const view of it.views) { %>
-        <li><a href="<%= view.href %>"<% if (view.current) { %> aria-current="page"<% } %>><%= view.label %></a></li>
+          <li><a href="<%= view.href %>"<% if (view.current) { %> aria-current="page"<% } %>><i class="gi gi-<%= view.icon %>" aria-hidden="true"></i><span><%= view.label %></span></a></li>
 <% } %>
-      </ul>
-    </nav>
+        </ul>
+      </nav>
 <% if (it.roles.length > 0) { %>
-    <nav aria-label="<%= it.t('cards.roles') %>">
-      <ul class="chips chips-small">
+      <nav aria-label="<%= it.t('cards.roles') %>">
+        <ul class="seg seg-roles">
 <% for (const role of it.roles) { %>
-        <li><a href="<%= role.href %>"<% if (role.current) { %> aria-current="true"<% } %>><%= role.label %></a></li>
+          <li><a href="<%= role.href %>"<% if (role.current) { %> aria-current="true"<% } %>><% if (role.icon) { %><%~ include('icon', { id: role.icon }) %><% } else { %><i class="gi gi-grid" aria-hidden="true"></i><% } %><span><%= role.label %></span></a></li>
 <% } %>
-      </ul>
-    </nav>
+        </ul>
+      </nav>
 <% } %>
+    </div>
 <% if (it.done) { %>
     <div class="status-region" role="status">
-<%~ include('notice', { icon: 'n-ok', text: it.done }) %>
+      <p class="vault-done"><i class="gi gi-spark" aria-hidden="true"></i><span><%= it.done %></span></p>
     </div>
 <% } %>
 <% if (it.show === 'items') { %>
@@ -34,24 +36,39 @@
 <% } %>
 <% } else { %>
 <% if (it.ready) { %>
-<%~ include('notice', { icon: 'n-i', text: it.ready }) %>
+    <a class="vault-cta" href="<%= it.ready.href %>">
+      <span class="vault-cta-icon" aria-hidden="true"><i class="gi gi-up"></i></span>
+      <b><%= it.ready.text %></b>
+      <span class="vault-cta-tiers" aria-hidden="true"><% for (const group of it.ready.tiers) { %><span><span class="crest t<%= group.tier %>"><%~ include('icon', { id: 't' + group.tier }) %></span>&times;<%= group.count %></span><% } %></span>
+      <span class="vault-cta-go"><%= it.ready.action %></span>
+    </a>
 <% } %>
 <% if (it.groups.length === 0) { %>
-<%~ include('notice', { icon: 'n-i', text: it.t('cards.none') }) %>
+    <div class="vault-empty">
+      <span class="empty-slot" aria-hidden="true"><i class="gi gi-<%= it.show === 'coaches' ? 'coach' : 'players' %>"></i></span>
+      <p><%= it.t('cards.none') %></p>
+      <a class="button button-primary" href="<%= it.empty.href %>"><%= it.empty.action %></a>
+    </div>
 <% } %>
 <% for (const group of it.groups) { %>
-    <section class="stack" id="<%= group.id %>" aria-labelledby="<%= group.id %>-heading">
-      <h2 id="<%= group.id %>-heading"><%= group.heading %> <small>(<%= group.count %>)</small></h2>
-      <ul class="board collection">
+    <section class="vault-tier t<%= group.tier %>" id="<%= group.id %>" aria-labelledby="<%= group.id %>-heading">
+      <h2 id="<%= group.id %>-heading"><span class="crest t<%= group.tier %>" aria-hidden="true"><%~ include('icon', { id: 't' + group.tier }) %></span><span class="vault-name"><%= group.heading %></span> <small><span class="visually-hidden">(</span><%= group.count %><span class="visually-hidden">)</span></small></h2>
+      <ul class="vault-grid">
 <% for (const entry of group.cards) { %>
-        <li class="collection-card">
+        <li class="vault-card<% if (entry.next) { %> to-t<%= entry.next %><% } %><% if (entry.fresh) { %> is-new<% } %>">
           <%~ include('card', { t: it.t, card: entry.card }) %>
-          <p class="tag"><%= entry.copies %></p>
-<% if (entry.spare) { %>
-          <p class="muted small"><%= entry.spare %></p>
+          <span class="visually-hidden"><%= entry.copies %><% if (entry.spare) { %>. <%= entry.spare %><% } %></span>
+<% if (entry.count > 0) { %>
+          <span class="vault-copies t<%= group.tier %>" aria-hidden="true"><b><small>&times;</small><%= entry.count %></b><% if (entry.pips.length > 0) { %><span><% for (const on of entry.pips) { %><i<% if (on) { %> class="is-on"<% } %>></i><% } %></span><% } %></span>
+<% } %>
+<% if (entry.spareGems.length > 0) { %>
+          <span class="vault-spare" aria-hidden="true"><% for (const gem of entry.spareGems) { %><span class="t<%= gem.tier %>"><%~ include('icon', { id: 't' + gem.tier }) %><%= gem.count %></span><% } %></span>
+<% } %>
+<% if (entry.fresh) { %>
+          <span class="vault-new"><i class="gi gi-spark" aria-hidden="true"></i><%= it.t('cards.new') %></span>
 <% } %>
 <% if (entry.tierUpHref) { %>
-          <a class="button button-small" href="<%= entry.tierUpHref %>"><%= it.t('cards.tierUp') %><span class="visually-hidden">: <%= entry.card.name %></span></a>
+          <a class="button-raise" href="<%= entry.tierUpHref %>"><span><i class="gi gi-up" aria-hidden="true"></i><%= it.t('cards.tierUp') %><span class="visually-hidden">: <%= entry.card.name %></span></span></a>
 <% } %>
         </li>
 <% } %>

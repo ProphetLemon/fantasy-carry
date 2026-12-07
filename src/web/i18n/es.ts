@@ -472,4 +472,9 @@ export const es: Record<MessageKey, string> = {
   'join.button': 'Unirme a la liga',
   'join.signIn': 'Inicia sesión para aceptar la invitación. Volverás a esta página para confirmar.',
   'join.toCompetitions': 'Ir a las competiciones',
+  // E5 collection
+  'cards.raiseShow': 'Verlas',
+  'cards.showAll': 'Mostrar todas las cartas',
+  'cards.new': 'Recién subida',
+  'cards.emptyOpen': 'Abrir un sobre',
 };

@@ -466,6 +466,11 @@ export const en = {
   'join.button': 'Join the league',
   'join.signIn': 'Sign in to accept the invitation. You will come back to this page to confirm.',
   'join.toCompetitions': 'Go to competitions',
+  // E5 collection
+  'cards.raiseShow': 'Show them',
+  'cards.showAll': 'Show all cards',
+  'cards.new': 'Just raised',
+  'cards.emptyOpen': 'Open a pack',
 } as const;
 
 export type MessageKey = keyof typeof en;

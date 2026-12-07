@@ -2,33 +2,36 @@
 <% if (it.error) { %>
     <div class="notice notice-error" role="alert"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('tierUp.errorTitle') %></p><p><%= it.error %></p></div></div>
 <% } %>
-    <p><%= it.have %></p>
+    <div class="forge<% if (it.eligible) { %> to-t<%= it.after.tier %><% } %>">
+      <p class="forge-have"><%= it.have %></p>
 <% if (it.eligible) { %>
-    <div class="tier-change">
-      <figure><figcaption><%= it.t('tierUp.now') %></figcaption><%~ include('card', { t: it.t, card: it.before }) %></figure>
-      <span class="tier-arrow" aria-hidden="true">&rarr;</span>
-      <figure><figcaption><%= it.t('tierUp.after') %></figcaption><%~ include('card', { t: it.t, card: it.after }) %></figure>
-    </div>
-    <table class="table">
-      <caption><%= it.t('tierUp.caption') %></caption>
-      <tbody>
+      <div class="tier-up">
+        <figure class="t<%= it.before.tier %>"><figcaption><%= it.t('tierUp.now') %></figcaption><%~ include('card', { t: it.t, card: it.before }) %></figure>
+        <i class="gi gi-up forge-arrow" aria-hidden="true"></i>
+        <figure class="forge-after t<%= it.after.tier %>"><figcaption><%= it.t('tierUp.after') %></figcaption><%~ include('card', { t: it.t, card: it.after }) %></figure>
+      </div>
+      <p class="forge-flow" aria-hidden="true"><% for (let i = 0; i < it.spendCount; i += 1) { %><span class="crest t<%= it.before.tier %>"><%~ include('icon', { id: 't' + it.before.tier }) %></span><% } %><i class="gi gi-up forge-arrow"></i><span class="crest crest-big t<%= it.after.tier %>"><%~ include('icon', { id: 't' + it.after.tier }) %></span></p>
+      <table class="ledger">
+        <caption><%= it.t('tierUp.caption') %></caption>
+        <tbody>
 <% for (const row of it.rows) { %>
-        <tr><th scope="row"><%= row.label %></th><td><%= row.value %></td></tr>
+          <tr><th scope="row"><%= row.label %></th><td><%= row.value %></td></tr>
 <% } %>
-      </tbody>
-    </table>
-<%~ include('notice', { kind: 'warn', icon: 'n-w', text: it.t('tierUp.undo') }) %>
-    <form method="post" action="<%= it.path %>" class="stack">
-      <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
-      <button class="button button-primary button-save" type="submit"><%= it.confirm %></button>
-    </form>
-    <p><a href="<%= it.back %>"><%= it.t('tierUp.cancel') %></a></p>
+        </tbody>
+      </table>
+      <form method="post" action="<%= it.path %>">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <button class="button-forge" type="submit"><i class="gi gi-up" aria-hidden="true"></i><%= it.confirm %></button>
+      </form>
+      <p class="forge-undo"><%~ include('icon', { id: 'n-w' }) %><span><%= it.t('tierUp.undo') %></span></p>
+      <p><a href="<%= it.back %>"><%= it.t('tierUp.cancel') %></a></p>
 <% } else { %>
-    <div class="tier-change tier-change-one">
-      <figure><%~ include('card', { t: it.t, card: it.before }) %></figure>
-    </div>
+      <div class="tier-up tier-up-one">
+        <figure><%~ include('card', { t: it.t, card: it.before }) %></figure>
+      </div>
 <% if (!it.error) { %>
 <%~ include('notice', { icon: 'n-i', text: it.unavailable }) %>
 <% } %>
-    <p><a class="button" href="<%= it.back %>"><%= it.t('tierUp.back') %></a></p>
+      <p><a class="button" href="<%= it.back %>"><%= it.t('tierUp.back') %></a></p>
 <% } %>
+    </div>
