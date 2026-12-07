@@ -62,7 +62,7 @@ export interface ItemView {
   tier: TierNumber;
   /** "Green item". */
   tierLabel: string;
-  /** The stat the goal is about, as a title ("Kills"). */
+  /** The stat the goal is about, as a title ("Kills"), without a bracketed abbreviation. */
   name: string;
   /** The slot it fits: a role, the coach, or "Any role". */
   role: string;
@@ -142,6 +142,8 @@ function expiryOf(expires: { iso: string; text: string }, now: Date): ItemExpiry
 export function itemView(t: Translate, language: Language, definition: ItemDefinition, extra: ItemExtra = {}): ItemView {
   const coach = definition.target === 'coach';
   const stat = statLabel(t, definition);
+  // The card's title is the plain name: a bracketed abbreviation ("creep score (CS)") stays in the sentence only.
+  const title = stat.replace(/\s*\([^)]*\)$/, '');
   const bonus = String(defaultConfig.scoring.itemBonus[definition.tier]);
   const cost = String(defaultConfig.itemCost[definition.tier]);
   const value = new Intl.NumberFormat(LOCALES[language], { maximumFractionDigits: 2 }).format(definition.threshold);
@@ -151,7 +153,7 @@ export function itemView(t: Translate, language: Language, definition: ItemDefin
   return {
     tier: itemTierNumber(definition.tier),
     tierLabel: fill(t('item.tier'), { tier: tierName(t, definition.tier) }),
-    name: stat.charAt(0).toLocaleUpperCase(LOCALES[language]) + stat.slice(1),
+    name: title.charAt(0).toLocaleUpperCase(LOCALES[language]) + title.slice(1),
     role: coach ? t('slot.Coach') : definition.role ? t(`slot.${definition.role}`) : t('item.anyRole'),
     roleIcon: ROLE_MARKS[coach ? 'Coach' : (definition.role ?? 'any')],
     emblem: coach && definition.stat === 'kills' ? 'e-team-kills' : (EMBLEMS[definition.stat] ?? 'e-kills'),

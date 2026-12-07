@@ -56,11 +56,15 @@ describe('item view model (E3)', () => {
         const [, symbol = ''] = emblems.match(new RegExp(`<symbol id="${view.emblem}" viewBox="[^"]+">(.*?)</symbol>`)) ?? [];
         assert.ok(symbol.length > 0, `symbol ${view.emblem}`);
         assert.equal(emblems.split(`<symbol id="${view.emblem}"`).length - 1, 1, `symbol ${view.emblem} is drawn once`);
-        // One construction for the whole set: a contact shadow, then facets lit and shaded by geometry, and lit ridges.
-        assert.match(symbol, /^<path d="[^"]+" fill="#02030a" fill-opacity="[.\d]+" transform="translate\([\d. ]+\)"\/>/, `${view.emblem}: contact shadow`);
+        // One construction for the whole set. An object seated in its socket: the shadow it casts on the floor, the
+        // thickness of its body under the face, facets lit and shaded by geometry, a rim light in the enamel's
+        // colour on its dark edges, and exactly one specular highlight.
+        assert.match(symbol, /^<path d="[^"]+" fill="#02030a" fill-opacity="[.\d]+" transform="translate\([\d. ]+\)"\/>/, `${view.emblem}: cast shadow`);
+        assert.match(symbol, /<path d="[^"]+"[^>]* transform="translate\([\d. ]+\)"[^>]*\/><path d="[^"]+" fill="#000" fill-opacity="[.\d]+" transform="translate/, `${view.emblem}: body`);
         assert.match(symbol, /fill="#fff" fill-opacity="[.\d]+"/, `${view.emblem}: lit facets`);
-        assert.match(symbol, /fill="#000" fill-opacity="[.\d]+"/, `${view.emblem}: shaded facets`);
-        assert.match(symbol, /stroke="#fff" stroke-opacity="[.\d]+"/, `${view.emblem}: specular ridges`);
+        assert.match(symbol, /fill="#000" fill-opacity="[.\d]+"\/>/, `${view.emblem}: shaded facets`);
+        assert.match(symbol, /fill="none" stroke="currentColor"/, `${view.emblem}: rim light`);
+        assert.equal(symbol.split(' fill="#fff"/>').length - 1, 1, `${view.emblem}: one specular highlight`);
         // Two materials: the metal takes the inherited fill, the enamel takes the current colour.
         assert.match(symbol, /fill="currentColor"/, `${view.emblem}: enamel`);
         ids.add(view.emblem);
@@ -135,19 +139,19 @@ describe('item card markup (E3)', () => {
     const html = render(itemView(t, 'en', definition()));
     assert.match(html, /^<span class="item t5"/);
     assert.match(html, /<span class="item-medal" aria-hidden="true">/);
-    assert.match(html, /<svg class="item-glyph" viewBox="0 0 56 56"><use href="\/textures\/item-emblems\.svg#e-damage" width="56" height="56"><\/use><\/svg>/);
+    assert.match(html, /<svg class="item-glyph" viewBox="0 0 60 60"><use href="\/textures\/item-emblems\.svg#e-damage" width="60" height="60"><\/use><\/svg>/);
     // The bonus banner is outside the clipped frame, so it can hang over its edge.
     assert.match(html, /<\/span><span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span><\/span>$/);
-    // The cost is a coin with its number and its word.
-    assert.match(html, /<span class="item-cost"><b>4<\/b><small>Cost<\/small><\/span>/);
+    // The cost is a coin with its number; the word is read and is in the title, not printed.
+    assert.match(html, /<span class="item-cost" title="Cost"><span class="visually-hidden">Cost <\/span><b>4<\/b><\/span>/);
     // One name, one size: no class shrinks a long one.
     assert.match(html, /<span class="item-name"><b>Damage to champions<\/b><\/span>/);
-    // One data plate: the role is inside the goal's plate, before the number.
-    assert.match(html, /<span class="item-goal"><span class="item-role">.*<use href="#ri-top">.*Top<\/span><span class="item-goal-line" aria-hidden="true"/s);
+    // One data plate: its label row (the role, and "per game") and, under it, the only large number.
+    assert.match(html, /<span class="item-goal"><span class="item-label"><span class="item-role">.*<use href="#ri-top">.*Top<\/span><small aria-hidden="true">\/ game<\/small><\/span><span class="item-goal-line" aria-hidden="true"[^>]*><span class="item-op">≥<\/span> <b>23,000<\/b><\/span>/s);
     // The tier's name is read (and shown in forced colors); the cost, 1 to 4, tells the tier without colour.
     assert.match(html, /<span class="item-tier">Gold item<\/span>/);
     const text = textOf(html);
-    for (const words of ['Damage to champions', 'Gold item', 'Top', '≥ 23,000 / game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
+    for (const words of ['Damage to champions', 'Gold item', 'Top', '/ game ≥ 23,000', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
       assert.ok(text.includes(words), `${words} in: ${text}`);
     }
     // The stat line is for the eye; assistive technology reads the sentence, once.
@@ -193,6 +197,15 @@ describe('item card markup (E3)', () => {
     assert.match(off, /^<span class="item t2 item-off"/);
     assert.match(off, /<span class="item-why" id="equip-Top-7-why">/);
     assert.ok(textOf(off).includes(en['equip.reason.duplicate']));
+  });
+
+  test('the name on the card drops a bracketed abbreviation; the sentence keeps it', () => {
+    const cs = itemView(t, 'en', definition({ stat: 'cs', threshold: 320, role: 'Mid' }));
+    assert.equal(cs.name, 'Creep score');
+    assert.equal(cs.goal, '+25 points if the weekly average of creep score (CS) per game is 320 or more.');
+    assert.equal(itemView(tEs, 'es', definition({ stat: 'cs', threshold: 320, role: 'Mid' })).name, 'Súbditos');
+    // Names without one are untouched.
+    assert.equal(itemView(t, 'en', definition({ stat: 'vision_score', role: 'Support' })).name, 'Vision score');
   });
 
   test('the same card in Spanish', () => {

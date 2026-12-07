@@ -5,11 +5,14 @@
  *   node scripts/build-item-emblems.ts
  *
  * Every emblem is a stack of parts, each a polygon drawn by hand below (48 x 48 units, y down). A part is chamfered:
- * one bevel facet per edge, shaded by how its normal faces the key light (top left, as everywhere in the game), a
- * specular line on the lit ridges and a dark outline; the whole figure casts one contact shadow into the well of
- * the medallion. Metal parts take the inherited `fill` and enamel parts take `currentColor`, so one drawing serves
- * every tier (`public/css/items.css` sets both). No filters, no gradients, no images: the relief is geometry, so
- * it holds at any size.
+ * one bevel facet per edge, shaded by how its normal faces the key light (top left, as everywhere in the game), and
+ * a dark outline. The figure is an object seated in the socket of the medallion: it casts a shadow down and to the
+ * right onto the socket's floor, its body shows under its face (the same outline, lower and darker), its dark edges
+ * catch a rim light in the colour of the enamel, and it has one specular highlight, on the largest facet that faces
+ * the light. Metal parts take the inherited `fill` and enamel parts take `currentColor`, so one drawing serves every
+ * tier (`public/css/items.css` sets both). Around its foot, a faint swollen copy of its outline is the occlusion
+ * where it meets the floor. No filters, no gradients, no images: the relief is geometry, so it holds at any size
+ * and costs nothing to draw.
  */
 import { writeFileSync } from 'node:fs';
 
@@ -78,8 +81,19 @@ function star(outer: number, inner: number, tips: number, start = -90): Point[] 
 
 const diamond = (cx: number, cy: number, rx: number, ry = rx): Point[] => [[cx, cy - ry], [cx + rx, cy], [cx, cy + ry], [cx - rx, cy]];
 
-/** One chamfered part: its outline, its facets by shade, its lit ridges. */
-function chamfer(part: Part): { outline: string; facets: Record<Shade, string[]>; ridges: string } {
+interface Chamfered {
+  outline: string;
+  facets: Record<Shade, string[]>;
+  /** The ridges between the lit facets and the face. */
+  ridges: string;
+  /** The dark edges, a little inside the outline: where the rim light runs. */
+  rim: string;
+  /** The largest facet that faces the light, and its area. */
+  best: { quad: Point[]; area: number } | null;
+}
+
+/** One chamfered part: its outline, its facets by shade, its lit ridges, its dark edges. */
+function chamfer(part: Part): Chamfered {
   // Clockwise on screen (y down): the material is on the right of every edge.
   const points = signedArea(part.points) < 0 ? part.points : [...part.points].reverse();
   const count = points.length;
@@ -98,37 +112,77 @@ function chamfer(part: Part): { outline: string; facets: Record<Shade, string[]>
   });
   const facets: Record<Shade, string[]> = { lit: [], half: [], side: [], dim: [], dark: [] };
   const ridges: string[] = [];
+  const rim: string[] = [];
+  let best: Chamfered['best'] = null;
   points.forEach((point, index) => {
     const [nx, ny] = normal(index);
     const facing = -(nx * LIGHT[0] + ny * LIGHT[1]) * (part.sunk ? -1 : 1);
     const shade: Shade = facing >= 0.45 ? 'lit' : facing >= 0.1 ? 'half' : facing >= -0.25 ? 'side' : facing >= -0.68 ? 'dim' : 'dark';
     const next = (index + 1) % count;
-    facets[shade].push(path([point, at(next), inner[next] as Point, inner[index] as Point]));
+    const quad: Point[] = [point, at(next), inner[next] as Point, inner[index] as Point];
+    facets[shade].push(path(quad));
     if (shade === 'lit') {
       const [fromX, fromY] = inner[index] as Point;
       const [toX, toY] = inner[next] as Point;
       ridges.push(`M${num(fromX)} ${num(fromY)}L${num(toX)} ${num(toY)}`);
+      const area = Math.abs(signedArea(quad));
+      if (!part.sunk && (best === null || area > best.area)) best = { quad, area };
+    }
+    if ((shade === 'dim' || shade === 'dark') && !part.sunk) {
+      const [toX, toY] = at(next);
+      rim.push(`M${num(point[0] + nx * 0.9)} ${num(point[1] + ny * 0.9)}L${num(toX + nx * 0.9)} ${num(toY + ny * 0.9)}`);
     }
   });
-  return { outline: path(points), facets, ridges: ridges.join('') };
+  return { outline: path(points), facets, ridges: ridges.join(''), rim: rim.join(''), best };
 }
+
+/** A facet drawn smaller, around its own centre: the highlight sits inside the facet. */
+function shrink(quad: Point[], factor: number): Point[] {
+  const cx = quad.reduce((sum, [x]) => sum + x, 0) / quad.length;
+  const cy = quad.reduce((sum, [, y]) => sum + y, 0) / quad.length;
+  return quad.map(([x, y]) => [cx + (x - cx) * factor, cy + (y - cy) * factor]);
+}
+
+/** How far the body shows under the face, and how far the shadow falls on the floor of the socket. */
+const BODY = 'translate(2 2.9)';
+const SHADOW = 'translate(5.4 7.6)';
 
 function emblem(id: string, parts: Part[]): string {
   const solid = parts.filter((part) => part.material !== 'void');
-  const out = [`<symbol id="${id}" viewBox="-2 -2 56 56">`];
-  out.push(`<path d="${solid.map((part) => path(part.points)).join('')}" fill="#02030a" fill-opacity=".9" transform="translate(3.2 4.6)"/>`);
+  // The body: every raised part that is thick enough to have one, by material.
+  const raised = solid.filter((part) => !part.sunk && part.bevel >= 2.3);
+  const out = [`<symbol id="${id}" viewBox="-2 -2 60 60">`];
+  const figure = solid.map((part) => path(part.points)).join('');
+  out.push(`<path d="${figure}" fill="#02030a" fill-opacity=".8" transform="${SHADOW}"/>`);
+  // The occlusion where the object meets the floor: its outline again, swollen and faint, under its body.
+  out.push(`<path d="${figure}" fill="#02030a" stroke="#02030a" stroke-width="6" stroke-linejoin="round" opacity=".4" transform="${BODY}"/>`);
+  for (const material of ['metal', 'enamel'] as const) {
+    const body = raised.filter((part) => part.material === material).map((part) => path(part.points)).join('');
+    if (!body) continue;
+    out.push(`<path d="${body}"${FILL[material]} stroke="#04050c" stroke-width="1.3" paint-order="stroke" transform="${BODY}"/>`);
+    out.push(`<path d="${body}" fill="#000" fill-opacity=".62" transform="${BODY}"/>`);
+  }
+  let highlight: { quad: Point[]; area: number } | null = null;
   for (const part of parts) {
     if (part.material === 'void') {
       out.push(`<path d="${path(part.points)}"${FILL.void}/>`);
       continue;
     }
-    const { outline, facets, ridges } = chamfer(part);
+    const { outline, facets, ridges, rim, best } = chamfer(part);
     out.push(`<path d="${outline}"${FILL[part.material]} stroke="#04050c" stroke-width="1.3" paint-order="stroke"/>`);
     for (const shade of Object.keys(SHADES) as Shade[]) {
       if (facets[shade].length > 0) out.push(`<path d="${facets[shade].join('')}" fill="${SHADES[shade][0]}" fill-opacity="${SHADES[shade][1]}"/>`);
     }
-    if (ridges && !part.sunk) out.push(`<path d="${ridges}" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="1" stroke-linecap="round"/>`);
+    if (ridges && !part.sunk) out.push(`<path d="${ridges}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".8" stroke-linecap="round"/>`);
+    // The rim light of a part is drawn with the part, so the parts laid over it cover it.
+    if (rim && part.material === 'metal') {
+      out.push(`<path d="${rim}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1" stroke-linecap="round"/>`);
+      out.push(`<path d="${rim}" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>`);
+    }
+    // The highlight belongs to the main part: the first one drawn large enough keeps it unless a larger facet comes.
+    if (best && (highlight === null || best.area > highlight.area)) highlight = best;
   }
+  if (highlight) out.push(`<path d="${path(shrink(highlight.quad, 0.62))}" fill="#fff"/>`);
   out.push('</symbol>');
   return out.join('');
 }
