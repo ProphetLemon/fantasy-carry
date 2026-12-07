@@ -1,6 +1,9 @@
     <div class="rk-head">
+<% if (it.total) { %>
+      <p class="rk-total"><small><%= it.t('ranking.yourPoints') %></small> <b><%= it.total %></b></p>
+<% } %>
     <nav aria-label="<%= it.t('leagues.switch.label') %>">
-      <ul class="rk-seg">
+      <ul class="segmented">
         <li><a href="/c/<%= it.slug %>/ranking"<% if (it.view === 'general') { %> aria-current="page"<% } %>><%~ include('icon', { id: 'rk' }) %><%= it.t('leagues.switch.general') %></a></li>
         <li><a href="/c/<%= it.slug %>/leagues"<% if (it.view === 'leagues') { %> aria-current="true"<% } %>><%~ include('icon', { id: 'cd' }) %><%= it.t('leagues.switch.leagues') %></a></li>
       </ul>

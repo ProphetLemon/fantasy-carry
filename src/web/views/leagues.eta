@@ -1,18 +1,15 @@
 <%~ include('competition-nav') %>
 <div class="rk">
-<%~ include('ranking-switch', { help: it.t('leagues.intro') }) %>
+<%~ include('ranking-switch', { help: it.t('leagues.intro'), total: it.total }) %>
 <% if (it.error) { %>
     <div class="notice notice-error" role="alert" id="league-error"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('leagues.errorTitle') %></p><p><%= it.error %></p></div></div>
-<% } %>
-<% if (it.total) { %>
-    <p class="rk-total"><small><%= it.t('ranking.yourPoints') %></small> <b><%= it.total %></b></p>
 <% } %>
 <% if (it.left) { %>
     <div role="status">
 <%~ include('notice', { icon: 'n-ok', text: it.t('leagues.left') }) %>
     </div>
 <% } %>
-    <section aria-labelledby="my-leagues-heading">
+    <section class="rk-stage" aria-labelledby="my-leagues-heading">
       <h2 class="visually-hidden" id="my-leagues-heading"><%= it.t('leagues.mine') %></h2>
       <ul class="rk-grid">
 <% for (const league of it.leagues) { %>
@@ -21,7 +18,7 @@
           <span class="rk-sheen" aria-hidden="true"></span>
 <% } %>
 <% if (league.isOwner) { %>
-          <span class="rk-ribbon"><%~ include('icon', { id: 't5' }) %><%= it.t('leagues.owner') %></span>
+          <span class="rk-ribbon"><span><%~ include('icon', { id: 't5' }) %><%= it.t('leagues.owner') %></span></span>
 <% } %>
           <div class="rk-banner">
 <%~ include('ranking', { part: 'crest', crest: league.crest, metal: league.isOwner ? 'm5' : 'm1' }) %>
@@ -62,7 +59,6 @@
 <%~ include('ranking', { part: 'crest', crest: { letters: '+', hue: 0, shape: 0, mark: 3 }, metal: 'm5' }) %>
               </span>
               <span class="rk-new-title"><%= it.t('leagues.createHeading') %></span>
-              <span class="rk-preview" aria-hidden="true"><span class="is-me"><i class="rk-coin rk-m1">1</i><%= it.t('rk.you') %></span><span><i class="rk-coin rk-m2">2</i><%= it.t('rk.openRow') %></span><span><i class="rk-coin rk-m3">3</i><%= it.t('rk.openRow') %></span></span>
 <% for (const perk of it.perks) { %>
               <span class="rk-perk"><%~ include('icon', { id: 'n-ok' }) %><%= perk %></span>
 <% } %>
@@ -82,4 +78,10 @@
         </li>
       </ul>
     </section>
+    <form class="rk-code rk-plate" method="post" action="/leagues/join">
+      <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+      <label for="join-code"><%= it.t('rk.haveInvite') %></label>
+      <input class="input" id="join-code" name="code" type="text" required maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="<%= it.t('rk.codePlaceholder') %>">
+      <button class="button" type="submit"><%= it.t('rk.joinWithCode') %></button>
+    </form>
 </div>

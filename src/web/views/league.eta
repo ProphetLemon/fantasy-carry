@@ -25,7 +25,7 @@
 <% } else { %>
 <% if (it.scopes.length > 1) { %>
       <nav aria-label="<%= it.t('league.scope.label') %>">
-        <ul class="rk-seg">
+        <ul class="segmented">
 <% for (const scope of it.scopes) { %>
           <li><a href="<%= scope.href %>"<% if (scope.current) { %> aria-current="true"<% } %>><%= scope.label %></a></li>
 <% } %>

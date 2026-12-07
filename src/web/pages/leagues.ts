@@ -436,6 +436,19 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
     return result.ok ? { ok: true, to: `/c/${league.competitionSlug}/leagues?left=1` } : result;
   });
 
+  // --- A typed or pasted code (the form on the leagues page) ----
+
+  /**
+   * Takes a code or a whole invite link and leads to the invite's own page, which does the rest: only the shape is
+   * checked here (no database, no oracle) and the code travels in the body, never in a logged URL.
+   */
+  app.post<{ Body: Body }>(INVITE_PATH.slice(0, -1), { preHandler: [app.csrfProtection, requireUser] }, async (request, reply) => {
+    const typed = lastOf(request.body?.code).slice(0, 300).trim();
+    const code = typed.split(/[?#]/)[0]!.replace(/\/+$/, '').split('/').at(-1)!;
+    if (!INVITE_CODE.test(code)) return sendJoin(request, reply, { state: 'refused', reason: 'INVALID_CODE' });
+    return reply.header('cache-control', NO_STORE).redirect(`${INVITE_PATH}${code}`, 303);
+  });
+
   // --- Invite link (L2) --------------------------------------------------------------------------------------
 
   /** The competition and league of a code; null for an unknown, replaced or malformed one. Never sent to the page. */

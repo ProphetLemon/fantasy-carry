@@ -204,6 +204,58 @@ describe('league tiles: numbers of their own (E6)', () => {
   });
 });
 
+describe('join with a code (E6)', () => {
+  test('the leagues page offers the form, and a code or a whole invite link leads to the confirmation page', async () => {
+    const owner = await person('Code Form Owner');
+    const mine = await league(owner, 'Code form league');
+    const code = mine.inviteCode ?? '';
+    const guest = await person('Code Form Guest');
+    const page = await guest.browser.get('/c/lec/leagues?lang=en');
+    assert.match(page.body, /<form[^>]*method="post"[^>]*action="\/leagues\/join"[\s\S]*?name="_csrf"[\s\S]*?<input[^>]*name="code"/);
+    for (const typed of [code, `  ${code}  `, `http://localhost:3000/leagues/join/${code}`, `https://example.test/leagues/join/${code}/?x=1`]) {
+      const res = await guest.browser.post('/leagues/join', { code: typed });
+      assert.equal(res.statusCode, 303, typed);
+      assert.equal(res.headers.location, `/leagues/join/${code}`, typed);
+    }
+    assert.equal((await asOwner(owner, mine.id)).members.length, 1, 'the form never joins by itself');
+  });
+
+  test('anything that is not a code is refused like an unknown code, and nothing is echoed', async () => {
+    const guest = await person('Code Form Wrong');
+    for (const typed of ['', 'short', '<script>alert(1)</script>', 'https://evil.example/path']) {
+      const res = await guest.browser.post('/leagues/join?lang=en', { code: typed });
+      assert.equal(res.statusCode, 404, typed);
+      assert.equal(res.headers.location, undefined, typed);
+      assert.ok(textOf(res.body).includes(en['leagues.error.INVALID_CODE']), typed);
+      assert.ok(!res.body.includes('evil.example') && !res.body.includes('alert(1)'), typed);
+    }
+  });
+
+  test('the form needs the CSRF token and a session, and the code is never logged', async () => {
+    const owner = await person('Code Log Owner');
+    const mine = await league(owner, 'Code log league');
+    const code = mine.inviteCode ?? 'x';
+    assert.equal((await new Browser(app).post('/leagues/join', { code }, { csrf: false })).statusCode, 403);
+    const lines: string[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(String(chunk));
+        done();
+      },
+    });
+    const logged = await startApp(db.sql, clock, {}, { logger: { level: 'trace', stream } });
+    try {
+      const browser = await signIn(logged, 'Code Log Guest');
+      assert.equal((await browser.post('/leagues/join', { code })).statusCode, 303);
+      const log = lines.join('');
+      assert.ok(log.includes('/leagues/join'), 'the route is logged');
+      assert.ok(!log.includes(code), 'without the code');
+    } finally {
+      await logged.close();
+    }
+  });
+});
+
 describe('league page (L4, L8)', () => {
   test('a non-member gets exactly the 404 of a league that does not exist', async () => {
     const owner = await person('Page Owner');
