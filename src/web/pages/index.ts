@@ -16,6 +16,8 @@
 import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isMember, joinCompetition } from '../../accounts/index.ts';
+import { portraitConfig } from '../../assets/portraits.ts';
+import type { PortraitConfig } from '../../assets/portraits.ts';
 import type { User } from '../../accounts/index.ts';
 import { getCardTiers } from '../../collection/index.ts';
 import type { CardRef } from '../../collection/index.ts';
@@ -57,7 +59,7 @@ import {
   safeUrl,
   TIMEZONE_COOKIE,
 } from './format.ts';
-import { DEFAULT_CHAMPIONS_DIR, loadCardArt, loadChampionManifest } from './art.ts';
+import { DEFAULT_CHAMPIONS_DIR, DEFAULT_PORTRAITS_DIR, loadCardArt, loadChampionManifest, loadPortraits } from './art.ts';
 import type { CardArt } from './art.ts';
 import { cardSlots, ROLE_ICONS, tierNumber } from './card-views.ts';
 import type { CardView } from './card-views.ts';
@@ -87,6 +89,10 @@ export interface PagesOptions {
   sourceUrl?: string;
   /** Directory with the Data Dragon icons and `manifest.json` (card art); defaults to `public/champions`. */
   championsDir?: string;
+  /** Directory with the player portraits and `manifest.json` (ADR 0013); defaults to `public/players`. */
+  portraitsDir?: string;
+  /** Kill switch and withhold list; defaults to `PLAYER_PORTRAITS` and `PORTRAIT_WITHHOLD` of the environment. */
+  portraits?: PortraitConfig;
   /** Reward wiring; defaults to `createRewards` on `db` (injectable for tests). */
   rewards?: Rewards;
   /** Origin of the league invite links (`AuthConfig.publicBaseUrl`); defaults to the development origin. */
@@ -175,6 +181,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   const eta = createEta();
   // Loaded once at startup: a missing or invalid manifest simply means no card art.
   const manifest = loadChampionManifest(options.championsDir ?? DEFAULT_CHAMPIONS_DIR);
+  // Same for the portraits (ADR 0013); changing PLAYER_PORTRAITS or PORTRAIT_WITHHOLD takes a restart, not a deploy.
+  const portraits = loadPortraits(options.portraitsDir ?? DEFAULT_PORTRAITS_DIR, options.portraits ?? portraitConfig(process.env));
 
   // --- Whole-app concerns -----------------------------------------------------------------
 
@@ -251,7 +259,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     return { slug, current, resultsHref: target ? resultsHref(slug, target) : null, ...waitingFor(context.t, context.rewards) };
   }
 
-  const kit: PageKit = { db, now, manifest, memberContext, nav, currentWeek, timeZoneOf };
+  const kit: PageKit = { db, now, manifest, portraits, memberContext, nav, currentWeek, timeZoneOf };
 
   // --- Competitions and joining (F2) -------------------------------------------------------
 
@@ -599,6 +607,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     const offRoster = await offRosterCards(screen);
     // Every card of the picker shows its art and its coach line before anything is saved.
     const art = await loadCardArt(db, manifest, request.t, {
+      portraits,
       competitionSlug: screen.slug,
       season: await tournamentSeason(db, screen.week.tournamentId),
       playerIds: [
@@ -817,6 +826,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           score.slots.flatMap((s) => (s.slot === 'Coach' && s.cardId !== null ? [s.cardId] : [])),
         );
         const art = await loadCardArt(db, manifest, t, {
+          portraits,
           competitionSlug: competition.slug,
           season,
           playerIds: score.slots.flatMap((s) => (s.slot !== 'Coach' && s.cardId !== null ? [s.cardId] : [])),

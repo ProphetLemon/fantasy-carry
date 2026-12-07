@@ -134,6 +134,8 @@ export interface SeededPlayer {
   /** 0.6 .. 1.4: how well the player scores in the played weeks. */
   skill: number;
   champion: string;
+  /** Leaguepedia page stored for the player: a page of the local portrait manifest when there is one (ADR 0013). */
+  page: string;
 }
 
 export interface SeededUser {
@@ -238,6 +240,22 @@ function loadChampionNames(): string[] {
   }
 }
 
+/**
+ * Leaguepedia pages that have a portrait in `public/players/manifest.json`, sorted. The fixture players are fictional,
+ * so the first ones take these pages (their display names stay fictional): the captures then show portrait cards the
+ * way the app does for real players. Empty without the manifest (run `npm run assets:champions`): champion art then.
+ */
+function loadPortraitPages(): string[] {
+  try {
+    const manifest = JSON.parse(readFileSync(new URL('../../public/players/manifest.json', import.meta.url), 'utf8')) as {
+      players?: Record<string, unknown>;
+    };
+    return Object.keys(manifest.players ?? {}).sort();
+  } catch {
+    return [];
+  }
+}
+
 // --- Esports data -------------------------------------------------------------------------------------------------
 
 interface Esports {
@@ -279,6 +297,8 @@ async function seedEsports(sql: Sql, rng: Rng, log: (m: string) => void): Promis
   const teamMap = await upsertTeams(sql, TEAMS.map(([leaguepediaName, shortName]) => ({ leaguepediaName, shortName, region: 'EMEA' })));
   const teamIds = TEAMS.map(([name]) => teamMap.get(name)!);
 
+  const portraitPages = loadPortraitPages();
+  if (portraitPages.length === 0) log('warning: public/players/manifest.json is missing (run `npm run assets:champions`): cards will show champion art');
   const players: SeededPlayer[] = [];
   let nick = 0;
   for (let teamIndex = 0; teamIndex < TEAMS.length; teamIndex += 1) {
@@ -294,17 +314,18 @@ async function seedEsports(sql: Sql, rng: Rng, log: (m: string) => void): Promis
         // About one player in seven is a star.
         skill: (teamIndex * 3 + roleIndex * 5) % 7 === 0 ? 1.25 + rng() * 0.15 : 0.62 + rng() * 0.6,
         champion: pools[role][(teamIndex * 5 + roleIndex * 3 + teamIndex) % pools[role].length] as string,
+        page: portraitPages[nick - 1] ?? name,
       });
     }
   }
   const playerIds = await upsertPlayers(
     sql,
     [
-      ...players.map((p) => ({ leaguepediaPage: p.name, displayName: p.name, realName: null, country: null })),
+      ...players.map((p) => ({ leaguepediaPage: p.page, displayName: p.name, realName: null, country: null })),
       ...COACH_NAMES.map((name) => ({ leaguepediaPage: `${name} (coach)`, displayName: name, realName: null, country: null })),
     ],
   );
-  for (const player of players) player.id = playerIds.get(player.name)!;
+  for (const player of players) player.id = playerIds.get(player.page)!;
   const coachIds = COACH_NAMES.map((name) => playerIds.get(`${name} (coach)`)!);
 
   await replaceTournamentRoster(sql, lecId, [
