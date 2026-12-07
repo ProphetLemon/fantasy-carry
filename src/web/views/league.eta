@@ -9,7 +9,7 @@
 <%~ include('notice', { icon: 'n-ok', text: it.notice }) %>
     </div>
 <% } %>
-    <div class="rk-card rk-hero rk-f<%= it.mine ? it.mine.place : 0 %> c<%= it.crest.hue %>">
+    <div class="rk-card rk-hero rk-f<%= it.mine ? it.mine.place : 0 %> rk-c<%= it.crest.hue %>">
 <%~ include('ranking', { part: 'crest', crest: it.crest, metal: it.isOwner ? 'm5' : 'm1' }) %>
 <% if (it.mine) { %>
 <%~ include('ranking', { part: 'stats', stat: it.mine }) %>
