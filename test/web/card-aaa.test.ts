@@ -172,8 +172,9 @@ describe('card face: cost gem, sockets, tier ornament', () => {
 
   test('a long name is marked so it can be set smaller instead of breaking a word', async () => {
     assert.match(render({ name: 'Caps' }), /<span class="card-name">Caps<\/span>/);
-    assert.match(render({ name: 'BrokenBlade1' }), /<span class="card-name">BrokenBlade1<\/span>/, '12 characters fit');
-    assert.match(render({ name: 'Nova Syndicate' }), /<span class="card-name card-name-long">Nova Syndicate<\/span>/);
+    assert.match(render({ name: 'Humanoid' }), /<span class="card-name">Humanoid<\/span>/, '8 characters fit');
+    assert.match(render({ name: 'BrokenBlade' }), /<span class="card-name card-name-long">BrokenBlade<\/span>/);
+    assert.match(render({ name: 'Nova Syndicate' }), /<span class="card-name card-name-xlong">Nova Syndicate<\/span>/);
     assert.match(render({ name: 'Stormcallers Academy' }), /<span class="card-name card-name-xlong">Stormcallers Academy<\/span>/);
     const css = await readStyles();
     assert.match(css, /\.card\s*\{[^}]*overflow-wrap: normal/, 'a word is never broken on the card face');
@@ -242,7 +243,8 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
       }
     }
     assert.ok(fontBytes > 0 && fontBytes <= 40_000, `font is ${fontBytes} bytes`);
-    assert.ok(textureBytes <= 12_000, `textures are ${textureBytes} bytes`);
+    // Material maps (brushed metal, cast, enamel, painted light) and ornaments: a few KB each, 16 KB together.
+    assert.ok(textureBytes <= 16_000, `textures are ${textureBytes} bytes`);
     const license = await readFile(new URL('../../public/fonts/OFL.txt', import.meta.url), 'utf8');
     assert.match(license, /SIL Open Font License, Version 1\.1/);
     assert.match(license, /Big Shoulders/);
