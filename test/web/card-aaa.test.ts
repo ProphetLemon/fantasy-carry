@@ -183,6 +183,26 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     }
   });
 
+  test('a long name is never squeezed tighter than three quarters of its width: the rest is a smaller size', async () => {
+    const css = await readStyles();
+    const rules = [...css.matchAll(/\.card-name-x?long\b[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+    const squeezes = rules.flatMap((body) => [...body.matchAll(/scaleX\(([\d.]+)\)/g)].map((m) => Number(m[1])));
+    assert.ok(squeezes.length >= 2, 'long and very long names are condensed');
+    for (const squeeze of squeezes) assert.ok(squeeze >= 0.75, `scaleX(${squeeze}) is tighter than 75%`);
+    for (const name of ['card-name-long', 'card-name-xlong']) {
+      assert.match(css, new RegExp(`\\n\\.${name} \\{[^}]*font-size: `), `${name} steps down in size`);
+    }
+  });
+
+  test('the card hides its club mark, coach logo and outline ornaments by itself, without a class of the lineup', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    assert.doesNotMatch(card, /\.slot\b/, 'no lineup class in the card stylesheet');
+    assert.match(card, /\.card-orn,\s*\.card-body > \.card-club,\s*\.card-body > \.card-logo \{\s*display: none;/);
+    assert.match(card, /@container card \([^)]*\) \{[^@]*\.card-body > \.card-club \{\s*display: var\(--card-club, grid\);/, 'drawn inside the card container; a board frees the corner with --card-club: none');
+    const shown = [...card.matchAll(/\n\.card-body > \.card-(?:club|logo) \{([^}]*)\}/g)].map((m) => m[1] ?? '');
+    for (const body of shown) assert.doesNotMatch(body, /\bdisplay:(?!\s*none)/, 'no later rule shows them again outside the container');
+  });
+
   test('the gem and the five tier metals the stylesheet names are defined once in the page sprite', async () => {
     const app = await appWith('sprite', null);
     const html = (await app.inject({ method: 'GET', url: '/' })).body;
