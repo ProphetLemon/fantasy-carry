@@ -469,8 +469,8 @@ describe('ranking', () => {
     assert.equal(new Set(zeros.map((r) => r.rank)).size, 1, 'ties share a rank');
     assert.ok(textOf(res.body).includes(say('ranking.you')), 'the signed-in user is marked with text');
 
-    // Display names only: no avatars, no provider ids.
-    assert.doesNotMatch(res.body, /<img/);
+    // Display names only: no avatars, no provider ids (the shell's competition logo, ADR 0015, is the only image allowed).
+    assert.doesNotMatch(res.body.replace(/<img [^>]*src="\/competitions\/[^"]+"[^>]*>/g, ''), /<img/);
     const subjects = await testDb.sql<{ subject: string }[]>`select subject from user_identities`;
     for (const { subject } of subjects) assert.ok(!res.body.includes(subject), `leaks ${subject}`);
   });

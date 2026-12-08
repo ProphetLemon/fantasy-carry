@@ -503,8 +503,8 @@ describe('league page (L4, L8)', () => {
     assert.ok(memberPage.body.includes(`action="/c/lec/leagues/${mine.id}/leave"`));
     assert.doesNotMatch(memberPage.body, /name="member"/);
     assert.ok(textOf(memberPage.body).includes('Controls league'));
-    // No avatars, as in the rankings.
-    assert.doesNotMatch(memberPage.body, /<img /);
+    // No avatars, as in the rankings (the shell's competition logo, ADR 0015, is the only image allowed).
+    assert.doesNotMatch(memberPage.body.replace(/<img [^>]*src="\/competitions\/[^"]+"[^>]*>/g, ''), /<img /);
   });
 
   test('a league of another competition slug is not served under this one', async () => {

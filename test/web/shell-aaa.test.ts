@@ -5,6 +5,9 @@
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { listPacks } from '../../src/packs/index.ts';
 import { RIOT_NOTICE } from '../../src/web/app.ts';
@@ -28,6 +31,9 @@ let testDb: TestDb;
 let app: FastifyInstance;
 const clock: Clock = { now: DAY1 };
 let counter = 0;
+/** A temporary folder for the logo manifests of the ADR 0015 tests; removed in `after`. */
+let scratch = '';
+const extraApps: FastifyInstance[] = [];
 
 /** The page's banner landmark: the brand, the main navigation and the cluster. */
 const header = (html: string) => /<header class="site-header">[\s\S]*?<\/header>/.exec(html)?.[0] ?? assert.fail('no header');
@@ -53,10 +59,14 @@ async function member(name?: string) {
 before(async () => {
   testDb = await createTestDb({ migrate: true });
   await seedPacks(testDb.sql);
-  app = await startApp(testDb.sql, clock);
+  // Competition logos off here: these tests never depend on the git-ignored `public/competitions` folder.
+  app = await startApp(testDb.sql, clock, { competitionLogos: { enabled: false, withhold: new Set<string>() } });
+  scratch = await mkdtemp(join(tmpdir(), 'shell-aaa-'));
 });
 
 after(async () => {
+  for (const extra of extraApps) await extra.close();
+  await rm(scratch, { recursive: true, force: true });
   await app.close();
   await testDb.cleanup();
 });
@@ -199,6 +209,83 @@ describe('header: signed in', () => {
       const bar = header((await browser.get(url)).body);
       assert.doesNotMatch(textOf(bar), /\b(buy|purchase|price|shop|store|coins?|gems?|comprar|tienda|precio|monedas?|gemas?)\b/i, url);
       assert.doesNotMatch(bar, /notification|bell/i, url);
+    }
+  });
+});
+
+describe('competition logo in the switch and its credit (ADR 0015)', () => {
+  const FILE = '7777777777777777.png';
+  const IMG = `<img src="/competitions/${FILE}" alt="LEC" width="384" height="165" decoding="async">`;
+  let n = 0;
+
+  /** An app whose competition logos come from a temporary folder (no network, nothing from `public/`). */
+  async function appWith(options: { enabled?: boolean; withhold?: string[]; onDisk?: boolean }): Promise<FastifyInstance> {
+    const dir = join(scratch, `logos-${n++}`);
+    await mkdir(dir);
+    if (options.onDisk !== false) await writeFile(join(dir, FILE), 'x');
+    await writeFile(join(dir, 'manifest.json'), JSON.stringify({ competitions: { lec: { file: FILE, width: 384, height: 165, source: 'LEC 2023.png' } } }));
+    const server = await startApp(testDb.sql, clock, {
+      competitionLogosDir: dir,
+      competitionLogos: { enabled: options.enabled ?? true, withhold: new Set(options.withhold ?? []) },
+    });
+    extraApps.push(server);
+    return server;
+  }
+
+  async function memberOf(server: FastifyInstance): Promise<Browser> {
+    const browser = await signIn(server, `shelllogo${counter++}`);
+    assert.equal((await browser.post('/competitions/lec/join', {})).statusCode, 303);
+    return browser;
+  }
+
+  test('inside a competition the switch shows its logo, with its name as alt and its size, in place of our tag', async () => {
+    const server = await appWith({});
+    const browser = await memberOf(server);
+    for (const url of ['/c/lec/lineup?lang=en', '/c/lec/ranking?lang=en', '/c/lec/packs?lang=en']) {
+      const bar = header((await browser.get(url)).body);
+      const competitions = link(bar, 'shell-switch') ?? assert.fail(`${url}: no switch`);
+      assert.match(competitions, /^<a class="shell-switch" href="\/competitions">/, url);
+      assert.ok(competitions.includes(`<span class="visually-hidden">Competitions: </span><span class="shell-logo">${IMG}</span>`), competitions);
+      assert.doesNotMatch(competitions, /shell-comp/, `${url}: the logo replaces the tag`);
+      // Only there: never in our brand lockup, and nowhere else in the bar.
+      assert.equal(bar.match(/<img\b/g)?.length, 1, url);
+      assert.doesNotMatch(link(bar, 'brand') ?? assert.fail('no brand'), /<img\b|competitions\//, url);
+      // The switch is not next to the lockup: the tabs' slot and the rest of the cluster's tray sit between them.
+      assert.ok(bar.indexOf('class="shell-tray"') > bar.indexOf('</a>'), url);
+    }
+  });
+
+  test('outside a competition no logo is shown, signed in or not', async () => {
+    const server = await appWith({});
+    const browser = await memberOf(server);
+    for (const url of ['/competitions', '/account', '/about']) assert.doesNotMatch(header((await browser.get(url)).body), /<img\b/, url);
+    assert.doesNotMatch(header((await server.inject({ method: 'GET', url: '/' })).body), /<img\b/);
+  });
+
+  test('withheld, switched off or missing on disk: our own typographic tag stays', async () => {
+    for (const [label, options] of [
+      ['withheld', { withhold: ['lec'] }],
+      ['off', { enabled: false }],
+      ['missing file', { onDisk: false }],
+    ] as const) {
+      const server = await appWith({ ...options, withhold: 'withhold' in options ? [...options.withhold] : [] });
+      const bar = header((await (await memberOf(server)).get('/c/lec/lineup?lang=en')).body);
+      const competitions = link(bar, 'shell-switch') ?? assert.fail(`${label}: no switch`);
+      assert.match(competitions, /<span class="visually-hidden">Competitions: <\/span><b class="shell-comp">LEC<\/b>/, label);
+      assert.doesNotMatch(bar, /<img\b|shell-logo/, label);
+    }
+  });
+
+  test('the footer credits the competition logos next to the team-logo credit, only while they are on', async () => {
+    const on = await appWith({});
+    for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
+      const foot = footer((await on.inject({ method: 'GET', url: `/about?lang=${lang}` })).body);
+      assert.ok(foot.includes(`<p>${catalog['footer.portraitCredit']} ${catalog['footer.logoCredit']} ${catalog['footer.competitionLogoCredit']}</p>`), foot);
+    }
+    for (const server of [await appWith({ enabled: false }), await appWith({ withhold: ['lec'] }), app]) {
+      const foot = footer((await server.inject({ method: 'GET', url: '/about?lang=en' })).body);
+      assert.ok(foot.includes(`<p>${en['footer.portraitCredit']} ${en['footer.logoCredit']}</p>`), foot);
+      assert.ok(!foot.includes(en['footer.competitionLogoCredit']), 'no credit without logos');
     }
   });
 });
