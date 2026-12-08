@@ -268,8 +268,7 @@
   max-width: none;
   margin-top: var(--space-5);
   padding: var(--space-3) var(--space-4) 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  color: #a2a7cf;
+  color: #959abf;
   font-size: var(--text-meta);
   text-align: center;
 }
@@ -298,9 +297,9 @@
    the sweep of light) a seat shows: a little on purple and gold, all of it on the best seat of the pack. */
 .reveal-seat {
   --lux: 0.2;
-  --rim: 0;
-  --bloom: 0;
-  --spill: 0.12;
+  --rim: 0.45;
+  --bloom: 0.34;
+  --spill: 0.36;
   --fx: calc(var(--lux) * 0.4);
   --ray: color-mix(in srgb, var(--tc) 55%, #fff);
   position: relative;
@@ -312,28 +311,29 @@
 
 .reveal-seat.t2 {
   --lux: 0.45;
-  --rim: 0.7;
-  --spill: 0.32;
+  --rim: 0.72;
+  --bloom: 0.46;
+  --spill: 0.52;
 }
 
 .reveal-seat.t3 {
   --lux: 0.7;
-  --rim: 0.78;
-  --bloom: 0.32;
-  --spill: 0.5;
+  --rim: 0.8;
+  --bloom: 0.56;
+  --spill: 0.64;
 }
 
 .reveal-seat.t4 {
   --lux: 0.85;
   --rim: 0.85;
-  --bloom: 0.5;
-  --spill: 0.68;
+  --bloom: 0.66;
+  --spill: 0.76;
 }
 
 .reveal-seat.t5 {
   --lux: 1;
   --rim: 0.9;
-  --bloom: 0.7;
+  --bloom: 0.78;
   --spill: 0.9;
 }
 
@@ -361,18 +361,6 @@
   aspect-ratio: auto;
 }
 
-/* An item stands as tall as a card, so the row keeps one line of heads and feet; its emblem grows into the room
-   that gives its field. Only its box and that one size are set here: the item card itself is E3's
-   (`views/item.eta`). Its width is said outright: a box with a ratio is not stretched by its grid cell. */
-.reveal-seat .item {
-  width: 100%;
-  aspect-ratio: 5 / 8.55;
-}
-
-.reveal-seat .item-medal {
-  width: 60cqi;
-}
-
 /* Behind the card. From the top: its contact shadow on the floor, the light it spills there, the hot core of the
    showcase, its bloom on the wall. */
 .reveal-seat::before {
@@ -380,7 +368,7 @@
   position: absolute;
   inset: -22% -56% -11%;
   z-index: -2;
-  background: radial-gradient(ellipse 24% 1.5% at 50% 92.3%, rgba(0, 0, 3, 0.95), rgba(0, 0, 3, 0) 100%), radial-gradient(ellipse 28% 5% at 50% 92.6%, color-mix(in srgb, var(--tc) calc(var(--spill) * 100%), transparent), rgba(0, 0, 0, 0) 100%), radial-gradient(ellipse 30% 30% at 50% 46%, rgba(255, 255, 255, calc(var(--fx) * 0.42)), rgba(255, 255, 255, 0) 100%), radial-gradient(ellipse 50% 50% at 50% 47%, color-mix(in srgb, var(--tc) calc(var(--bloom) * 82%), transparent), color-mix(in srgb, var(--tc) calc(var(--bloom) * 30%), transparent) 50%, rgba(0, 0, 0, 0) 100%);
+  background: radial-gradient(ellipse 28% 2.4% at 50% 92.4%, #000002 0, rgba(0, 0, 3, 0.8) 55%, rgba(0, 0, 3, 0) 100%), radial-gradient(ellipse 28% 5% at 50% 92.6%, color-mix(in srgb, var(--tc) calc(var(--spill) * 100%), transparent), rgba(0, 0, 0, 0) 100%), radial-gradient(ellipse 30% 30% at 50% 46%, rgba(255, 255, 255, calc(var(--fx) * 0.42)), rgba(255, 255, 255, 0) 100%), radial-gradient(ellipse 50% 50% at 50% 47%, color-mix(in srgb, var(--tc) calc(var(--bloom) * 82%), transparent), color-mix(in srgb, var(--tc) calc(var(--bloom) * 30%), transparent) 50%, rgba(0, 0, 0, 0) 100%);
   pointer-events: none;
 }
 
@@ -395,20 +383,14 @@
   pointer-events: none;
 }
 
-/* The showcase, never part of the card: shafts of light turning behind it, motes of dust rising through them,
-   and a band of light that crosses its frame now and then. Purple, gold and the best seat only. This element
-   must not become a stacking context: the shafts and the motes are drawn behind the card from here. */
+/* The showcase, never part of the card: a little dust round every card; shafts of light turning behind it and a
+   band of light that crosses its frame now and then on purple, gold and the best seat. This element must not
+   become a stacking context: the shafts and the motes are drawn behind the card from here. */
 .reveal-fx {
   position: absolute;
   inset: 0;
-  display: none;
-  pointer-events: none;
-}
-
-.reveal-seat.t4 > .reveal-fx,
-.reveal-seat.t5 > .reveal-fx,
-.is-best > .reveal-fx {
   display: block;
+  pointer-events: none;
 }
 
 /* Shafts: uneven wedges of light from behind the middle of the picture, fading as they leave it. */
@@ -447,8 +429,14 @@
   -webkit-mask: linear-gradient(#000 0 0) 50% 79% / 49% 74% no-repeat, radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, rgba(0, 0, 0, 0) 100%);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) 50% 79% / 49% 74% no-repeat exclude, radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, rgba(0, 0, 0, 0) 100%);
-  opacity: var(--fx);
+  opacity: calc(var(--fx) + 0.3);
   animation: fx-motes 18s linear infinite;
+}
+
+/* The shafts and the band are for the rich seats only. */
+.reveal-seat:not(.t4, .t5, .is-best) > .reveal-fx::before,
+.reveal-seat:not(.t4, .t5, .is-best) > .reveal-fx > i {
+  display: none;
 }
 
 /* The sweep: a narrow band of light with a foil's coloured edges, on the frame only (the bezel and the foot;
@@ -567,14 +555,14 @@ main:has(> .unbox) > h1 small {
   min-width: 0;
 }
 
-/* The count: a struck gold numeral beside the words in bright steel; the tally by rarity on the same line. */
+/* The count, centred over the middle of the row: a struck gold numeral beside the words in bright steel; under it
+   the tally by rarity. */
 .unbox-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2) var(--space-6);
-  margin-top: var(--space-1);
+  gap: 0.25rem;
+  margin-top: 0;
 }
 
 .unbox-count {
@@ -582,7 +570,7 @@ main:has(> .unbox) > h1 small {
   align-items: center;
   gap: 0.3em;
   filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0.35rem 0.6rem rgba(0, 0, 10, 0.85));
-  font: 900 clamp(2.25rem, 1.5rem + 3vw, 3.25rem) / 0.9 var(--font-card);
+  font: 900 clamp(2.25rem, 1.5rem + 3vw, 3rem) / 0.9 var(--font-card);
   letter-spacing: 0.035em;
   text-transform: uppercase;
 }
@@ -620,37 +608,48 @@ main:has(> .unbox) > h1 small {
   clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%);
 }
 
-/* The tally: one plate per rarity, in the enamel and the rim of that tier's frame. */
+/* The tally: one cut gem per rarity in the colour of that tier's frame, the count struck in it, its name beside. */
 .tally {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-5);
 }
 
 .tally-chip {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  min-height: 2rem;
-  padding: 0 0.75rem 0 0.5rem;
-  background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 45%), linear-gradient(color-mix(in srgb, var(--tc) 42%, #0a0b24), color-mix(in srgb, var(--tc) 16%, #0a0b24));
-  border-radius: 0.5rem;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 78%, #0a0b24), inset 0 2.5px 0 -1px rgba(255, 255, 255, 0.45), 0 0.25rem 0.5rem -0.2rem #000, 0 0 0.75rem -0.25rem var(--tc);
-  color: color-mix(in srgb, var(--tc) 24%, #fff);
-  font: 800 0.9375rem / 1 var(--font-card);
+  min-height: 2.875rem;
+  color: color-mix(in srgb, var(--tc) 34%, #fff);
+  filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 0.7rem color-mix(in srgb, var(--tc) 55%, transparent));
+  font: 800 1.125rem / 1 var(--font-card);
   letter-spacing: 0.07em;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
   text-transform: uppercase;
   white-space: nowrap;
 }
 
+.tally-chip b {
+  display: grid;
+  order: -1;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.875rem;
+  margin-right: 0.125rem;
+  background: linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 38%), linear-gradient(150deg, color-mix(in srgb, var(--tc) 55%, #fff), var(--tc) 45%, color-mix(in srgb, var(--tc) 52%, #05061a));
+  clip-path: polygon(50% 0, 100% 24%, 100% 76%, 50% 100%, 0 76%, 0 24%);
+  color: #06071a;
+  font-size: 1.875rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
 .tally-chip .icon {
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1rem;
+  height: 1rem;
   color: var(--tc);
-  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.8));
 }
 
 .tally-chip.t1 .icon { fill: url("#m1") currentColor; }
@@ -658,13 +657,6 @@ main:has(> .unbox) > h1 small {
 .tally-chip.t3 .icon { fill: url("#m3") currentColor; }
 .tally-chip.t4 .icon { fill: url("#m4") currentColor; }
 .tally-chip.t5 .icon { fill: url("#m5") currentColor; }
-
-.tally-chip b {
-  color: #fff;
-  font-size: 1.1875rem;
-  font-weight: 900;
-  letter-spacing: 0;
-}
 
 /* The row, and the colour of the best seat in it (`--best`): the floor and the wall take its light. */
 .unbox-row {
@@ -674,7 +666,7 @@ main:has(> .unbox) > h1 small {
   display: grid;
   justify-items: center;
   width: 100%;
-  margin-top: clamp(1rem, 2.8vh, 1.625rem);
+  margin-top: clamp(1.25rem, 4vh, 2.25rem);
 }
 
 .unbox-row:has(.is-best.t2) { --best: var(--tier-2); }
@@ -691,9 +683,9 @@ main:has(> .unbox) > h1 small {
   left: calc(50% - 50vw);
   z-index: -3;
   width: 100vw;
-  height: 17rem;
-  background: linear-gradient(90deg, rgba(200, 206, 255, 0), rgba(200, 206, 255, 0.6) 26%, #fff 50%, rgba(200, 206, 255, 0.6) 74%, rgba(200, 206, 255, 0)) 0 0 / 100% 1.5px no-repeat, radial-gradient(ellipse 26% 100% at 50% 0, color-mix(in srgb, var(--best) 50%, transparent), rgba(0, 0, 0, 0) 100%) 0 0 / 100% 58% no-repeat, radial-gradient(ellipse 58% 100% at 50% 0, rgba(128, 138, 255, 0.42), rgba(120, 130, 255, 0) 100%) 0 0 / 100% 80% no-repeat, url("/textures/brushed.webp") 0 0 / 44rem 2.25rem, linear-gradient(rgba(50, 56, 142, 0.9), rgba(22, 25, 78, 0.55) 36%, rgba(8, 9, 30, 0) 94%);
-  background-blend-mode: normal, normal, normal, overlay, normal;
+  height: 21rem;
+  background: radial-gradient(ellipse 11rem 1.9rem at 50% 4.25rem, rgba(0, 0, 0, 0) 66%, color-mix(in srgb, var(--best) 70%, #fff) 82%, color-mix(in srgb, var(--best) 40%, transparent) 90%, rgba(0, 0, 0, 0) 100%), radial-gradient(ellipse 15rem 3.5rem at 50% 4.5rem, color-mix(in srgb, var(--best) 55%, transparent), rgba(0, 0, 0, 0) 100%), linear-gradient(90deg, rgba(200, 206, 255, 0), rgba(200, 206, 255, 0.6) 26%, #fff 50%, rgba(200, 206, 255, 0.6) 74%, rgba(200, 206, 255, 0)) 0 0 / 100% 1.5px no-repeat, radial-gradient(ellipse 26% 100% at 50% 0, color-mix(in srgb, var(--best) 50%, transparent), rgba(0, 0, 0, 0) 100%) 0 0 / 100% 58% no-repeat, radial-gradient(ellipse 58% 100% at 50% 0, rgba(128, 138, 255, 0.42), rgba(120, 130, 255, 0) 100%) 0 0 / 100% 80% no-repeat, url("/textures/brushed.webp") 0 0 / 44rem 2.25rem, linear-gradient(rgba(50, 56, 142, 0.9), rgba(22, 25, 78, 0.55) 36%, rgba(8, 9, 30, 0) 94%);
+  background-blend-mode: normal, normal, normal, normal, normal, overlay, normal;
   -webkit-mask: linear-gradient(90deg, rgba(0, 0, 0, 0) 1%, #000 28%, #000 72%, rgba(0, 0, 0, 0) 99%), linear-gradient(#000 30%, rgba(0, 0, 0, 0));
   -webkit-mask-composite: source-in;
   mask: linear-gradient(90deg, rgba(0, 0, 0, 0) 1%, #000 28%, #000 72%, rgba(0, 0, 0, 0) 99%) intersect, linear-gradient(#000 30%, rgba(0, 0, 0, 0));
@@ -717,24 +709,72 @@ main:has(> .unbox) > h1 small {
 /* Every card is laid out at the width it was drawn for and then enlarged as a whole, so the best one grows without
    its type or its frame losing their proportions. The floor gives each one back. */
 .unbox .reveal-seat {
-  --size: 0.88;
+  --size: 0.86;
   width: 15.5rem;
   zoom: calc(var(--k) * var(--size));
 }
 
 .unbox .x-m1,
 .unbox .x-p1 {
-  --size: 1;
+  --size: 0.97;
 }
 
 .unbox .x-0 {
-  --size: 1.2;
+  --size: 1.1;
 }
 
-/* Only where the cards stand in one row on the floor: on a phone one row stands on another. */
+/* A dealt hand, where the cards stand in one row on the floor (a phone stacks them): the side cards are turned
+   toward the middle and sink a little, the middle one is lifted off the floor so its shadow lies apart from it.
+   It is a pose at rest, not motion: it stays under reduced motion. The floor gives back light only (the frame's
+   two rails, its foot and the colour of the art), blurred and gone within a ninth of the card: no caption is ever
+   mirrored, and nothing reaches the buttons. */
 @media (min-width: 56rem) {
+  .unbox .x-m2 {
+    --pose: perspective(70rem) translateY(1rem) rotateY(15deg) rotate(-7deg);
+  }
+
+  .unbox .x-m1 {
+    --pose: perspective(70rem) translateY(0.25rem) rotateY(9deg) rotate(-4deg);
+  }
+
+  .unbox .x-0 {
+    --pose: translateY(-0.875rem);
+  }
+
+  .unbox .x-p1 {
+    --pose: perspective(70rem) translateY(0.25rem) rotateY(-9deg) rotate(4deg);
+  }
+
+  .unbox .x-p2 {
+    --pose: perspective(70rem) translateY(1rem) rotateY(-15deg) rotate(7deg);
+  }
+
+  .unbox .reveal-face,
+  .unbox .reveal-seat > .card-back,
+  .unbox .reveal-seat::after,
+  .unbox .reveal-fx > i {
+    transform: var(--pose, none);
+    transform-origin: 50% 100%;
+  }
+
   .unbox .reveal-face {
-    -webkit-box-reflect: below 0 linear-gradient(rgba(0, 0, 0, 0) 76%, rgba(0, 0, 0, 0.5));
+    position: relative;
+  }
+
+  .unbox .reveal-face::after {
+    --glint: color-mix(in srgb, var(--tc) 55%, #fff);
+    content: "";
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    left: 0;
+    height: 11%;
+    background: linear-gradient(var(--glint), var(--glint)) 4% 0 / 3% 100% no-repeat, linear-gradient(var(--glint), var(--glint)) 96% 0 / 3% 100% no-repeat, linear-gradient(var(--glint), var(--glint)) 50% 6% / 90% 7% no-repeat, radial-gradient(ellipse 44% 90% at 50% 100%, color-mix(in srgb, var(--tc) 70%, transparent), rgba(0, 0, 0, 0)), linear-gradient(color-mix(in srgb, var(--tc) 40%, transparent), color-mix(in srgb, var(--tc) 12%, transparent));
+    filter: blur(0.25rem);
+    -webkit-mask: linear-gradient(#000, rgba(0, 0, 0, 0) 92%);
+    mask: linear-gradient(#000, rgba(0, 0, 0, 0) 92%);
+    opacity: 0.6;
+    pointer-events: none;
   }
 }
 
@@ -827,11 +867,26 @@ main:has(> .unbox) > h1 small {
     margin-top: 2.75rem;
   }
 
+  /* Each gem over its name, so the tally keeps to one line. */
+  .tally {
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
   .tally-chip {
-    min-height: 2rem;
-    padding: 0 0.5rem 0 0.375rem;
-    font-size: 0.875rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 3.75rem;
+    font-size: 0.8125rem;
     letter-spacing: 0.04em;
+  }
+
+  .tally-chip b {
+    margin: 0;
+  }
+
+  .tally-chip .icon {
+    display: none;
   }
 }
 
@@ -853,6 +908,32 @@ main:has(> .unbox) > h1 small {
   justify-items: center;
   gap: 0.375rem;
   margin-top: clamp(1.25rem, 3.4vh, 2rem);
+}
+
+@media (min-width: 56rem) {
+  .unbox-actions,
+  .unbox > .notice {
+    margin-top: 4.25rem;
+  }
+
+  .unbox > .notice + .unbox-actions {
+    margin-top: var(--space-3);
+  }
+
+  /* The primary action in the middle, the other ways out at its sides: one line, clear of the cards. */
+  .unbox-actions > * {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+
+  .unbox-actions .unbox-links {
+    gap: 23rem;
+    pointer-events: none;
+  }
+
+  .unbox-actions .unbox-links .button {
+    pointer-events: auto;
+  }
 }
 
 .unbox-actions .button-primary,
@@ -1284,7 +1365,6 @@ main:has(> .unbox) > h1 small {
   .reveal-go .is-best > .reveal-face,
   .reveal-go .reveal-face {
     animation: none;
-    transform: none;
   }
 
   .reveal-seat,
@@ -1373,6 +1453,7 @@ main:has(> .unbox) > h1 small {
 
   .reveal-fx,
   .reveal-seat .reveal-fx,
+  .unbox .reveal-face::after,
   .reveal-seat::before,
   .reveal-seat::after,
   .unbox-row::before,

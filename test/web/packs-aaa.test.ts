@@ -298,12 +298,47 @@ describe('motion, reduced motion and forced colors (E4)', () => {
     assert.match(stage, /min-height: calc\(100svh - var\(--bar, 4rem\)\)/);
   });
 
-  test('an item stands as tall as a card on its seat, and the tally chips take the colour of their tier', async () => {
+  test('the item seat is the item card\'s own reveal variant: the stage overrides nothing inside it', async () => {
+    const { plain } = await opened();
+    assert.match(seatsOf(plain)[3]?.html ?? '', /<span class="reveal-face"><span class="item t2 item-reveal/);
+    assert.doesNotMatch(await css(), /\.item(-[a-z]+)?\s*\{|\.item(-[a-z]+)?,/, 'packs.css styles no part of the item card');
+  });
+
+  test('the reflections are light only, with no captions: blurred, faded out within a quarter of the card, and never box-reflect', async () => {
     const sheet = await css();
-    assert.match(sheet, /\n\.reveal-seat \.item \{[^}]*aspect-ratio:/);
+    assert.doesNotMatch(sheet, /\.unbox \.reveal-face\s*\{[^}]*box-reflect/);
+    const rule = /\.unbox \.reveal-face::after \{([^}]*)\}/.exec(sheet)?.[1] ?? assert.fail('no floor reflection');
+    assert.match(rule, /content: ""/, 'no markup of the card is repeated');
+    assert.match(rule, /filter: blur/);
+    assert.match(rule, /mask:/, 'it fades out');
+    const height = Number(/height: ([\d.]+)%/.exec(rule)?.[1] ?? 100);
+    assert.ok(height <= 25, `reflection is ${height}% of the card`);
+  });
+
+  test('a dealt hand: the side cards are turned toward the middle and the pose stays under reduced motion', async () => {
+    const sheet = await css();
+    for (const [place, turn] of [['x-m2', '-7'], ['x-m1', '-4'], ['x-p1', '4'], ['x-p2', '7']]) {
+      assert.match(sheet, new RegExp(`\\.unbox \\.${place} \\{[^}]*--pose:[^}]*rotate\\(${turn}deg\\)`), place);
+    }
+    assert.match(sheet, /\.unbox \.reveal-face,[^{]*\{[^}]*transform: var\(--pose/);
+    assert.doesNotMatch(await reducedRules(), /\.reveal-go \.reveal-face\s*\{[^}]*transform: none/, 'the resting pose is not motion');
+  });
+
+  test('the count stands centred over the middle, the tally under it as gems in the tiers\' colours', async () => {
+    const sheet = await css();
+    assert.match(/\n\.unbox-head \{([^}]*)\}/.exec(sheet)?.[1] ?? '', /flex-direction: column/);
     const chip = /\n\.tally-chip \{([^}]*)\}/.exec(sheet)?.[1] ?? assert.fail('no chip rule');
     assert.match(chip, /var\(--tc\)/);
-    assert.match(chip, /min-height: 2rem/);
+    const gem = /\n\.tally-chip b \{([^}]*)\}/.exec(sheet)?.[1] ?? assert.fail('no gem rule');
+    assert.match(gem, /clip-path/, 'a cut gem');
+    assert.ok(Number(/font-size: ([\d.]+)rem/.exec(gem)?.[1] ?? 0) >= 1.75, 'the numeral is large');
+  });
+
+  test('every rarity has its own light behind it, gray included, and a little dust', async () => {
+    const sheet = await css();
+    const base = /\n\.reveal-seat \{([^}]*)\}/.exec(sheet)?.[1] ?? '';
+    for (const name of ['--rim', '--bloom']) assert.ok(Number(new RegExp(`${name}: ([\\d.]+);`).exec(base)?.[1] ?? 0) > 0, `${name} on gray`);
+    assert.match(sheet, /\n\.reveal-fx \{[^}]*display: block/);
   });
 
   test('the showcase of the best seat: a burst, rays, a foil sweep and particles, all at rest under reduced motion', async () => {
