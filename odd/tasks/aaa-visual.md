@@ -25,6 +25,11 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L21 (2026-12-08 02:30, parent):
+  - **E0 round 2 (adfdc72), blind: 6–3, clear, not impressed** (`round-2-E0.md`). The ADR 0015 logo is wired. Three older tests were narrowed to their intent rather than switching logos off: the league and ranking pages forbid avatars but allow the competition logo, and the weight test counts `/competitions/` as card art.
+  - **Synthesis.** The reviewer asked for the LEC logo on "a dark recessed well", but the logo is dark navy, so it gets a recessed light plate. The reviewer also asked for a "+" on the pack counter; it is refused because packs are never bought.
+  - **Integration.** `aaa/e0` merged into `feat/aaa-visual` (ed19c1e): 1103/1103, typecheck clean.
+  - **Usage limit.** The 5-hour limit stopped E4 r2, E7 r2 and E8 r2 at ~01:30. They resumed at 02:30: E4 and E7 from partial edits on 9dfd188, E8 from a clean fast-forward to ed19c1e.
 - L20 (2026-12-08 00:54–01:20, parent): OpenCode restarted with context-mode (`ctx_doctor`: every check PASS, D1 WARN for the 2.2.8 update). The DB container was restarted.
   - **Round 1 blind results.** All three former losers now win:
     - E7 landing **6–4** (`round-1-E7.md`);
