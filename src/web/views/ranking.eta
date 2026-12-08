@@ -24,13 +24,8 @@
           </ol>
 <% } else if (it.part === 'seats') { %>
       <div class="rk-seats">
-        <div class="rk-who-in">
-          <span class="rk-dots" aria-hidden="true"><% for (const dot of it.seat.dots) { %><i class="rk-c<%= dot.hue %>"><%= dot.letters %></i><% } %><% if (it.seat.more) { %><i class="rk-more">+<%= it.seat.more %></i><% } %></span>
-<% if (it.seat.open) { %>
-          <span class="rk-free" aria-hidden="true">+</span>
-<% } %>
-        </div>
-        <p><b><%= it.seat.count %></b> <small><%= it.seat.left %></small></p>
+        <span class="rk-dots" aria-hidden="true"><% for (const dot of it.seat.dots) { %><i class="rk-c<%= dot.hue %>"><%= dot.letters %></i><% } %><% if (it.seat.more) { %><i class="rk-more">+<%= it.seat.more %></i><% } %></span>
+        <p><b><%= it.seat.count %></b><% if (it.seat.left) { %> <small><%= it.seat.left %></small><% } %></p>
       </div>
 <% } else if (it.part === 'gap') { %>
       <p class="rk-gap"><%= it.mine.gap %><svg class="rk-share" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.mine.share %>" height="5"/></svg></p>
@@ -81,7 +76,7 @@
 <%~ include('notice', { icon: 'n-i', text: it.t('ranking.empty') }) %>
 <% } else { %>
 <% if (it.mine) { %>
-    <div class="rk-card rk-hero rk-f<%= it.mine.place %>">
+    <div class="rk-card rk-hero">
 <%~ include('ranking', { part: 'crest', crest: it.mine.crest }) %>
 <%~ include('ranking', { part: 'stats', stat: it.mine }) %>
 <%~ include('ranking', { part: 'gap' }) %>

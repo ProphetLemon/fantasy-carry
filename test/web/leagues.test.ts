@@ -388,6 +388,37 @@ describe('leagues page: one title and one focal card (E6)', () => {
   });
 });
 
+describe('leagues list: every card is built the same way (E6)', () => {
+  /** The markup of each league card of the row, the general one included. */
+  const cards = (html: string) => (html.split('<ul class="rk-grid">')[1] ?? '').split(/(?=<li class="rk-card)/).filter((card) => card.includes('<h3>'));
+
+  test('one role ribbon, one footer shape, and no frame class that follows the rank', async () => {
+    const lee = await person('Ribbon Lee');
+    await league(lee, 'Lee owns this');
+    await league(await person('Ribbon Host'), 'Lee visits this', [lee]);
+    const res = await lee.browser.get('/c/lec/leagues?lang=en');
+    const list = cards(res.body);
+    assert.deepEqual(
+      list.map((card) => textOf(/<span class="rk-ribbon">([\s\S]*?)<\/span><\/span>/.exec(card)?.[1] ?? '').trim()),
+      [en['rk.public'], en['leagues.owner'], en['rk.member']],
+    );
+    for (const card of list) {
+      assert.equal(card.match(/class="rk-ribbon"/g)?.length, 1);
+      assert.match(card, /<div class="rk-seats">[\s\S]*?class="rk-dots"[\s\S]*?<p><b>[^<]+<\/b>/);
+      assert.doesNotMatch(card, /\brk-f\d\b|rk-free/);
+    }
+  });
+
+  test('the help and the points share the title band slot, and the view toggle follows it', async () => {
+    const mo = await person('Slot Mo');
+    const res = await mo.browser.get('/c/lec/leagues?lang=en');
+    const aside = /<div class="title-aside">([\s\S]*?)<div class="rk-page">/.exec(res.body)?.[1] ?? '';
+    assert.match(aside, /class="rk-total"[\s\S]*?<details class="rk-help">[\s\S]*?<summary class="button button-icon">/);
+    assert.ok(textOf(aside).includes(en['leagues.intro']));
+    assert.match(res.body, /<div class="rk-page">\s*<div class="rk-head">\s*<nav/);
+  });
+});
+
 describe('E6 styles stay on E6 pages', () => {
   test('every rule of the ranking and leagues block names a class of its own', async () => {
     const css = (await app.inject({ method: 'GET', url: '/css/ranking.css' })).body;

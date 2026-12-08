@@ -90,7 +90,16 @@ function generalCard(request: FastifyRequest, competition: string, ranking: read
     gap: leadGap(request, ranking, userId),
     move: entries.find((entry) => entry.you)?.move,
     top: entries.filter((entry, index) => index < 3 || entry.you),
-    ahead: fill(request.t(behind > 0 ? 'rk.ahead' : 'rk.field'), { ahead: String(behind), count: String(ranking.length) }),
+    // The same footer as a league card: who leads, how many play, how many are behind me.
+    seat:
+      ranking.length === 0
+        ? null
+        : {
+            dots: ranking.slice(0, 3).map((entry) => crestOf(entry.displayName)),
+            more: Math.max(0, ranking.length - 3),
+            count: fill(request.t(behind > 0 ? 'rk.players' : 'rk.field'), { count: String(ranking.length) }),
+            left: behind > 0 ? fill(request.t('rk.ahead'), { ahead: String(behind) }) : '',
+          },
   };
 }
 
@@ -101,7 +110,6 @@ function seatsOf(request: FastifyRequest, names: readonly string[]) {
   return {
     dots: names.slice(0, 3).map(crestOf),
     more: Math.max(0, names.length - 3),
-    open,
     count: fill(t('leagues.members'), { count: String(names.length), max: String(LEAGUE_MAX_MEMBERS) }),
     left: fill(t(open === 0 ? 'rk.full' : open === 1 ? 'rk.openSeat' : 'rk.openSeats'), { count: String(open) }),
   };
