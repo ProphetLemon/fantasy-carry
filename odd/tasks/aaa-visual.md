@@ -25,6 +25,15 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L29 (2026-12-08, user: "/goal clear"): the AAA loop is stopped; no new rounds or reviews are launched.
+  - **State.** `feat/aaa-visual` a41292e (+ docs 1544447): 1190/1190 tests, typecheck clean, unpushed.
+  - **Merged since L28:** E8 r6, E1 r17. **Not merged:** E4 r4 (`aaa/e4`; r5 would start from r3).
+  - **Latest vs SuperFantasy:** E0 6–3, E1 7–2, E2 7–3, E3 6–4, E4 7–3, E5 6–2, E6 7–2, E7 6–3, E8 7–2. Nobody impressed.
+  - **Designers still running at the stop:**
+    - E2 r10: `ses_db1cc277bffeidJLcEeKoo54IS`, worktree `aaa-e2`.
+    - E3 r11: `ses_db1cbeed7ffesVZ0r6XsWdSPqY`, worktree `aaa-e3`.
+    - E5 r9: `ses_daab9df4affemVMfQVXpW4v3Qh`, worktree `aaa-e5`.
+    - Their edits stay uncommitted in those worktrees until someone decides to review or drop them.
 - L28 (2026-12-08 night, parent):
   - **Merged:** E0 r10, E3 r10, E6 r9, E7 r5.
   - **Not merged:** E1 r16, which lost slightly to r15. E1 r17 runs on the new branch `aaa/e1-r17`, cut from r15, and ports r16's `--card-portrait-scale` switch and coach frame.
