@@ -67,7 +67,7 @@ export const en = {
   'nav.context.results': 'What your lineup scored, week by week.',
   'nav.context.ranking': 'Season points of everyone in this competition.',
   'nav.context.cards': 'Everything you own in this competition.',
-  'nav.context.packs': 'Your daily card and the packs you have earned.',
+  'nav.context.packs': 'Your daily card and your earned packs.',
   'nav.competition': 'This competition',
   'nav.lineup': 'Lineup',
   'nav.results': 'Results',

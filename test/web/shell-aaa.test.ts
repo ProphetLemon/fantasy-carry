@@ -499,8 +499,21 @@ describe('shell stylesheet (base.css as served)', () => {
     assert.doesNotMatch(rule('.shell-logo'), /background:/);
   });
 
-  test('the daily card has its own mark on the packs tab instead of a number that differs from the wallet', () => {
-    assert.match(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge \{[^}]*font-size:\s*0;[^}]*clip-path:\s*polygon/);
+  test('the daily card is a star seated inside the framed badge, not a number that differs from the wallet', () => {
+    // The badge keeps its own frame: only its number goes.
+    assert.match(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge \{[^}]*font-size:\s*0;[^}]*\}/);
+    assert.doesNotMatch(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge \{[^}]*clip-path/);
+    assert.match(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge::before \{[^}]*content:\s*"";[^}]*clip-path:\s*polygon/);
+  });
+
+  test('the controls of the cluster are one capsule family: one rule gives height, radius, stroke and bevel', () => {
+    const family = /\.shell-switch,\s*\.shell-wallet,\s*\.shell-lang,\s*\.shell-profile,\s*\.shell-signin \{([^}]*)\}/.exec(css)?.[1] ?? assert.fail('no capsule family rule');
+    for (const part of [/height:\s*3rem/, /border:\s*1px solid/, /border-radius:\s*var\(--shell-radius\)/, /box-shadow:\s*inset/]) assert.match(family, part);
+  });
+
+  test('the title band has no striped fill', () => {
+    const band = /> h1::before \{\s*inset:[^}]*\}/.exec(css)?.[0] ?? assert.fail('no band');
+    assert.doesNotMatch(band, /repeating-|11[05]deg/);
   });
 
   test('the shared components other pages consume keep their names', () => {

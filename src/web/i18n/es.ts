@@ -71,7 +71,7 @@ export const es: Record<MessageKey, string> = {
   'nav.context.results': 'Lo que sumó tu alineación, jornada a jornada.',
   'nav.context.ranking': 'Puntos de la temporada de todos en esta competición.',
   'nav.context.cards': 'Todo lo que tienes en esta competición.',
-  'nav.context.packs': 'Tu carta diaria y los sobres que te has ganado.',
+  'nav.context.packs': 'Tu carta diaria y tus sobres ganados.',
   'nav.competition': 'Esta competición',
   'nav.lineup': 'Alineación',
   'nav.results': 'Resultados',
