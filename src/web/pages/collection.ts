@@ -129,6 +129,8 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
                 : fill(t('cards.copies'), { count: String(count), needed: String(TIER_UP_COPIES) }),
           count,
           stack: next === null ? `×${count}` : `${count}/${TIER_UP_COPIES}`,
+          /** What the number counts, spelled out where there is room for it (the hero). */
+          callout: next === null ? t('cards.calloutTop') : fill(t('cards.calloutNext'), { tier: tierName(t, TIERS[TIERS.indexOf(entry.tier) + 1] ?? entry.tier) }),
           spare: spare.length > 0 ? fill(t('cards.spare'), { list: spare.join(', ') }) : '',
           next: next === null ? 0 : tierNumber(next),
           fresh: justRaised !== null && sameCard(entry.card, justRaised),
@@ -149,6 +151,8 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
       role === null
         ? fill(t('cards.share'), { total: String(total) })
         : fill(t('cards.shareRole'), { total: String(total), role: t(`slot.${role}`) });
+    /** Everything that can be raised now, players and coaches: the total of the title band's button. */
+    const ready = collection.filter(canTierUp);
     const groups = [...TIERS]
       .reverse()
       .map((tier) => {
@@ -163,7 +167,11 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
         // What the hero and the cards leave of the last row is filled by a bay: the way to more of this tier.
         const span = hero ? (SHELF_COLUMNS - ((cards.length + 3) % SHELF_COLUMNS)) % SHELF_COLUMNS : 0;
         const below = TIERS[TIERS.indexOf(tier) - 1];
-        const waiting = below ? collection.filter((entry) => entry.card.kind === kind && entry.tier === below && canTierUp(entry)).length : 0;
+        const waiting = ready.filter((entry) => entry.card.kind === kind && entry.tier === below);
+        /** The first of them by name, drawn as the card it would become. */
+        const preview = waiting
+          .flatMap((entry) => cardViewOf(source, entry.card, tier) ?? [])
+          .sort((a, b) => a.name.localeCompare(b.name))[0];
         const bay =
           span === 0
             ? null
@@ -171,8 +179,13 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
                 span,
                 /** On a phone (two columns, the hero alone on its row) a bay is only needed beside an odd card. */
                 odd: (cards.length - 1) % 2 === 1,
-                href: waiting > 0 ? `${allView}${show === 'coaches' ? '&' : '?'}raise=1` : `/c/${competition.slug}/packs`,
-                text: waiting > 0 ? fill(t('cards.bayRaise'), { tier: tierName(t, tier), count: String(waiting) }) : t('cards.emptyOpen'),
+                href: waiting.length > 0 ? `${allView}${show === 'coaches' ? '&' : '?'}raise=1` : `/c/${competition.slug}/packs`,
+                /** Cards of the tier below that can become this one now; 0 leads to the packs instead. */
+                ready: waiting.length,
+                of: fill(t('cards.bayReady'), { total: String(ready.length) }),
+                preview: preview ?? null,
+                to: fill(t('cards.bayTo'), { tier: tierName(t, tier) }),
+                action: t(waiting.length > 0 ? 'cards.bayAction' : 'cards.emptyOpen'),
               };
         const cost = String(defaultConfig.cardCost[tier]);
         return { id: `tier-${tier}`, tier: tierNumber(tier), heading: tierName(t, tier), count: cards.length, total, share, cost, hero, bay, cards };
@@ -188,7 +201,6 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
       }),
     );
     const raisedName = raisedEntry ? cardViewOf(source, raisedEntry.card, raisedEntry.tier)?.name : undefined;
-    const ready = collection.filter(canTierUp);
     const readyView = ready.some((entry) => entry.card.kind === 'player') ? `${base}?raise=1` : `${base}?show=coaches&raise=1`;
 
     return reply.header('cache-control', NO_STORE).page('cards.eta', {

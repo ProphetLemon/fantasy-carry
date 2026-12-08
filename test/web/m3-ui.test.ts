@@ -620,6 +620,22 @@ describe('collection and tier-up', () => {
     // Hero (two columns by two rows) and 7 cards leave 5 of 16 cells: a bay fills them. The green copies can become blue.
     assert.match(blue, /<li class="vault-bay span-5/);
     assert.doesNotMatch(green, /vault-bay/);
+    // The bay is the next card, ghosted: its count on one line and the action in words.
+    const bay = /<li class="vault-bay[\s\S]*?<\/li>/.exec(blue)?.[0] ?? '';
+    assert.match(bay, /<a href="\/c\/lec\/cards\?raise=1">/);
+    // It previews the actual card that can arrive, at the tier of this shelf.
+    assert.match(bay, /<span class="bay-preview" aria-hidden="true">\s*<span class="card t3[ "]/);
+    assert.ok(bay.includes('Bravo Mid'), bay);
+    // The tile counts its tier against the total of the title band's button.
+    assert.ok(textOf(bay).includes(`1 ${say('cards.bayReady', { total: '1' })}`), textOf(bay));
+    assert.ok(textOf(bay).includes(say('cards.bayTo', { tier: say('tier.3') })), textOf(bay));
+    assert.match(bay, new RegExp(`<span class="bay-act">[\\s\\S]*?${say('cards.bayAction')}</span>`));
+    // The hero's copies badge is the one callout of the shelf, and it says what the number counts.
+    assert.equal(blue.match(/class="vault-copies is-callout"/g)?.length, 1);
+    assert.ok(textOf(hero).includes(`2/3 ${say('cards.calloutNext', { tier: say('tier.4') })}`), textOf(hero));
+    assert.equal(hero.match(/class="vault-copies/g)?.length, 1);
+    // The tier's share is drawn as one engraved meter.
+    assert.match(blue, /<span class="vault-meter" aria-hidden="true"><svg class="vault-progress"/);
 
     // Eight cards or more: the most collected one leads as the hero. Fewer: no hero.
     assert.match(body, /<section class="vault-tier t3 has-hero" id="tier-blue"/);

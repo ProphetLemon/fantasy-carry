@@ -204,6 +204,15 @@
   document.addEventListener('focusout', restoreDetail);
   document.addEventListener('pointerout', restoreDetail);
 
+  // --- Collection: the scroll cue shows only while the shelves continue below the screen. ----------------------
+  const shelves = document.querySelector('.vault-shelves');
+  if (shelves) {
+    const cue = () => shelves.classList.toggle('has-below', shelves.getBoundingClientRect().bottom > innerHeight + 1);
+    cue();
+    addEventListener('scroll', cue, { passive: true });
+    addEventListener('resize', cue);
+  }
+
   // --- Item panel: after an equip or a remove the pressed button can be gone (the slot is full, the item moved).
   // The server leaves that slot's panel open; the keyboard stays there instead of falling back to the page top.
   function keepFocusInPanel() {
