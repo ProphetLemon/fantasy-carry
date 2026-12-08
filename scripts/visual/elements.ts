@@ -524,7 +524,7 @@ const e3: ElementSpec = {
 // --- E4 — packs ---------------------------------------------------------------------------------------------------
 
 /** The stage of an opened pack (the count, the row, the actions); the row alone before E4 had a stage. */
-const REVEAL = ['.stage', '.reveal'];
+const REVEAL = ['.unbox', '.reveal'];
 const e4: ElementSpec = {
   id: 'E4',
   title: 'Packs: list, sealed, opened, overflow, and the reveal in motion',

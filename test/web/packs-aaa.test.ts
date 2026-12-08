@@ -51,7 +51,7 @@ async function opened(): Promise<{ browser: Browser; userId: number; packId: num
 
 /** The stage: one section, with nothing nested that closes it early. */
 function stageOf(html: string): string {
-  return /<section class="stage[\s\S]*?<\/section>/.exec(html)?.[0] ?? assert.fail('no stage');
+  return /<section class="unbox own-title[\s\S]*?<\/section>/.exec(html)?.[0] ?? assert.fail('no stage');
 }
 
 const mainOf = (html: string) => /<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? assert.fail('no main');
@@ -86,8 +86,8 @@ describe('the opened pack is a stage (E4)', () => {
   test('one headline with the count and a tally by rarity with the tier icons, in English and in Spanish', async () => {
     const { browser, packId, plain } = await opened();
     const stage = stageOf(plain);
-    const headline = /<h2[^>]*class="stage-count"[^>]*>([\s\S]*?)<\/h2>/.exec(stage)?.[1] ?? assert.fail(stage);
-    assert.match(headline, /<b class="stage-num">4<\/b>/, 'the count is a numeral badge');
+    const headline = /<h2[^>]*class="unbox-count"[^>]*>([\s\S]*?)<\/h2>/.exec(stage)?.[1] ?? assert.fail(stage);
+    assert.match(headline, /<b class="unbox-num">4<\/b>/, 'the count is a numeral badge');
     assert.equal(textOf(headline), `4 ${say('pack.new.other')}`);
     assert.equal(textOf(headline), '4 new cards');
 
@@ -149,11 +149,14 @@ describe('the opened pack is a stage (E4)', () => {
       assert.match(seats[2]?.html ?? '', /<span class="card t2/);
       assert.match(seats[3]?.html ?? '', /<span class="reveal-face"><span class="item t2/, 'the item partial, in the row');
     }
+    for (const html of [plain, reveal]) {
+      assert.equal(html.match(/<span class="reveal-fx" aria-hidden="true"><i><\/i><\/span><\/span><\/li>/g)?.length, 4, 'one light layer per seat, hidden from assistive technology');
+    }
     // Only the page that plays the reveal has card backs and the pack that opens.
     assert.equal(reveal.match(/class="card-back"/g)?.length, 4);
-    assert.match(stageOf(reveal), /<section class="stage stage-go"/);
-    assert.match(stageOf(reveal), /<span class="stage-pack" aria-hidden="true">/);
-    assert.doesNotMatch(plain, /stage-go|stage-pack|card-back/);
+    assert.match(stageOf(reveal), /<section class="unbox own-title unbox-go"/);
+    assert.match(stageOf(reveal), /<span class="unbox-pack" aria-hidden="true">/);
+    assert.doesNotMatch(plain, /unbox-go|unbox-pack|card-back/);
   });
 
   test('showing the best card first on the page does not change what the pack holds', async () => {
@@ -166,25 +169,25 @@ describe('the opened pack is a stage (E4)', () => {
     assert.deepEqual(await read(), stored);
   });
 
-  test('one primary action under the row, the others are text links; the skip link is only on the reveal', async () => {
+  test('one primary action under the row, the others are ghost buttons of the shared family; the skip link is only on the reveal', async () => {
     const { packId, plain, reveal } = await opened();
     for (const html of [plain, reveal]) {
       const main = mainOf(html);
       const primary = main.match(/<a class="button button-primary[^"]*"[^>]*>/g) ?? [];
       assert.equal(primary.length, 1, 'one primary action');
       assert.match(primary[0] ?? '', /href="\/c\/lec\/lineup"/);
-      assert.equal(main.match(/class="button\b/g)?.length, 1, 'no other button');
-      const actions = /<div class="stage-actions">([\s\S]*?)<\/div>/.exec(main)?.[1] ?? assert.fail('no actions');
-      assert.ok(actions.indexOf('button-primary') < actions.indexOf('stage-links'), 'the primary action comes first');
-      const links = /<ul class="stage-links">([\s\S]*?)<\/ul>/.exec(actions)?.[1] ?? assert.fail('no links');
-      assert.deepEqual([...links.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), [
+      assert.equal(main.match(/class="button button-small[" ]/g)?.length, html === reveal ? 3 : 2, 'the others are small buttons of the shared family');
+      const actions = /<div class="unbox-actions">([\s\S]*?)<\/div>/.exec(main)?.[1] ?? assert.fail('no actions');
+      assert.ok(actions.indexOf('button-primary') < actions.indexOf('unbox-links'), 'the primary action comes first');
+      const links = /<ul class="unbox-links">([\s\S]*?)<\/ul>/.exec(actions)?.[1] ?? assert.fail('no links');
+      assert.deepEqual([...links.matchAll(/<a class="button button-small" href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), [
         ['/c/lec/cards', say('pack.toCards')],
         ['/c/lec/packs', say('packs.back')],
       ]);
-      assert.ok(stageOf(html).indexOf('class="reveal') < stageOf(html).indexOf('stage-actions'), 'under the row');
+      assert.ok(stageOf(html).indexOf('class="reveal') < stageOf(html).indexOf('unbox-actions'), 'under the row');
     }
-    assert.match(reveal, new RegExp(`<a class="stage-skip" href="/c/lec/packs/${packId}">${say('pack.skip')}</a>`));
-    assert.doesNotMatch(plain, /stage-skip/);
+    assert.match(reveal, new RegExp(`<a class="button button-small unbox-skip" href="/c/lec/packs/${packId}">${say('pack.skip')}</a>`));
+    assert.doesNotMatch(plain, /unbox-skip/);
   });
 
   test('the legal line stays on every packs page and is never inside the stage', async () => {
@@ -198,7 +201,7 @@ describe('the opened pack is a stage (E4)', () => {
       assert.ok(main.trimEnd().endsWith(`<p class="pack-legal">${say('packs.noTrade')}</p>\n  </main>`), `${name}: the last thing of the page`);
     }
     for (const html of [sealed, plain, reveal]) assert.ok(!stageOf(html).includes(say('packs.noTrade')), 'not in the stage');
-    assert.doesNotMatch(list, /<section class="stage/);
+    assert.doesNotMatch(list, /<section class="unbox/);
   });
 });
 
@@ -207,7 +210,7 @@ describe('the sealed pack and the list speak the same language (E4)', () => {
     const { browser, packId } = await member();
     const sealed = (await browser.get(`/c/lec/packs/${packId}`)).body;
     const stage = stageOf(sealed);
-    assert.match(stage, /<section class="stage stage-sealed"/);
+    assert.match(stage, /<section class="unbox own-title unbox-sealed"/);
     const object = /<span class="pack card pack-welcome" aria-hidden="true">[\s\S]*?<\/span><\/span><\/span>/.exec(stage)?.[0] ?? assert.fail(stage);
     assert.ok(textOf(object).includes(say('packs.source.welcome')) && textOf(object).includes('4'), textOf(object));
     assert.ok(textOf(stage).includes(say('pack.sealed')), 'still said in words');
@@ -216,7 +219,7 @@ describe('the sealed pack and the list speak the same language (E4)', () => {
     assert.equal(stage.match(/class="button button-primary[^"]*"/g)?.length, 1);
     assert.match(stage, new RegExp(`<button class="button button-primary[^"]*" type="submit" name="reveal" value="1">${say('packs.open')}`));
     assert.match(stage, new RegExp(`<button class="pack-plain" type="submit" name="reveal" value="0">${say('packs.openPlain')}`));
-    assert.match(stage, new RegExp(`<a href="/c/lec/packs">${say('packs.back')}</a>`));
+    assert.match(stage, new RegExp(`<a class="button button-small" href="/c/lec/packs">${say('packs.back')}</a>`));
   });
 
   test('the list draws every unopened pack as the same object, by source, and keeps both ways to open it', async () => {
@@ -246,8 +249,8 @@ describe('the sealed pack and the list speak the same language (E4)', () => {
 describe('motion, reduced motion and forced colors (E4)', () => {
   test('the reveal is CSS only: the pack opens, the cards are dealt and turned in order, the best one after a beat', async () => {
     const sheet = await css();
-    assert.match(sheet, /\.stage-go \.stage-pack\s*\{[^}]*animation:/, 'the pack opens');
-    assert.match(sheet, /\.stage-go \.reveal-seat\s*\{[^}]*animation:/, 'the cards are dealt');
+    assert.match(sheet, /\.unbox-go \.unbox-pack\s*\{[^}]*animation:/, 'the pack opens');
+    assert.match(sheet, /\.unbox-go \.reveal-seat\s*\{[^}]*animation:/, 'the cards are dealt');
     assert.match(sheet, /\.reveal-go \.card-back\s*\{[^}]*animation:/);
     assert.match(sheet, /\.reveal-go \.reveal-face\s*\{[^}]*animation:/);
     for (const seq of [1, 2, 3, 4, 5, 6]) assert.match(sheet, new RegExp(`\\.seq-${seq}\\s*\\{[^}]*--turn:`), `seq-${seq} has its moment`);
@@ -255,36 +258,60 @@ describe('motion, reduced motion and forced colors (E4)', () => {
     // Easing with weight: an overshoot (a control point above 1), never linear.
     assert.match(sheet, /cubic-bezier\([^)]*,\s*1\.\d+\s*,[^)]*\)/);
     for (const url of ['/js/app.js', '/js/motion.js']) {
-      // The reveal's own hooks (the lineup's `.stage` in app.js is a different component).
-      assert.doesNotMatch((await app.inject({ method: 'GET', url })).body, /reveal|stage-go|stage-pack|pack-sealed|\bpack\b/, `${url} knows nothing of the reveal`);
+      // The reveal's own hooks (`.unbox`; the lineup's `.stage` in app.js is a different component).
+      assert.doesNotMatch((await app.inject({ method: 'GET', url })).body, /reveal|unbox|pack-sealed|\bpack\b/, `${url} knows nothing of the reveal`);
     }
   });
 
   test('reduced motion: no pack, no backs, no dealing, no sweep or particles; everything is simply there', async () => {
     const reduced = await reducedRules();
-    assert.match(reduced, /\.stage-pack[^{]*\{[^}]*display: none/);
+    assert.match(reduced, /\.unbox-pack[^{]*\{[^}]*display: none/);
     assert.match(reduced, /\.reveal-go \.card-back\s*\{[^}]*display: none/);
     assert.match(reduced, /\.reveal-go \.reveal-face[^{]*\{[^}]*animation: none/);
     assert.match(reduced, /\.reveal-seat[^{]*\{[^}]*animation: none/);
-    assert.match(reduced, /\.reveal-fx[^{]*\{[^}]*animation: none/, 'the sweep and the particles rest');
-    assert.match(reduced, /\.stage-head[^{]*\{[^}]*animation: none/, 'the headline does not wait for an animation that never plays');
-    assert.match(reduced, /\.stage-actions[^{]*\{[^}]*animation: none/);
-    assert.match(reduced, /\.stage-skip\s*\{[^}]*display: none/, 'nothing to skip');
+    assert.match(reduced, /\.reveal-fx[^{]*\{[^}]*animation: none/, 'the rays, the sweep and the particles rest');
+    assert.match(reduced, /\.unbox-head[^{]*\{[^}]*animation: none/, 'the headline does not wait for an animation that never plays');
+    assert.match(reduced, /\.unbox-actions[^{]*\{[^}]*animation: none/);
+    assert.match(reduced, /\.unbox-skip\s*\{[^}]*display: none/, 'nothing to skip');
     assert.match(reduced, /\.pack[^{]*\{[^}]*transform: none/, 'a sealed pack does not tilt');
   });
 
   test('forced colors: borders and system colors replace the materials, the headline is plain text', async () => {
     const forced = [...(await css()).matchAll(/@media \(forced-colors: active\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1] ?? '').join('\n');
     assert.match(forced, /\.pack-in\s*\{[^}]*border:/);
-    assert.match(forced, /\.stage-count[^{]*\{[^}]*color: CanvasText/);
+    assert.match(forced, /\.unbox-count[^{]*\{[^}]*color: CanvasText/);
     assert.match(forced, /\.reveal-fx[^{]*\{[^}]*display: none/);
   });
 
-  test('targets are at least 44 px: the text links, the plain open button and the skip link', async () => {
+  test('targets are at least 44 px and their type at least 14 px: the ghost buttons, the plain open button and the skip link', async () => {
     const sheet = await css();
-    for (const selector of ['.stage-links a', '.pack-plain', '.stage-skip']) {
-      const rule = new RegExp(`${selector.replace('.', '\\.')}[^{]*\\{([^}]*)\\}`).exec(sheet)?.[1] ?? assert.fail(`no rule for ${selector}`);
-      assert.match(rule, /min-height: 2\.75rem/, selector);
-    }
+    const ghost = /\n\.unbox-links \.button,\n\.unbox-skip,\n\.pack-plain \{([^}]*)\}/.exec(sheet)?.[1] ?? assert.fail('no ghost button rule');
+    assert.match(ghost, /min-height: 2\.75rem/);
+    const size = Number(/font: \d+ ([\d.]+)rem/.exec(ghost)?.[1] ?? 0);
+    assert.ok(size >= 0.875, `ghost buttons are ${size}rem`);
+    assert.match(ghost, /var\(--font-card\)/, 'the display face');
+  });
+
+  test('the reward moment owns the first screen: the stage is as tall as the screen under the bar, the legal line comes after it', async () => {
+    const sheet = await css();
+    const stage = /\n\.unbox \{([^}]*)\}/.exec(sheet)?.[1] ?? assert.fail('no stage rule');
+    assert.match(stage, /min-height: calc\(100svh - var\(--bar, 4rem\)\)/);
+  });
+
+  test('an item stands as tall as a card on its seat, and the tally chips take the colour of their tier', async () => {
+    const sheet = await css();
+    assert.match(sheet, /\n\.reveal-seat \.item \{[^}]*aspect-ratio:/);
+    const chip = /\n\.tally-chip \{([^}]*)\}/.exec(sheet)?.[1] ?? assert.fail('no chip rule');
+    assert.match(chip, /var\(--tc\)/);
+    assert.match(chip, /min-height: 2rem/);
+  });
+
+  test('the showcase of the best seat: a burst, rays, a foil sweep and particles, all at rest under reduced motion', async () => {
+    const sheet = await css();
+    assert.match(sheet, /\n\.is-best > \.reveal-fx::before \{[^}]*animation: fx-rays/, 'rays turn behind it');
+    assert.match(sheet, /\n\.reveal-fx > i \{[^}]*animation: fx-sweep/, 'a band of light crosses the frame');
+    assert.match(sheet, /\n\.reveal-fx::after \{[^}]*animation: fx-motes/, 'particles rise');
+    const reduced = await reducedRules();
+    assert.match(reduced, /\.reveal-fx::before,\s*\.reveal-fx::after,\s*\.reveal-fx > i[^{]*\{[^}]*animation: none/);
   });
 });

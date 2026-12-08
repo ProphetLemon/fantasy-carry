@@ -1,10 +1,10 @@
 <%~ include('competition-nav') %>
 <% if (it.opened) { %>
-<% /* The stage: what the pack held, lit and counted. With `reveal` (asked for once, by the request that opened the
+<% /* The stage (`.unbox`; `.own-title`: the shell draws no title band here): what the pack held, lit and counted. With `reveal` (asked for once, by the request that opened the
       pack) a sealed pack opens first and the cards are dealt and turned; the count and the actions follow them. */ %>
-    <section class="stage<% if (it.reveal) { %> stage-go<% } %>" aria-labelledby="stage-count">
-      <div class="stage-head">
-        <h2 class="stage-count" id="stage-count"><b class="stage-num"><%= it.count %></b> <span><%= it.countNoun %></span></h2>
+    <section class="unbox own-title<% if (it.reveal) { %> unbox-go<% } %>" aria-labelledby="unbox-count">
+      <div class="unbox-head">
+        <h2 class="unbox-count" id="unbox-count"><b class="unbox-num"><%= it.count %></b> <span><%= it.countNoun %></span></h2>
         <ul class="tally" aria-label="<%= it.t('pack.tally') %>">
 <% for (const chip of it.tally) { %>
           <li class="tally-chip t<%= chip.tier %>"><%~ include('icon', { id: 't' + chip.tier }) %><b><%= chip.count %></b> <%= chip.label %></li>
@@ -12,9 +12,9 @@
         </ul>
       </div>
       <p class="visually-hidden" id="pack-summary"><%= it.t('pack.openedTitle') %>: <%= it.summary %>.</p>
-      <div class="stage-row">
+      <div class="unbox-row">
 <% if (it.reveal) { %>
-        <span class="stage-pack" aria-hidden="true">
+        <span class="unbox-pack" aria-hidden="true">
 <%~ include('pack-sealed', { pack: it.pack, only: 'object' }) %>
         </span>
 <% } %>
@@ -27,25 +27,25 @@
 <% } %>
     </ul></div></div>
 <% } %>
-      <div class="stage-actions">
+      <div class="unbox-actions">
         <a class="button button-primary" href="/c/<%= it.slug %>/lineup"><%= it.t('pack.toLineup') %></a>
-        <ul class="stage-links">
-          <li><a href="/c/<%= it.slug %>/cards"><%= it.t('pack.toCards') %></a></li>
-          <li><a href="/c/<%= it.slug %>/packs"><%= it.t('packs.back') %></a></li>
+        <ul class="unbox-links">
+          <li><a class="button button-small" href="/c/<%= it.slug %>/cards"><%= it.t('pack.toCards') %></a></li>
+          <li><a class="button button-small" href="/c/<%= it.slug %>/packs"><%= it.t('packs.back') %></a></li>
         </ul>
       </div>
 <% if (it.reveal) { %>
-      <a class="stage-skip" href="/c/<%= it.slug %>/packs/<%= it.pack.id %>"><%= it.t('pack.skip') %></a>
+      <a class="button button-small unbox-skip" href="/c/<%= it.slug %>/packs/<%= it.pack.id %>"><%= it.t('pack.skip') %></a>
 <% } %>
     </section>
 <% } else { %>
-    <section class="stage stage-sealed" aria-label="<%= it.pack.title %>">
+    <section class="unbox own-title unbox-sealed" aria-label="<%= it.pack.title %>">
 <% if (!it.available) { %>
 <%~ include('notice', { icon: 'n-i', text: it.t('packs.unavailable') }) %>
 <% } %>
 <%~ include('pack-sealed', { t: it.t, pack: it.pack, heading: false, sealed: it.t('pack.sealed'), available: it.available, csrfToken: it.csrfToken }) %>
-      <ul class="stage-links">
-        <li><a href="/c/<%= it.slug %>/packs"><%= it.t('packs.back') %></a></li>
+      <ul class="unbox-links">
+        <li><a class="button button-small" href="/c/<%= it.slug %>/packs"><%= it.t('packs.back') %></a></li>
       </ul>
     </section>
 <% } %>

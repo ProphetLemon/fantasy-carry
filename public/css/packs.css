@@ -1,14 +1,17 @@
 /* Packs (E4): the sealed pack, the daily card and the stage where a pack is opened.
    A pack is a foil pouch with a crimped seal at each end; it leans, lifts and catches the light under the pointer
    exactly like a card, because it is one for /js/motion.js (it carries `.card` for that and nothing else).
-   An opened pack is a stage, not a page: a dark hall with one lamp at the top left (the light every card bevel is
-   drawn for), a glossy floor, and the cards standing on it in a row, the best in the middle and larger. Each seat
-   lights its card by its tier, and only the stage does this (the card itself is never touched): gray is matte,
-   green has a tinted rim light, blue a halo, purple shafts of light, gold a blaze, sparks and a glint that crosses
-   it. The count is a struck numeral, the contents a tally by rarity; the sentence stays for assistive technology.
+   An opened pack is a stage, not a page (`.unbox`): a dark hall with one lamp at the top left (the light every
+   card bevel is drawn for), a polished floor that gives the cards back, and the cards standing on it in one evenly
+   spaced row, the best in the middle and larger. An item stands there as a card among cards. Each seat lights its
+   card by its tier, and only the stage does this (the card itself is never touched): gray is matte, green has a
+   tinted rim light, blue a halo, purple and gold shafts of light and motes; the best seat of the pack gets all of
+   it, and a band of light that crosses its frame. The count is a struck numeral, the contents a tally of plates
+   in the tiers' colours; the sentence stays for assistive technology. The stage owns the first screen: what is
+   said on every packs page (nothing here can be bought, sold or traded) and the footer come after it.
    The reveal is CSS only (the result was drawn and stored before the page existed): the pouch lands, swells and
    tears, the cards are dealt face down from it and turned from the plainest to the best, which waits a beat. With
-   reduced motion none of it exists: the cards, the count and the actions are simply there. */
+   reduced motion none of it exists: the cards, the count and the actions are simply there, and the showcase rests. */
 
 /* ---------- The sealed pack ---------- */
 .pack {
@@ -185,58 +188,41 @@
   margin-top: var(--space-1);
 }
 
-/* The primary action of a pack, of the daily card and of the stage: bevelled gold, lit from the top. */
+/* The primary action of a pack and of the daily card is the shell's gold button; here it only glows. */
 .pack-actions .button-primary,
-.pack-actions .button-primary:hover,
-.daily .button-primary,
-.daily .button-primary:hover,
-.stage-actions .button-primary,
-.stage-actions .button-primary:hover {
-  min-height: 3rem;
-  padding: var(--space-2) var(--space-5);
-  background: linear-gradient(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 2px), linear-gradient(0deg, rgba(138, 89, 10, 0.6) 3px, rgba(138, 89, 10, 0) 3px), linear-gradient(#ffe89a, #f6c844 46%, #dc9f1e);
-  border: 2px solid;
-  border-color: #fff6c8 #f2bb35 #9a6408;
-  border-radius: 0.625rem;
+.daily .button-primary {
+  padding-inline: var(--space-5);
   box-shadow: 0 0.5rem 0.9rem -0.4rem #000, 0 0 1.4rem -0.35rem rgba(246, 200, 68, 0.6);
-  color: #241700;
-  font: 900 1.25rem / 1.1 var(--font-card);
-  letter-spacing: 0.06em;
-  text-shadow: 0 1px 0 rgba(255, 246, 200, 0.7);
-  text-transform: uppercase;
-  transition: filter 0.15s, transform 0.15s;
 }
 
-.pack-actions .button-primary:hover,
-.daily .button-primary:hover,
-.stage-actions .button-primary:hover {
-  filter: brightness(1.1);
-}
-
-.pack-actions .button-primary:active,
-.daily .button-primary:active,
-.stage-actions .button-primary:active {
-  filter: brightness(0.95);
-  transform: translateY(1px);
-}
-
-/* The other way to open a pack: a quiet text button, as large to hit as any other. */
+/* Ghost buttons: the shell's button with nothing in it but its rim. The other ways out of the stage, the plain
+   way to open a pack and the way past the reveal. */
+.unbox-links .button,
+.unbox-skip,
 .pack-plain {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 2.75rem;
-  padding: 0 var(--space-1);
-  background: none;
-  border: 0;
-  color: var(--muted);
+  padding: 0 var(--space-4);
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 2px), rgba(12, 13, 40, 0.6);
+  border: 2px solid;
+  border-color: rgba(195, 200, 247, 0.62) rgba(137, 144, 207, 0.55) rgba(86, 92, 159, 0.55);
+  border-radius: var(--shell-radius, 10px);
+  color: #e4e6fc;
   cursor: pointer;
-  font: 600 var(--text-note) / 1.2 var(--font-text);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  font: 800 1rem / 1.15 var(--font-card);
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: filter 0.15s, background-color 0.15s;
 }
 
+.unbox-links .button:hover,
+.unbox-skip:hover,
 .pack-plain:hover {
-  color: var(--chalk);
+  background-color: rgba(68, 74, 134, 0.6);
+  filter: brightness(1.14);
 }
 
 /* The daily card: a small stage of its own. */
@@ -246,7 +232,8 @@
   align-content: start;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-4) var(--space-5);
-  /* The light of its card stays inside the panel. */
+  /* The light of its card stays inside the panel, and in front of the panel's ground. */
+  isolation: isolate;
   overflow: clip;
   text-align: center;
 }
@@ -288,13 +275,14 @@
 }
 
 /* ---------- Seats: one card or item, lit by its tier ---------- */
+/* The list itself is never a stacking context: what holds it is (the row of the stage, the daily panel), so the
+   light a seat throws behind its card stays in front of that holder's ground. */
 .reveal {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: center;
   gap: var(--space-4);
-  isolation: isolate;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -305,12 +293,16 @@
   min-width: 0;
 }
 
-/* How much of its tier's light a seat gives: nothing on gray. */
+/* How rich a seat's tier is (`--lux`), and what that buys: a rim light, a bloom on the wall behind it, light
+   spilled on the floor at its foot. Gray gets none of it. `--fx` is how much of the showcase (rays, particles,
+   the sweep of light) a seat shows: a little on purple and gold, all of it on the best seat of the pack. */
 .reveal-seat {
+  --lux: 0.2;
   --rim: 0;
   --bloom: 0;
-  --spill: 0.1;
-  --rays: 0;
+  --spill: 0.12;
+  --fx: calc(var(--lux) * 0.4);
+  --ray: color-mix(in srgb, var(--tc) 55%, #fff);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -319,28 +311,37 @@
 }
 
 .reveal-seat.t2 {
+  --lux: 0.45;
   --rim: 0.7;
-  --spill: 0.3;
+  --spill: 0.32;
 }
 
 .reveal-seat.t3 {
-  --rim: 0.75;
-  --bloom: 0.34;
+  --lux: 0.7;
+  --rim: 0.78;
+  --bloom: 0.32;
   --spill: 0.5;
 }
 
 .reveal-seat.t4 {
-  --rim: 0.8;
+  --lux: 0.85;
+  --rim: 0.85;
   --bloom: 0.5;
-  --spill: 0.65;
-  --rays: 0.3;
+  --spill: 0.68;
 }
 
 .reveal-seat.t5 {
-  --rim: 1;
-  --bloom: 0.9;
-  --spill: 1;
-  --rays: 0.9;
+  --lux: 1;
+  --rim: 0.9;
+  --bloom: 0.7;
+  --spill: 0.9;
+}
+
+.reveal-seat.is-best {
+  --fx: var(--lux);
+  --rim: calc(0.35 + var(--lux) * 0.65);
+  --bloom: calc(0.3 + var(--lux) * 0.7);
+  --spill: calc(0.3 + var(--lux) * 0.7);
 }
 
 .reveal-seat > .card-back,
@@ -360,29 +361,43 @@
   aspect-ratio: auto;
 }
 
-/* Behind the card: its bloom on the wall and the light it spills on the floor at its foot. */
+/* An item stands as tall as a card, so the row keeps one line of heads and feet; its emblem grows into the room
+   that gives its field. Only its box and that one size are set here: the item card itself is E3's
+   (`views/item.eta`). Its width is said outright: a box with a ratio is not stretched by its grid cell. */
+.reveal-seat .item {
+  width: 100%;
+  aspect-ratio: 5 / 8.55;
+}
+
+.reveal-seat .item-medal {
+  width: 60cqi;
+}
+
+/* Behind the card. From the top: its contact shadow on the floor, the light it spills there, the hot core of the
+   showcase, its bloom on the wall. */
 .reveal-seat::before {
   content: "";
   position: absolute;
-  inset: -18% -46% -11%;
+  inset: -22% -56% -11%;
   z-index: -2;
-  background: radial-gradient(ellipse 30% 5% at 50% 92.2%, color-mix(in srgb, var(--tc) calc(var(--spill) * 100%), transparent), rgba(0, 0, 0, 0) 100%), radial-gradient(ellipse 50% 48% at 50% 45%, color-mix(in srgb, var(--tc) calc(var(--bloom) * 78%), transparent), color-mix(in srgb, var(--tc) calc(var(--bloom) * 34%), transparent) 46%, rgba(0, 0, 0, 0) 100%);
+  background: radial-gradient(ellipse 24% 1.5% at 50% 92.3%, rgba(0, 0, 3, 0.95), rgba(0, 0, 3, 0) 100%), radial-gradient(ellipse 28% 5% at 50% 92.6%, color-mix(in srgb, var(--tc) calc(var(--spill) * 100%), transparent), rgba(0, 0, 0, 0) 100%), radial-gradient(ellipse 30% 30% at 50% 46%, rgba(255, 255, 255, calc(var(--fx) * 0.42)), rgba(255, 255, 255, 0) 100%), radial-gradient(ellipse 50% 50% at 50% 47%, color-mix(in srgb, var(--tc) calc(var(--bloom) * 82%), transparent), color-mix(in srgb, var(--tc) calc(var(--bloom) * 30%), transparent) 50%, rgba(0, 0, 0, 0) 100%);
   pointer-events: none;
 }
 
-/* The rim light: the tier's colour hugging the edge of the card. */
+/* The rim light: a hard bright line round the card and the tier's colour hugging it. */
 .reveal-seat::after {
   content: "";
   position: absolute;
   inset: 2.5% 3% 1.5%;
   z-index: -1;
   border-radius: 0.9rem;
-  box-shadow: 0 0 1.1rem 0.15rem color-mix(in srgb, var(--tc) calc(var(--rim) * 72%), transparent), 0 0 0.25rem 0.06rem color-mix(in srgb, var(--tc) calc(var(--rim) * 95%), transparent);
+  box-shadow: 0 0 0 0.09rem color-mix(in srgb, var(--ray) calc(var(--fx) * 90%), transparent), 0 0 1.25rem 0.2rem color-mix(in srgb, var(--tc) calc(var(--rim) * 75%), transparent), 0 0 0.3rem 0.08rem color-mix(in srgb, var(--tc) calc(var(--rim) * 95%), transparent), 0 0 3rem 0.5rem color-mix(in srgb, var(--tc) calc(var(--fx) * 45%), transparent);
   pointer-events: none;
 }
 
-/* Over and around the card, never part of it: shafts of light turning behind it, sparks beside it, and a glint
-   that crosses it now and then. Purple and gold only. */
+/* The showcase, never part of the card: shafts of light turning behind it, motes of dust rising through them,
+   and a band of light that crosses its frame now and then. Purple, gold and the best seat only. This element
+   must not become a stacking context: the shafts and the motes are drawn behind the card from here. */
 .reveal-fx {
   position: absolute;
   inset: 0;
@@ -391,54 +406,73 @@
 }
 
 .reveal-seat.t4 > .reveal-fx,
-.reveal-seat.t5 > .reveal-fx {
+.reveal-seat.t5 > .reveal-fx,
+.is-best > .reveal-fx {
   display: block;
 }
 
+/* Shafts: uneven wedges of light from behind the middle of the picture, fading as they leave it. */
 .reveal-fx::before {
   content: "";
   position: absolute;
   top: 44%;
   left: 50%;
   z-index: -1;
-  width: 250%;
+  width: 290%;
   aspect-ratio: 1;
-  background: url("/textures/rays.webp") 50% 50% / 100% 100% no-repeat;
-  filter: drop-shadow(0 0 0.5rem var(--tc));
-  -webkit-mask: radial-gradient(closest-side, #000 26%, rgba(0, 0, 0, 0) 96%);
-  mask: radial-gradient(closest-side, #000 26%, rgba(0, 0, 0, 0) 96%);
+  background: repeating-conic-gradient(from 8deg, rgba(0, 0, 0, 0) 0deg, color-mix(in srgb, var(--ray) 62%, transparent) 2.5deg, rgba(0, 0, 0, 0) 6.5deg, rgba(0, 0, 0, 0) 12deg, color-mix(in srgb, var(--ray) 34%, transparent) 14deg, rgba(0, 0, 0, 0) 19deg, rgba(0, 0, 0, 0) 23deg, color-mix(in srgb, var(--ray) 70%, transparent) 26.5deg, rgba(0, 0, 0, 0) 29deg, rgba(0, 0, 0, 0) 36deg, color-mix(in srgb, var(--ray) 26%, transparent) 40deg, rgba(0, 0, 0, 0) 45deg);
+  filter: blur(0.06rem);
+  -webkit-mask: radial-gradient(closest-side, #000 22%, rgba(0, 0, 0, 0.45) 52%, rgba(0, 0, 0, 0) 94%);
+  mask: radial-gradient(closest-side, #000 22%, rgba(0, 0, 0, 0.45) 52%, rgba(0, 0, 0, 0) 94%);
   mix-blend-mode: plus-lighter;
-  opacity: var(--rays);
+  opacity: calc(var(--fx) * 0.85);
   translate: -50% -50%;
-  animation: fx-rays 48s linear infinite;
 }
 
+.is-best > .reveal-fx::before {
+  width: 360%;
+  animation: fx-rays 80s linear infinite;
+}
+
+/* Motes: four fields of points of different sizes, each rising at its own pace, in front of the row and round the
+   card: on its frame and beside it, never over its picture or its name. */
 .reveal-fx::after {
   content: "";
   position: absolute;
-  inset: -10% -27% 3%;
-  background: url("/textures/sparkle.svg") 7% 16% / 1.75rem no-repeat, url("/textures/sparkle.svg") 95% 27% / 1.2rem no-repeat, url("/textures/sparkle.svg") 11% 66% / 0.9rem no-repeat, url("/textures/sparkle.svg") 91% 73% / 1.5rem no-repeat, url("/textures/sparkle.svg") 0 41% / 0.7rem no-repeat, url("/textures/sparkle.svg") 100% 50% / 0.65rem no-repeat, url("/textures/sparkle.svg") 80% 1% / 0.85rem no-repeat, url("/textures/sparkle.svg") 22% 0 / 0.6rem no-repeat, url("/textures/sparkle.svg") 3% 88% / 0.55rem no-repeat, url("/textures/sparkle.svg") 98% 92% / 0.8rem no-repeat;
-  filter: drop-shadow(0 0 0.3rem var(--tc)) drop-shadow(0 0 0.7rem var(--tc));
-  opacity: calc(var(--rays) * 1.3);
-  animation: fx-sparks 3.6s ease-in-out infinite alternate;
+  inset: -22% -40% -3%;
+  z-index: 2;
+  background: radial-gradient(circle, #fff 0, #fff 0.07rem, var(--ray) 0.13rem, rgba(0, 0, 0, 0) 0.3rem) 0 0 / 5.1rem 6.3rem, radial-gradient(circle, #fff 0, var(--ray) 0.07rem, rgba(0, 0, 0, 0) 0.17rem) 2.1rem 3rem / 3.4rem 4.6rem, radial-gradient(circle, color-mix(in srgb, var(--ray) 55%, transparent) 0, rgba(0, 0, 0, 0) 0.5rem) 1rem 5rem / 7.9rem 8.9rem, radial-gradient(circle, #fff 0, #fff 0.05rem, var(--ray) 0.1rem, rgba(0, 0, 0, 0) 0.23rem) 4rem 1rem / 6.1rem 4.1rem;
+  filter: drop-shadow(0 0 0.2rem var(--tc)) drop-shadow(0 0 0.5rem var(--tc));
+  /* Everywhere but over the card's picture and plate: a rectangle a little smaller than the card is cut out. */
+  -webkit-mask: linear-gradient(#000 0 0) 50% 79% / 49% 74% no-repeat, radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) 50% 79% / 49% 74% no-repeat exclude, radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, rgba(0, 0, 0, 0) 100%);
+  opacity: var(--fx);
+  animation: fx-motes 18s linear infinite;
 }
 
-/* The glint: a narrow band of light, cut to the card's two nicked corners. */
+/* The sweep: a narrow band of light with a foil's coloured edges, on the frame only (the bezel and the foot;
+   never the picture, the name or a face), cut to the card's two nicked corners. */
 .reveal-fx > i {
-  --nick: clamp(11px, 8.6cqi, 21px);
   position: absolute;
   inset: 0;
-  background: linear-gradient(104deg, rgba(255, 255, 255, 0) 44%, color-mix(in srgb, var(--tc) 35%, transparent) 47.5%, rgba(255, 255, 255, 0.6) 50%, color-mix(in srgb, var(--tc) 25%, transparent) 52.5%, rgba(255, 255, 255, 0) 56%) 130% 0 / 250% 100% no-repeat;
+  padding: 6.4% 6.4% 15.5%;
+  background: linear-gradient(104deg, rgba(255, 255, 255, 0) 41%, rgba(255, 150, 110, 0.34) 46.5%, rgba(255, 255, 255, 0.52) 50%, rgba(150, 255, 225, 0.3) 53.5%, rgba(255, 255, 255, 0) 58%) 95% 0 / 280% 100% no-repeat;
   border-radius: 0 0 0.8rem 0.8rem;
-  -webkit-mask: linear-gradient(225deg, rgba(0, 0, 0, 0) var(--nick), #000 calc(var(--nick) + 0.7px)), linear-gradient(135deg, rgba(0, 0, 0, 0) var(--nick), #000 calc(var(--nick) + 0.7px));
-  -webkit-mask-composite: source-in;
-  mask: linear-gradient(225deg, rgba(0, 0, 0, 0) var(--nick), #000 calc(var(--nick) + 0.7px)) intersect, linear-gradient(135deg, rgba(0, 0, 0, 0) var(--nick), #000 calc(var(--nick) + 0.7px));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(225deg, rgba(0, 0, 0, 0) 4.4%, #000 calc(4.4% + 0.7px)) intersect, linear-gradient(135deg, rgba(0, 0, 0, 0) 4.4%, #000 calc(4.4% + 0.7px));
   mix-blend-mode: plus-lighter;
-  animation: fx-glint 7s linear infinite;
+  opacity: var(--fx);
+  animation: fx-sweep 6s cubic-bezier(0.45, 0, 0.3, 1) infinite;
 }
 
-.reveal-seat.t4 > .reveal-fx > i {
-  animation-duration: 11s;
+/* An item has its own outline (one cut at the top right, one at the bottom left) and its own sheen all over. */
+.reveal-seat:has(.item) > .reveal-fx > i {
+  padding: 0;
+  clip-path: polygon(0 0, 91.5% 0, 100% 5%, 100% 100%, 8.5% 100%, 0 95%);
+  -webkit-mask: none;
+  mask: none;
 }
 
 @keyframes fx-rays {
@@ -447,100 +481,103 @@
   }
 }
 
-@keyframes fx-sparks {
-  from {
-    opacity: calc(var(--rays) * 0.5);
-    transform: translateY(1.5%) scale(0.97);
+/* Each field moves up by a whole number of its own rows, so the loop has no seam. */
+@keyframes fx-motes {
+  to {
+    background-position: 0 -6.3rem, 2.1rem -6.2rem, 1rem -3.9rem, 4rem -7.2rem;
   }
 }
 
-@keyframes fx-glint {
+@keyframes fx-sweep {
   0% {
-    background-position: 130% 0;
+    background-position: 95% 0;
   }
 
-  36%,
+  28%,
   100% {
-    background-position: -30% 0;
+    background-position: 5% 0;
   }
 }
 
 /* ---------- The stage ---------- */
-/* The hall is the page: `main` gives up its column, takes at least the screen under the bar (the footer starts
-   below the fold) and is lit once, from the top left. From the top: the vignette, the lamp's shaft, the lamp's
-   glow, the light the cards stand in, the dark. */
-main:has(> .stage) {
+/* The hall is the page: `main` gives up its column and is lit once, from the top left. From the top: the
+   vignette, the lamp's shafts, the lamp's glow, the light the cards stand in, the dark. The component is `.unbox`
+   (the lineup owns `.unbox`); it carries `.own-title`, so the shell draws no title band over the hall. */
+main:has(> .unbox) {
+  gap: var(--space-1);
   max-width: none;
-  min-height: calc(100svh - var(--bar, 4rem));
+  padding-top: var(--space-2);
   padding-inline: 0;
-  background: radial-gradient(ellipse 110% 86% at 50% 44%, rgba(2, 2, 10, 0) 44%, rgba(2, 2, 10, 0.92) 100%), conic-gradient(from 104deg at 0 -14%, rgba(255, 243, 214, 0) 0deg, rgba(255, 243, 214, 0.2) 7deg, rgba(255, 243, 214, 0.07) 13deg, rgba(255, 243, 214, 0.15) 17deg, rgba(255, 243, 214, 0.04) 26deg, rgba(255, 243, 214, 0) 36deg), radial-gradient(ellipse 46rem 21rem at 5% -8%, rgba(190, 198, 255, 0.4), rgba(170, 180, 255, 0) 70%), radial-gradient(ellipse 52% 46% at 50% 56%, rgba(58, 64, 160, 0.62), rgba(48, 54, 140, 0) 72%), linear-gradient(#0b0c28, #070818 55%, #04050f);
+  background: radial-gradient(ellipse 98% 84% at 50% 44%, rgba(1, 1, 7, 0) 36%, rgba(1, 1, 7, 0.95) 100%), conic-gradient(from 103deg at 0 -16%, rgba(255, 244, 220, 0) 0deg, rgba(255, 244, 220, 0.24) 7deg, rgba(255, 244, 220, 0.08) 12deg, rgba(255, 244, 220, 0.18) 16deg, rgba(255, 244, 220, 0.05) 25deg, rgba(255, 244, 220, 0) 35deg), radial-gradient(ellipse 48rem 22rem at 4% -8%, rgba(196, 204, 255, 0.46), rgba(170, 180, 255, 0) 70%), radial-gradient(ellipse 60% 52% at 50% 48%, rgba(52, 58, 150, 0.6), rgba(48, 54, 140, 0) 72%), linear-gradient(#0a0b27, #06071a 55%, #03040d);
 }
 
 /* Nothing lighter than the hall shows between it and the footer. */
-body:has(.stage) {
-  background: #04050f;
+body:has(.unbox) {
+  background: #03040d;
 }
 
-/* The pack's name: struck steel, centred over the stage; the competition on a seal beside it. */
-main:has(> .stage) > h1 {
+/* The pack's name: a line of struck steel over the stage, the competition on a seal beside it. */
+main:has(> .unbox) > h1 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-2) var(--space-3);
-  margin: var(--space-2) var(--space-4) 0;
+  margin: 0 var(--space-4);
   background: linear-gradient(#ffffff 12%, #dfe3fb 40%, #8389c2 54%, #c5caf2 62%, #6b70a6 92%);
   -webkit-background-clip: text;
   background-clip: text;
   color: rgba(0, 0, 0, 0);
-  filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0.3rem 0.5rem rgba(0, 0, 10, 0.8));
-  font: 900 clamp(1.625rem, 1.1rem + 2vw, 2.375rem) / 1 var(--font-card);
-  letter-spacing: 0.06em;
+  filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0.25rem 0.4rem rgba(0, 0, 10, 0.8));
+  font: 900 1.25rem / 1 var(--font-card);
+  letter-spacing: 0.14em;
   text-align: center;
   text-transform: uppercase;
 }
 
-main:has(> .stage) > h1 small {
+main:has(> .unbox) > h1 small {
   display: inline-flex;
   margin: 0;
-  padding: 0.3125rem 0.625rem 0.25rem;
+  padding: 0.25rem 0.5rem 0.1875rem;
   background: linear-gradient(#04050d, #0f1130);
   border-radius: 6px;
   box-shadow: inset 0 2px 4px #000, inset 0 0 0 1px rgba(255, 214, 110, 0.4), 0 1px 0 rgba(255, 255, 255, 0.16);
   color: #ffe9a3;
-  font: 800 0.9375rem / 1 var(--font-card);
+  font: 800 0.875rem / 1 var(--font-card);
   letter-spacing: 0.12em;
 }
 
-.stage {
+/* The reward moment owns the first screen: the stage is as tall as the screen under the bar, and what is said on
+   every packs page (the legal line) and the footer come after it. */
+.unbox {
   --k: 1;
   position: relative;
   isolation: isolate;
   display: grid;
-  flex: 1;
   align-content: start;
   justify-items: center;
   min-width: 0;
-  padding-inline: var(--space-4);
-  /* The floor and the light of the outer seats reach past the screen: they are cut there, never scrolled to. */
+  min-height: calc(100svh - var(--bar, 4rem));
+  padding: 0 var(--space-4) var(--space-6);
+  /* The floor and the light of the seats reach past the screen: they are cut there, never scrolled to. */
   overflow-x: clip;
 }
 
-.stage > * {
+.unbox > * {
   min-width: 0;
 }
 
-/* The count: a struck gold numeral beside the words in bright steel, and the tally by rarity on the same line. */
-.stage-head {
+/* The count: a struck gold numeral beside the words in bright steel; the tally by rarity on the same line. */
+.unbox-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-2) var(--space-6);
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
 }
 
-.stage-count {
+.unbox-count {
   display: flex;
   align-items: center;
   gap: 0.3em;
@@ -550,7 +587,7 @@ main:has(> .stage) > h1 small {
   text-transform: uppercase;
 }
 
-.stage-count > span {
+.unbox-count > span {
   background: linear-gradient(#ffffff 10%, #f4f1e8 38%, #a9a48f 54%, #ece7d6 62%, #8d8873 94%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -558,7 +595,7 @@ main:has(> .stage) > h1 small {
 }
 
 /* The numeral badge: the hexagon of our mark, in gold, with a pressed face. */
-.stage-num {
+.unbox-num {
   position: relative;
   isolation: isolate;
   display: grid;
@@ -574,7 +611,7 @@ main:has(> .stage) > h1 small {
   text-shadow: 0 1px 0 rgba(255, 246, 200, 0.75);
 }
 
-.stage-num::before {
+.unbox-num::before {
   content: "";
   position: absolute;
   inset: 0.075em;
@@ -583,31 +620,37 @@ main:has(> .stage) > h1 small {
   clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%);
 }
 
+/* The tally: one plate per rarity, in the enamel and the rim of that tier's frame. */
 .tally {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1) var(--space-5);
-  color: #d7daf3;
-  font: 800 1.0625rem / 1 var(--font-card);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  gap: var(--space-2);
 }
 
 .tally-chip {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.375rem;
   min-height: 2rem;
+  padding: 0 0.75rem 0 0.5rem;
+  background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 45%), linear-gradient(color-mix(in srgb, var(--tc) 42%, #0a0b24), color-mix(in srgb, var(--tc) 16%, #0a0b24));
+  border-radius: 0.5rem;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 78%, #0a0b24), inset 0 2.5px 0 -1px rgba(255, 255, 255, 0.45), 0 0.25rem 0.5rem -0.2rem #000, 0 0 0.75rem -0.25rem var(--tc);
+  color: color-mix(in srgb, var(--tc) 24%, #fff);
+  font: 800 0.9375rem / 1 var(--font-card);
+  letter-spacing: 0.07em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .tally-chip .icon {
-  width: 1.375rem;
-  height: 1.375rem;
+  width: 1.125rem;
+  height: 1.125rem;
   color: var(--tc);
-  filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 0.4rem color-mix(in srgb, var(--tc) 70%, transparent));
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.8));
 }
 
 .tally-chip.t1 .icon { fill: url("#m1") currentColor; }
@@ -618,153 +661,182 @@ main:has(> .stage) > h1 small {
 
 .tally-chip b {
   color: #fff;
-  font-size: 1.5rem;
+  font-size: 1.1875rem;
   font-weight: 900;
   letter-spacing: 0;
 }
 
-/* The row. The floor is drawn here, as wide as the screen: its far edge is a line of light behind the cards, and
-   it shines where the best card stands. */
-.stage-row {
+/* The row, and the colour of the best seat in it (`--best`): the floor and the wall take its light. */
+.unbox-row {
+  --best: var(--tier-1);
   position: relative;
   isolation: isolate;
   display: grid;
   justify-items: center;
   width: 100%;
-  margin-top: clamp(0.75rem, 2.6vh, 1.75rem);
+  margin-top: clamp(1rem, 2.8vh, 1.625rem);
 }
 
-.stage-row::before {
+.unbox-row:has(.is-best.t2) { --best: var(--tier-2); }
+.unbox-row:has(.is-best.t3) { --best: var(--tier-3); }
+.unbox-row:has(.is-best.t4) { --best: var(--tier-4); }
+.unbox-row:has(.is-best.t5) { --best: var(--tier-5); }
+
+/* The floor, as wide as the screen: a polished plane that starts behind the cards. From the top: its far edge,
+   a line of light; the best card's light pooled on it; the lamp's sheen; the grain of the polish; the plane. */
+.unbox-row::before {
   content: "";
   position: absolute;
-  top: 81%;
-  bottom: -11rem;
+  top: 87%;
   left: calc(50% - 50vw);
   z-index: -3;
   width: 100vw;
-  background: linear-gradient(90deg, rgba(190, 198, 255, 0), rgba(190, 198, 255, 0.5) 30%, rgba(255, 255, 255, 0.75) 50%, rgba(190, 198, 255, 0.5) 70%, rgba(190, 198, 255, 0)) 0 0 / 100% 1px no-repeat, radial-gradient(ellipse 34% 70% at 50% 0, rgba(150, 158, 255, 0.34), rgba(120, 130, 255, 0) 100%), linear-gradient(rgba(40, 45, 118, 0.5), rgba(22, 25, 72, 0.2) 30%, rgba(12, 13, 40, 0) 76%);
-  -webkit-mask: linear-gradient(90deg, rgba(0, 0, 0, 0) 4%, #000 34%, #000 66%, rgba(0, 0, 0, 0) 96%);
-  mask: linear-gradient(90deg, rgba(0, 0, 0, 0) 4%, #000 34%, #000 66%, rgba(0, 0, 0, 0) 96%);
+  height: 17rem;
+  background: linear-gradient(90deg, rgba(200, 206, 255, 0), rgba(200, 206, 255, 0.6) 26%, #fff 50%, rgba(200, 206, 255, 0.6) 74%, rgba(200, 206, 255, 0)) 0 0 / 100% 1.5px no-repeat, radial-gradient(ellipse 26% 100% at 50% 0, color-mix(in srgb, var(--best) 50%, transparent), rgba(0, 0, 0, 0) 100%) 0 0 / 100% 58% no-repeat, radial-gradient(ellipse 58% 100% at 50% 0, rgba(128, 138, 255, 0.42), rgba(120, 130, 255, 0) 100%) 0 0 / 100% 80% no-repeat, url("/textures/brushed.webp") 0 0 / 44rem 2.25rem, linear-gradient(rgba(50, 56, 142, 0.9), rgba(22, 25, 78, 0.55) 36%, rgba(8, 9, 30, 0) 94%);
+  background-blend-mode: normal, normal, normal, overlay, normal;
+  -webkit-mask: linear-gradient(90deg, rgba(0, 0, 0, 0) 1%, #000 28%, #000 72%, rgba(0, 0, 0, 0) 99%), linear-gradient(#000 30%, rgba(0, 0, 0, 0));
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, rgba(0, 0, 0, 0) 1%, #000 28%, #000 72%, rgba(0, 0, 0, 0) 99%) intersect, linear-gradient(#000 30%, rgba(0, 0, 0, 0));
   pointer-events: none;
 }
 
-.stage .reveal {
-  gap: calc(1.25rem * var(--k));
+/* The wall behind the best seat: a wide, soft burst in its colour. */
+.unbox-row::after {
+  content: "";
+  position: absolute;
+  inset: -14% 0 4%;
+  z-index: -4;
+  background: radial-gradient(ellipse 30% 56% at 50% 50%, color-mix(in srgb, var(--best) 30%, transparent), color-mix(in srgb, var(--best) 10%, transparent) 55%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+}
+
+.unbox .reveal {
+  gap: calc(1.125rem * var(--k));
 }
 
 /* Every card is laid out at the width it was drawn for and then enlarged as a whole, so the best one grows without
-   its type or its frame losing their proportions. The floor gives each one back, faintly. */
-.stage .reveal-seat {
-  --size: 0.8;
+   its type or its frame losing their proportions. The floor gives each one back. */
+.unbox .reveal-seat {
+  --size: 0.88;
   width: 15.5rem;
   zoom: calc(var(--k) * var(--size));
 }
 
-.stage .x-m1,
-.stage .x-p1 {
-  --size: 0.92;
+.unbox .x-m1,
+.unbox .x-p1 {
+  --size: 1;
 }
 
-.stage .x-0 {
-  --size: 1.1;
+.unbox .x-0 {
+  --size: 1.2;
 }
 
-.stage .reveal-face {
-  -webkit-box-reflect: below 0 linear-gradient(rgba(0, 0, 0, 0) 85%, rgba(0, 0, 0, 0.28));
-}
-
-/* The stage is laid out for 1400 x 900; smaller screens scale the whole row. */
-@media (max-width: 85rem), (max-height: 52rem) {
-  .stage {
-    --k: 0.88;
+/* Only where the cards stand in one row on the floor: on a phone one row stands on another. */
+@media (min-width: 56rem) {
+  .unbox .reveal-face {
+    -webkit-box-reflect: below 0 linear-gradient(rgba(0, 0, 0, 0) 76%, rgba(0, 0, 0, 0.5));
   }
 }
 
-@media (max-width: 75rem), (max-height: 46rem) {
-  .stage {
-    --k: 0.76;
+/* The stage is laid out for 1400 x 900 (the row fills the screen between the count and the actions); smaller
+   screens scale the whole row down, larger ones up. */
+@media (max-width: 87rem), (max-height: 54.99rem) {
+  .unbox {
+    --k: 0.9;
   }
 }
 
-@media (max-width: 64rem), (max-height: 40rem) {
-  .stage {
-    --k: 0.64;
+@media (max-width: 78rem), (max-height: 51.49rem) {
+  .unbox {
+    --k: 0.8;
+  }
+}
+
+@media (max-width: 69rem), (max-height: 48.19rem) {
+  .unbox {
+    --k: 0.7;
+  }
+}
+
+@media (max-width: 62rem), (max-height: 44.89rem) {
+  .unbox {
+    --k: 0.62;
+  }
+}
+
+@media (min-width: 100rem) and (min-height: 62.5rem) {
+  .unbox {
+    --k: 1.14;
+  }
+}
+
+@media (min-width: 114rem) and (min-height: 69rem) {
+  .unbox {
+    --k: 1.28;
   }
 }
 
 /* A phone, or a narrow window: the best card on a row of its own, the others two by two under it. */
 @media (max-width: 55.99rem) {
-  .stage {
+  .unbox {
     --k: 1;
   }
 
-  .stage .reveal {
+  .unbox .reveal {
     gap: var(--space-5) var(--space-3);
     max-width: 26rem;
   }
 
-  .stage .reveal-slot {
-    flex: 0 1 calc(50% - var(--space-3) / 2);
+  .unbox .reveal-slot {
+    flex: none;
   }
 
-  .stage .reveal-slot:has(> .is-best) {
+  .unbox .reveal-slot:has(> .is-best) {
     flex-basis: 100%;
     display: grid;
     justify-items: center;
   }
 
-  .stage .reveal-seat {
-    width: 100%;
+  /* Half the row each, said as a length of the screen and never as a percentage of the list: a seat holds a size
+     container (the card, the item), and Chromium lays an item out at no width at all in a percentage seat of a
+     wrapping row. The stage pads the screen by 1rem a side; the gap between two seats is 0.75rem. */
+  .unbox .reveal-seat {
+    width: min(50vw - 1.375rem, 12.625rem);
     zoom: 1;
   }
 
-  .stage .is-best {
-    width: min(15rem, 66vw);
+  .unbox .is-best {
+    width: min(16rem, 68vw);
   }
 
   /* Under the best card the others follow by rarity, not by their place on the wide stage. */
-  .stage .reveal-slot:has(> .seq-6) { order: -6; }
-  .stage .reveal-slot:has(> .seq-5) { order: -5; }
-  .stage .reveal-slot:has(> .seq-4) { order: -4; }
-  .stage .reveal-slot:has(> .seq-3) { order: -3; }
-  .stage .reveal-slot:has(> .seq-2) { order: -2; }
-  .stage .reveal-slot:has(> .is-best) { order: -9; }
+  .unbox .reveal-slot:has(> .seq-6) { order: -6; }
+  .unbox .reveal-slot:has(> .seq-5) { order: -5; }
+  .unbox .reveal-slot:has(> .seq-4) { order: -4; }
+  .unbox .reveal-slot:has(> .seq-3) { order: -3; }
+  .unbox .reveal-slot:has(> .seq-2) { order: -2; }
+  .unbox .reveal-slot:has(> .is-best) { order: -9; }
 
-  /* One row stands on another here: no floor, no reflections. */
-  .stage .reveal-face {
-    -webkit-box-reflect: none;
-  }
-
-  .stage-row::before {
+  /* One row stands on another here: no floor, no wall (and no reflections: see above). */
+  .unbox-row::before,
+  .unbox-row::after {
     display: none;
   }
 
-  .stage-row {
-    margin-top: var(--space-6);
-  }
-
-  .tally {
-    gap: 0 var(--space-3);
-    font-size: 0.875rem;
-    letter-spacing: 0.05em;
+  .unbox-row {
+    margin-top: 2.75rem;
   }
 
   .tally-chip {
-    gap: 0.25rem;
-  }
-
-  .tally-chip b {
-    font-size: 1.25rem;
-  }
-
-  .tally-chip .icon {
-    width: 1.125rem;
-    height: 1.125rem;
+    min-height: 2rem;
+    padding: 0 0.5rem 0 0.375rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.04em;
   }
 }
 
 /* The items an opening pushed out of a full inventory: said plainly, between the cards and the actions. */
-.stage > .notice {
+.unbox > .notice {
   position: relative;
   z-index: 1;
   max-width: 40rem;
@@ -773,64 +845,62 @@ main:has(> .stage) > h1 small {
   text-align: left;
 }
 
-.stage-actions {
-  display: grid;
-  justify-items: center;
+/* One primary action right under the row; the other ways out are ghost buttons of the same family. */
+.unbox-actions {
   position: relative;
   z-index: 1;
-  gap: var(--space-1);
-  margin-top: clamp(1.25rem, 4.4vh, 2.75rem);
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+  margin-top: clamp(1.25rem, 3.4vh, 2rem);
 }
 
-.stage-actions .button-primary,
-.stage-actions .button-primary:hover,
-.stage-sealed .button-primary,
-.stage-sealed .button-primary:hover {
-  min-width: min(20rem, 100%);
-  min-height: 3.5rem;
+.unbox-actions .button-primary,
+.unbox-sealed .button-primary {
+  min-width: min(21rem, 100%);
+  min-height: 3.25rem;
+  box-shadow: 0 0.6rem 1rem -0.4rem #000, 0 0 1.75rem -0.25rem rgba(246, 200, 68, 0.7);
   font-size: 1.5rem;
+  letter-spacing: 0.07em;
 }
 
-.stage-links {
+.unbox-links {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 var(--space-6);
+  gap: var(--space-2) var(--space-3);
 }
 
-.stage-links a,
-.stage-skip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: #c9cdf0;
-  font-size: var(--text-note);
+.unbox-links .button {
+  min-width: 10.25rem;
 }
 
-.stage-links a:hover,
-.stage-skip:hover {
-  color: #fff;
+/* On its shelf the plain way to open a pack is a size smaller, so it stays on one line beside the pack. */
+.pack-row .pack-plain {
+  padding-inline: var(--space-3);
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
 }
 
 /* ---------- The sealed pack on the stage ---------- */
-.stage-sealed {
+.unbox-sealed {
   gap: var(--space-3);
-  padding-top: clamp(1rem, 4vh, 2.5rem);
+  padding-top: clamp(1rem, 3.5vh, 2.25rem);
   text-align: center;
 }
 
-.stage-sealed .pack,
-.stage-pack .pack {
+.unbox-sealed .pack,
+.unbox-pack .pack {
   --pack-w: min(17rem, 60vw, 36vh);
 }
 
-.stage-sealed .pack {
+.unbox-sealed .pack {
   --foot: clamp(2.75rem, 8vh, 4.5rem);
   margin-bottom: var(--foot);
-  -webkit-box-reflect: below 0 linear-gradient(rgba(0, 0, 0, 0) 87%, rgba(0, 0, 0, 0.3));
+  -webkit-box-reflect: below 0 linear-gradient(rgba(0, 0, 0, 0) 84%, rgba(0, 0, 0, 0.42));
 }
 
-.stage-sealed .pack-text {
+.unbox-sealed .pack-text {
   --foot: clamp(2.75rem, 8vh, 4.5rem);
   position: relative;
   justify-items: center;
@@ -839,7 +909,7 @@ main:has(> .stage) > h1 small {
 }
 
 /* The floor the pack stands on: the same one as under the cards. */
-.stage-sealed .pack-text::before {
+.unbox-sealed .pack-text::before {
   content: "";
   position: absolute;
   top: calc(-1 * var(--foot) - var(--space-3) - 2.25rem);
@@ -853,17 +923,17 @@ main:has(> .stage) > h1 small {
   pointer-events: none;
 }
 
-.stage-sealed .pack-why {
+.unbox-sealed .pack-why {
   font-size: var(--text-body);
 }
 
-.stage-sealed .pack-actions {
+.unbox-sealed .pack-actions {
   flex-direction: column;
 }
 
 /* ---------- The reveal ---------- */
 /* The pack that opens: over the middle of the row, gone when the cards are out. */
-.stage-pack {
+.unbox-pack {
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -873,7 +943,7 @@ main:has(> .stage) > h1 small {
   visibility: hidden;
 }
 
-.stage-pack::before {
+.unbox-pack::before {
   content: "";
   position: absolute;
   width: min(44rem, 120vw);
@@ -909,43 +979,43 @@ main:has(> .stage) > h1 small {
   --flip: calc(var(--deal) + 0.25s + var(--turn, 0) * 0.27s + var(--beat, 0s));
 }
 
-.stage-go .reveal-seat {
+.unbox-go .reveal-seat {
   --deal: 1.05s;
   --flip: calc(var(--deal) + 0.8s + var(--turn, 0) * 0.27s + var(--beat, 0s));
 }
 
 /* When the last card has settled, by how many there are. */
-.stage-go {
+.unbox-go {
   --end: 3.4s;
 }
 
-.stage-go:has(.seq-4) {
+.unbox-go:has(.seq-4) {
   --end: 3.9s;
 }
 
-.stage-go:has(.seq-5) {
+.unbox-go:has(.seq-5) {
   --end: 4.15s;
 }
 
-.stage-go:has(.seq-6) {
+.unbox-go:has(.seq-6) {
   --end: 4.45s;
 }
 
-.stage-go .stage-pack {
+.unbox-go .unbox-pack {
   animation: pack-open 1.4s cubic-bezier(0.3, 0, 0.2, 1) both;
 }
 
-.stage-go .stage-pack .pack-flap {
+.unbox-go .unbox-pack .pack-flap {
   animation: pack-tear 0.55s 0.62s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
 }
 
-.stage-go .stage-pack::before {
+.unbox-go .unbox-pack::before {
   animation: pack-burst 0.95s 0.8s cubic-bezier(0.1, 0.7, 0.3, 1) both;
 }
 
 /* Dealt face down from the pack to its seat: fast out, a little past, back. On the wide stage the pack is where
    the best seat is, so a seat comes from as many places away as it stands (`--from`). */
-.stage-go .reveal-seat {
+.unbox-go .reveal-seat {
   --from: translate(calc(var(--x, 0) * -92%), 6%) rotate(calc(var(--x, 0) * -5deg)) scale(0.5);
   animation: seat-deal 0.6s calc(var(--deal) + var(--turn, 0) * 0.07s) cubic-bezier(0.2, 1.32, 0.4, 1) backwards;
 }
@@ -962,8 +1032,25 @@ main:has(> .stage) > h1 small {
 
 .reveal-go .reveal-seat::before,
 .reveal-go .reveal-seat::after,
-.reveal-go .reveal-fx {
-  animation: seat-lit 0.5s calc(var(--flip) + 0.2s) cubic-bezier(0.2, 0.8, 0.3, 1) both;
+.reveal-go .reveal-fx::before {
+  animation: seat-lit 0.5s calc(var(--flip) + 0.2s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.reveal-go .is-best > .reveal-fx::before {
+  animation: seat-lit 0.7s calc(var(--flip) + 0.2s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards, fx-rays 80s linear infinite;
+}
+
+.reveal-go .reveal-fx::after {
+  animation: seat-lit 0.9s calc(var(--flip) + 0.3s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards, fx-motes 18s linear infinite;
+}
+
+.reveal-go .reveal-fx > i {
+  animation: fx-sweep 6s calc(var(--flip) + 0.45s) cubic-bezier(0.45, 0, 0.3, 1) infinite backwards;
+}
+
+/* Until the best card is turned the floor and the wall do not know its colour: they would tell it early. */
+.unbox-go .unbox-row {
+  animation: best-unknown calc(var(--end) - 0.45s) linear;
 }
 
 /* The best card: the back draws in before it goes, the face comes in larger, the light arrives as a flash. */
@@ -981,29 +1068,30 @@ main:has(> .stage) > h1 small {
 
 /* The count and the actions come after the last card, so the tally tells nothing early; so does the line that
    names the daily card. */
-.stage-go .stage-head,
-.stage-go .stage-actions,
-.stage-go > .notice {
-  animation: stage-in 0.5s var(--end) cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+.unbox-go .unbox-head,
+.unbox-go .unbox-actions,
+.unbox-go > .notice {
+  animation: unbox-in 0.5s var(--end) cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
 .daily:has(.reveal-go) > [role="status"] {
-  animation: stage-in 0.4s 1.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: unbox-in 0.4s 1.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
-.stage-go .stage-actions {
+.unbox-go .unbox-actions {
   animation-delay: calc(var(--end) + 0.15s);
 }
 
-.stage-skip {
+/* The way past the reveal: in the corner of the stage, where a cut scene is skipped. */
+.unbox-skip {
   position: absolute;
-  bottom: 0;
-  left: 50%;
-  translate: -50%;
+  top: 0;
+  right: var(--space-4);
+  z-index: 4;
 }
 
-.stage-go .stage-skip {
-  animation: stage-out 0.2s var(--end) forwards;
+.unbox-go .unbox-skip {
+  animation: unbox-out 0.2s var(--end) forwards;
 }
 
 @keyframes pack-open {
@@ -1122,6 +1210,13 @@ main:has(> .stage) > h1 small {
   }
 }
 
+@keyframes best-unknown {
+  from,
+  to {
+    --best: var(--tier-1);
+  }
+}
+
 @keyframes seat-lit {
   from {
     opacity: 0;
@@ -1142,7 +1237,7 @@ main:has(> .stage) > h1 small {
   }
 }
 
-@keyframes stage-in {
+@keyframes unbox-in {
   from {
     opacity: 0;
     transform: translateY(0.75rem);
@@ -1150,7 +1245,7 @@ main:has(> .stage) > h1 small {
   }
 }
 
-@keyframes stage-out {
+@keyframes unbox-out {
   to {
     opacity: 0;
     visibility: hidden;
@@ -1159,16 +1254,16 @@ main:has(> .stage) > h1 small {
 
 /* On a phone the pack opens where the best card will stand, and the others drop from it. */
 @media (max-width: 55.99rem) {
-  .stage-pack {
+  .unbox-pack {
     place-items: start center;
     padding-top: var(--space-5);
   }
 
-  .stage-go .reveal-seat {
+  .unbox-go .reveal-seat {
     --from: translateY(-38%) rotate(calc(var(--x, 0) * -4deg)) scale(0.5);
   }
 
-  .stage-go .is-best {
+  .unbox-go .is-best {
     --from: translateY(4%) scale(0.6);
   }
 }
@@ -1177,8 +1272,8 @@ main:has(> .stage) > h1 small {
 @media (prefers-reduced-motion: reduce) {
   /* No reveal at all: no pack, no backs, nothing dealt, turned or delayed. The cards, the count and the actions
      are there at once, lit as they are at rest, and nothing sweeps, turns or twinkles. */
-  .stage-pack,
-  .stage-go .stage-pack {
+  .unbox-pack,
+  .unbox-go .unbox-pack {
     display: none;
   }
 
@@ -1193,37 +1288,45 @@ main:has(> .stage) > h1 small {
   }
 
   .reveal-seat,
-  .stage-go .reveal-seat,
+  .unbox-go .reveal-seat,
   .reveal-go .reveal-seat::before,
   .reveal-go .reveal-seat::after,
   .reveal-go .is-best::before {
     animation: none;
   }
 
-  .reveal-fx,
-  .reveal-go .reveal-fx,
+  /* The showcase at rest: the shafts stand still, the motes hang in the air, the band of light rests on the lit
+     side of the frame. */
   .reveal-fx::before,
-  .reveal-fx::after {
+  .reveal-fx::after,
+  .reveal-fx > i,
+  .is-best > .reveal-fx::before,
+  .reveal-go .reveal-fx::before,
+  .reveal-go .reveal-fx::after,
+  .reveal-go .reveal-fx > i,
+  .reveal-go .is-best > .reveal-fx::before {
     animation: none;
   }
 
-  .reveal-fx > i {
-    display: none;
+  .reveal-fx > i,
+  .reveal-go .reveal-fx > i {
+    background-position: 66% 0;
   }
 
-  .stage-head,
-  .stage-go .stage-head,
-  .stage-go > .notice,
+  .unbox-head,
+  .unbox-go .unbox-head,
+  .unbox-go > .notice,
   .daily:has(.reveal-go) > [role="status"] {
     animation: none;
   }
 
-  .stage-actions,
-  .stage-go .stage-actions {
+  .unbox-actions,
+  .unbox-go .unbox-actions,
+  .unbox-go .unbox-row {
     animation: none;
   }
 
-  .stage-skip {
+  .unbox-skip {
     display: none;
   }
 
@@ -1254,26 +1357,28 @@ main:has(> .stage) > h1 small {
     border: 1px solid CanvasText;
   }
 
-  .stage-count,
-  .stage-count > span,
-  main:has(> .stage) > h1 {
+  .unbox-count,
+  .unbox-count > span,
+  main:has(> .unbox) > h1 {
     background: none;
     color: CanvasText;
     filter: none;
   }
 
-  .stage-num {
+  .unbox-num {
     border: 2px solid CanvasText;
     clip-path: none;
     color: CanvasText;
   }
 
   .reveal-fx,
+  .reveal-seat .reveal-fx,
   .reveal-seat::before,
   .reveal-seat::after,
-  .stage-row::before,
-  .stage-sealed .pack-text::before,
-  .stage-pack {
+  .unbox-row::before,
+  .unbox-row::after,
+  .unbox-sealed .pack-text::before,
+  .unbox-pack {
     display: none;
   }
 
@@ -1281,9 +1386,14 @@ main:has(> .stage) > h1 small {
     fill: currentColor;
   }
 
-  .pack-actions .button-primary,
-  .daily .button-primary,
-  .stage-actions .button-primary {
+  .tally-chip {
+    border: 1px solid CanvasText;
+    color: CanvasText;
+  }
+
+  .unbox-links .button,
+  .unbox-skip,
+  .pack-plain {
     border: 2px solid ButtonText;
   }
 }
