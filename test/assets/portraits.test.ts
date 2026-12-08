@@ -270,12 +270,12 @@ describe('downloadPortraits', () => {
 
 describe('portrait framing (eye line and head size, measured at build)', () => {
   /** A 64×64 alpha mask of a bust: the head (rows `top`…27, 20 wide), the neck (28…31, 12 wide), the shoulders. */
-  function bust(top = 6): Uint8Array {
+  function bust(top = 6, dx = 0): Uint8Array {
     const size = 64;
     const mask = new Uint8Array(size * size);
     for (let y = top; y < size; y += 1) {
       const width = y < 28 ? 20 : y < 32 ? 12 : 56;
-      const left = Math.floor((size - width) / 2);
+      const left = Math.floor((size - width) / 2) + (y < 32 ? dx : 0);
       mask.fill(255, y * size + left, y * size + left + width);
     }
     return mask;
@@ -297,7 +297,7 @@ describe('portrait framing (eye line and head size, measured at build)', () => {
         read.push({ file, size });
         const manifest = await readManifest(out);
         const page = Object.keys(manifest.players).find((key) => file.endsWith(manifest.players[key]!.file));
-        if (!masks.has(page!)) masks.set(page!, page === 'Caps' ? bust() : page === 'Flat' ? new Uint8Array(size * size).fill(255) : null);
+        if (!masks.has(page!)) masks.set(page!, page === 'Caps' ? bust() : page === 'Upset' ? bust(6, 8) : page === 'Flat' ? new Uint8Array(size * size).fill(255) : null);
         return masks.get(page!)!;
       },
     });
@@ -307,9 +307,11 @@ describe('portrait framing (eye line and head size, measured at build)', () => {
     assert.ok(Math.abs(frame.eye - (222.66 - 0.42 * 125) / 500) < 0.002, `eye ${frame.eye}`);
     assert.ok(Math.abs(frame.head - 0.3125) < 0.002, `head ${frame.head}`);
     assert.ok(Math.abs(frame.top - 6 / 64) < 0.002, `top ${frame.top}`);
-    assert.equal(players['Upset']!.frame, undefined, 'no mask, no frame: the card keeps its default framing');
+    assert.ok(Math.abs((frame.cx ?? NaN) - 0.5) < 0.01, `a centred head: cx ${frame.cx}`);
+    const shifted = players['Upset']!.frame ?? assert.fail('Upset is framed');
+    assert.ok(Math.abs((shifted.cx ?? NaN) - (0.5 + 8 / 64)) < 0.01, `a head off to the right: cx ${shifted.cx}`);
     assert.equal(players['Flat']!.frame, undefined, 'an opaque picture has no bust to measure');
-    assert.equal(result.framed, 1);
+    assert.equal(result.framed, 2);
     assert.ok(read.every(({ file, size }) => file.startsWith(out) && size === 64));
     assert.deepEqual(parsePortraitManifest(await readManifest(out)).get('Caps')?.frame, frame, 'the app reads the frame back');
   });
@@ -335,10 +337,12 @@ describe('portrait framing (eye line and head size, measured at build)', () => {
     const parsed = parsePortraitManifest({
       players: {
         Good: { ...entry, frame: { eye: 0.31, head: 0.3, top: 0.05 } },
+        Centred: { ...entry, frame: { eye: 0.31, head: 0.3, top: 0.05, cx: 0.44 } },
         Bad: { ...entry, frame: { eye: 'high', head: 2, top: -1 } },
       },
     });
     assert.deepEqual(parsed.get('Good')?.frame, { eye: 0.31, head: 0.3, top: 0.05 });
+    assert.deepEqual(parsed.get('Centred')?.frame, { eye: 0.31, head: 0.3, top: 0.05, cx: 0.44 });
     assert.ok(parsed.has('Bad'), 'the portrait itself stays');
     assert.equal(parsed.get('Bad')?.frame, undefined);
   });

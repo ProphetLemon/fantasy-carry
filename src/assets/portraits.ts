@@ -17,13 +17,14 @@ const PAGES_PER_QUERY = 25;
 /**
  * Where the face sits in a portrait, so every card can show it at one eye line and one head size. Measured at build
  * from the picture's alpha (the portraits are cut-outs): `eye` is the eye line and `top` the top of the head (0 when
- * the head is cut by the top edge), as fractions of the height; `head` is the width of the head, as a fraction of the
- * width.
+ * the head is cut by the top edge), as fractions of the height; `head` is the width of the head and `cx` the middle of
+ * the head (absent in a manifest written before it was measured), as fractions of the width.
  */
 export interface PortraitFrame {
   eye: number;
   head: number;
   top: number;
+  cx?: number;
 }
 
 export type PortraitEntry = ImageEntry & { frame?: PortraitFrame };
@@ -66,9 +67,10 @@ export function parsePortraitManifest(value: unknown): Map<string, PortraitEntry
 
 function parseFrame(value: unknown): PortraitFrame | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { eye, head, top } = value as Record<string, unknown>;
+  const { eye, head, top, cx } = value as Record<string, unknown>;
   const fraction = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1;
-  return fraction(eye) && fraction(head) && fraction(top) ? { eye, head, top } : null;
+  if (!fraction(eye) || !fraction(head) || !fraction(top)) return null;
+  return fraction(cx) ? { eye, head, top, cx } : { eye, head, top };
 }
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -76,12 +78,13 @@ const round3 = (n: number) => Math.round(n * 1000) / 1000;
 /**
  * The face of a bust, from its alpha mask (`size`×`size`, stretched from a `width`×`height` picture): the head is the
  * subject from its top row down to the neck (the narrowest row before the shoulders spread), the chin is at the neck,
- * and the eyes are 0.42 head widths above the chin. Null when there is no bust to measure (nothing opaque, an opaque
+ * the eyes are 0.42 head widths above the chin, and the middle of the head is the mean middle of its rows. Null when there is no bust to measure (nothing opaque, an opaque
  * rectangle, a head too small or too large).
  */
 export function framePortrait(mask: Uint8Array, size: number, width: number, height: number): PortraitFrame | null {
   if (mask.length !== size * size) return null;
   const widths: number[] = [];
+  const middles: number[] = [];
   for (let y = 0; y < size; y += 1) {
     let left = -1;
     let right = -1;
@@ -91,6 +94,7 @@ export function framePortrait(mask: Uint8Array, size: number, width: number, hei
       right = x;
     }
     widths.push(left >= 0 && right > left ? right - left + 1 : 0);
+    middles.push(left >= 0 && right > left ? (left + right + 1) / 2 : 0);
   }
   const top = widths.findIndex((w) => w > 0);
   if (top < 0 || top > size * 0.45) return null;
@@ -107,7 +111,9 @@ export function framePortrait(mask: Uint8Array, size: number, width: number, hei
   const chin = ((neck + 0.5) / size) * height;
   const eye = (chin - 0.42 * headPx) / height;
   if (eye <= 0 || eye >= 1) return null;
-  return { eye: round3(eye), head: round3(headPx / width), top: round3(top / size) };
+  const headRows = middles.slice(top, neck);
+  const cx = headRows.reduce((sum, middle) => sum + middle, 0) / headRows.length / size;
+  return { eye: round3(eye), head: round3(headPx / width), top: round3(top / size), cx: round3(cx) };
 }
 
 /** The alpha of a picture through ImageMagick 7 (`magick`), when the build machine has it; null otherwise. */
