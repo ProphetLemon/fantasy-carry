@@ -378,6 +378,28 @@ describe('pages that name who is signed in are never stored by a shared cache', 
   });
 });
 
+describe('daily card and title context (round 4)', () => {
+  test('the wallet is flagged while the daily card is ready, so the tab badge can mark it instead of a second number', async () => {
+    const { browser } = await member();
+    const before = await browser.get('/c/lec/lineup?lang=en');
+    assert.match(link(header(before.body), 'shell-wallet') ?? '', /^<a class="shell-wallet" href="\/c\/lec\/packs" data-daily>/);
+    assert.equal((await browser.post('/c/lec/packs/daily', {})).statusCode, 303);
+    const after = link(header((await browser.get('/c/lec/lineup?lang=en')).body), 'shell-wallet') ?? assert.fail('no wallet');
+    assert.doesNotMatch(after, /data-daily/);
+  });
+
+  test('a competition page carries a one-line context under its heading, per tab and translated; other pages none', async () => {
+    const { browser } = await member();
+    for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
+      for (const [url, key] of [['/c/lec/packs', 'nav.context.packs'], ['/c/lec/cards', 'nav.context.cards'], ['/c/lec/lineup', 'nav.context.lineup']] as const) {
+        const html = (await browser.get(`${url}?lang=${lang}`)).body;
+        assert.match(html, new RegExp(`</h1>\\s*<p class="title-context">${catalog[key]}</p>`), `${url} ${lang}`);
+      }
+    }
+    for (const url of ['/competitions', '/about', '/account']) assert.doesNotMatch((await browser.get(url)).body, /title-context/, url);
+  });
+});
+
 describe('header: language', () => {
   test('lists every language by its code, says its name, marks the current one and keeps the page', async () => {
     const { browser } = await member();
@@ -470,6 +492,28 @@ describe('shell stylesheet (base.css as served)', () => {
     assert.match(rule('.shell-tray'), /border-radius:\s*var\(--shell-radius\);/);
     assert.match(css, /\.tabs a \{[^}]*border-radius:\s*var\(--shell-radius\) var\(--shell-radius\) 0 0;/);
     assert.match(css, /> h1 small \{[^}]*border-radius:\s*var\(--shell-radius\);/);
+  });
+
+  test('a competition logo is drawn as a light monochrome mark, with no light plate behind it', () => {
+    assert.match(rule('.shell-logo img'), /filter:\s*brightness\(0\) invert\(/);
+    assert.doesNotMatch(rule('.shell-logo'), /background:/);
+  });
+
+  test('the daily card is a star seated inside the framed badge, not a number that differs from the wallet', () => {
+    // The badge keeps its own frame: only its number goes.
+    assert.match(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge \{[^}]*font-size:\s*0;[^}]*\}/);
+    assert.doesNotMatch(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge \{[^}]*clip-path/);
+    assert.match(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge::before \{[^}]*content:\s*"";[^}]*clip-path:\s*polygon/);
+  });
+
+  test('the controls of the cluster are one capsule family: one rule gives height, radius, stroke and bevel', () => {
+    const family = /\.shell-switch,\s*\.shell-wallet,\s*\.shell-lang,\s*\.shell-profile,\s*\.shell-signin \{([^}]*)\}/.exec(css)?.[1] ?? assert.fail('no capsule family rule');
+    for (const part of [/height:\s*3rem/, /border:\s*1px solid/, /border-radius:\s*var\(--shell-radius\)/, /box-shadow:\s*inset/]) assert.match(family, part);
+  });
+
+  test('the title band has no striped fill', () => {
+    const band = /> h1::before \{\s*inset:[^}]*\}/.exec(css)?.[0] ?? assert.fail('no band');
+    assert.doesNotMatch(band, /repeating-|11[05]deg/);
   });
 
   test('the shared components other pages consume keep their names', () => {

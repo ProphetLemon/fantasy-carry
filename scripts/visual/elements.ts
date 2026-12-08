@@ -256,7 +256,7 @@ const e0: ElementSpec = {
           clip: ['#vc-top'],
           pad: 0,
           actions: [
-            { do: 'eval', script: "document.querySelector('main > h1').insertAdjacentHTML('afterend', '<p class=\"title-aside\"><small>Next pack in</small> <b>3d 04h</b></p>')" },
+            { do: 'eval', script: "document.querySelector('main > .title-context').insertAdjacentHTML('afterend', '<p class=\"title-aside\"><small>Next pack in</small> <b>3d 04h</b></p>')" },
             topStrip(220),
           ],
         },

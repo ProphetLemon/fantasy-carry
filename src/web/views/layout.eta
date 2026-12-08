@@ -37,7 +37,7 @@
 <% /* One tray, two groups: the context (the competition) and the player (packs, language, account or sign-in). */ %>
       <div class="shell-tray">
 <% if (viewer && nav) { %>
-<% /* The competition this page belongs to, and the way to another one: its logo on a light plate (ADR 0015: here it
+<% /* The competition this page belongs to, and the way to another one: its logo, drawn light on the bar (ADR 0015: here it
       identifies the competition; it is never part of the lockup), or our own tag. */ %>
         <a class="shell-switch" href="/competitions"><span class="visually-hidden"><%= it.t('nav.competitions') %>: </span><% if (logo) { %><span class="shell-logo"><img src="<%= logo.url %>" alt="<%= logo.alt %>" width="<%= logo.width %>" height="<%= logo.height %>" decoding="async"></span><% } else { %><b class="shell-comp"><%= acronym %></b><% } %><span class="shell-caret" aria-hidden="true"></span></a>
 <% } else { %>
@@ -45,7 +45,7 @@
         <a class="shell-switch" href="/competitions"<% if (it.path === '/competitions') { %> aria-current="page"<% } %>><span class="shell-glyph shell-glyph-cup" aria-hidden="true"></span><span class="shell-label"><%= it.t('nav.competitions') %></span></a>
 <% } %>
 <% if (viewer && nav) { %>
-        <a class="shell-wallet<% if (nav.unopened === 0) { %> is-empty<% } %>" href="/c/<%= nav.slug %>/packs"><span class="shell-glyph shell-glyph-pack" aria-hidden="true"></span><b aria-hidden="true"><%= nav.unopened %></b><span class="visually-hidden"><%= it.t('nav.wallet').replace('{count}', nav.unopened) %></span></a>
+        <a class="shell-wallet<% if (nav.unopened === 0) { %> is-empty<% } %>" href="/c/<%= nav.slug %>/packs"<% if (nav.daily) { %> data-daily<% } %>><span class="shell-glyph shell-glyph-pack" aria-hidden="true"></span><b aria-hidden="true"><%= nav.unopened %></b><span class="visually-hidden"><%= it.t('nav.wallet').replace('{count}', nav.unopened) %></span></a>
 <% } %>
         <ul class="shell-lang" aria-label="<%= it.t('footer.language') %>">
 <% for (const option of it.languages) { %>
@@ -63,6 +63,9 @@
   </header>
   <main id="main" tabindex="-1">
     <h1><%= it.heading %><% if (it.subheading) { %> <small><%= it.subheading %></small><% } %></h1>
+<% if (nav) { %>
+    <p class="title-context"><%= it.t('nav.context.' + nav.current) %></p>
+<% } %>
 <%~ it.body %>
   </main>
   <footer class="site-footer">
