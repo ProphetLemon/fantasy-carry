@@ -53,7 +53,8 @@ export async function fetchPlayerPortraits(outDir: string = PORTRAITS_DIR): Prom
         `Player portraits ready: ${result.ready} of ${result.total} players ` +
         `(${result.downloaded} downloaded, ${result.kept} kept, ${result.failed} failed, ` +
         `${result.total - result.ready} fall back to champion art, ${result.framed} framed by their eye line, ` +
-        `${(result.bytes / 1024).toFixed(0)} KiB) in ${outDir}`;
+        `${(result.bytes / 1024).toFixed(0)} KiB) in ${outDir}` +
+        (result.blocked ? '. The image host refuses automated downloads (Cloudflare challenge): the rest were not tried' : '');
     }
   } catch (error) {
     line = `Player portraits failed (cards use champion art): ${error instanceof Error ? error.message : String(error)}`;

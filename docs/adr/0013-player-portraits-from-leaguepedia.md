@@ -34,3 +34,17 @@ The maintainer chose (question tool, verbatim): **"Usarlas igual, asumo el riesg
 
 - Keep champion art only (recommended at the time; the blind reviewer already preferred our champion-art card 6 to 3).
 - Photos only with written permission (licence from Riot/LEC or photographers, consent of players and teams).
+
+## Amendment (2026-12-08): the image bundle
+
+Leaguepedia's image host started answering every automated download with a Cloudflare challenge (`HTTP 403`, `cf-mitigated: challenge`), from Render's build machines and from the maintainer's own connection alike; the API still answers. The production build then got no picture at all (`Player portraits ready: 0 of 135 players (… 124 failed …)`), and the same for team and competition logos. Passing the challenge (simulating a browser) would circumvent a third party's bot protection, so it is not done.
+
+The maintainer chose (question tool, 2026-12-08): **"Repo privado"**. The last good pictures, downloaded when the host still allowed it, are kept in a **private** repository and restored at build time:
+
+- `IMAGE_BUNDLE_REPO` (owner/name) and a read-only `IMAGE_BUNDLE_TOKEN` (fine-grained, that repository only, "Contents: read"); the token is sent only to GitHub and never logged.
+- The build restores the bundle into the git-ignored `public/players/`, `public/teams/` and `public/competitions/` before the Leaguepedia steps, which keep what did not change and only try to download the rest; the pictures are still served from our own origin.
+- Kill switches and withhold lists apply to the restore too: a switched-off kind or a withheld key is never copied, so a removal request is honoured with the same configuration change as before.
+- The pictures are still never committed to the public repository; the bundle repository must stay private.
+- When the image host challenges the first pictures in a row, the build stops trying and says so, instead of spending minutes on retries.
+
+This amendment applies equally to the team logos (ADR 0014) and the competition logos (ADR 0015).

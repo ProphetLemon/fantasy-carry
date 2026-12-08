@@ -28,3 +28,7 @@ The maintainer chose (question tool, verbatim): **"Usar los logos, asumo el ries
 ## Alternatives considered
 
 - Keep the original acronym emblems (recommended at the time; already scoring well in the blind reviews).
+
+## Amendment (2026-12-08)
+
+The logos are restored at build time from a private image bundle when Leaguepedia's image host refuses automated downloads, under the same safeguards (switches, withhold lists, never in the public repository): see the amendment of [ADR 0013](0013-player-portraits-from-leaguepedia.md).

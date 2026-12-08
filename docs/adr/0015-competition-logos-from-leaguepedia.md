@@ -39,3 +39,7 @@ The maintainer chose (question tool, verbatim): **"LEC y LES"**. The other optio
 
 - Only the LES logo, no Riot marks (recommended at the time).
 - Keep our own typographic emblems for both competitions (the previous rule).
+
+## Amendment (2026-12-08)
+
+The logos are restored at build time from a private image bundle when Leaguepedia's image host refuses automated downloads, under the same safeguards (switches, withhold lists, never in the public repository): see the amendment of [ADR 0013](0013-player-portraits-from-leaguepedia.md).

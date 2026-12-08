@@ -9,6 +9,8 @@ import type { LeaguepediaImageClient } from '../leaguepedia/client.ts';
 
 const CONCURRENCY = 2;
 const ATTEMPTS = 5;
+/** Pictures in a row refused with a Cloudflare challenge, before any succeeds, after which the host is given up. */
+const CHALLENGE_LIMIT = 3;
 const TIMEOUT_MS = 20_000;
 const MAX_BYTES = 3 * 1024 * 1024;
 const SAFE_FILE = /^[0-9a-f]{16}\.(?:png|jpg|webp)$/;
@@ -102,6 +104,8 @@ export interface DownloadImagesResult {
   failed: number;
   /** Size of the image files of the manifest. */
   bytes: number;
+  /** The image host refused automated downloads (a Cloudflare challenge on every try), so the rest were not tried. */
+  blocked: boolean;
 }
 
 const exists = (path: string) => access(path).then(() => true, () => false);
@@ -125,8 +129,16 @@ function isWikiImageUrl(value: string): boolean {
   }
 }
 
-/** The image bytes and extension, or null when the host has no such image, keeps failing or answers something else. */
-async function fetchImage(doFetch: typeof fetch, url: string, backoffMs: number): Promise<{ bytes: Uint8Array; extension: string } | null> {
+/**
+ * The image bytes and extension; null when the host has no such image, keeps failing or answers something else;
+ * `'challenged'` when every try was refused with a Cloudflare challenge.
+ */
+async function fetchImage(
+  doFetch: typeof fetch,
+  url: string,
+  backoffMs: number,
+): Promise<{ bytes: Uint8Array; extension: string } | null | 'challenged'> {
+  let challenged = true;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     if (attempt > 0) await sleep(backoffMs * 2 ** (attempt - 1));
     try {
@@ -138,16 +150,20 @@ async function fetchImage(doFetch: typeof fetch, url: string, backoffMs: number)
       }
       // Only a missing file is final: the image host answers an intermittent 403 (a Cloudflare challenge) to cold requests.
       if (response.status === 404) return null;
+      if (response.status !== 403 || response.headers.get('cf-mitigated') !== 'challenge') challenged = false;
     } catch {
-      // Retried.
+      challenged = false; // Retried.
     }
   }
-  return null;
+  return challenged ? 'challenged' : null;
 }
 
+/** The valid entries of the previous manifest, with whatever else they carry (a portrait's measured frame). */
 async function readPreviousManifest(outDir: string, property: string): Promise<Map<string, ImageEntry>> {
   try {
-    return parseImageEntries(JSON.parse(await readFile(join(outDir, 'manifest.json'), 'utf8')), property);
+    const value: unknown = JSON.parse(await readFile(join(outDir, 'manifest.json'), 'utf8'));
+    const raw = (value as Record<string, Record<string, object>>)[property] ?? {};
+    return new Map([...parseImageEntries(value, property)].map(([key, entry]) => [key, { ...raw[key], ...entry }]));
   } catch {
     return new Map();
   }
@@ -163,7 +179,7 @@ export async function downloadWikiImages(options: DownloadImagesOptions): Promis
   const now = options.now ?? (() => new Date());
   const log = options.log ?? console.log;
   const keys = [...new Set(options.keys)].filter((key) => !options.config.withhold.has(key)).sort();
-  const result: DownloadImagesResult = { total: keys.length, withImage: 0, withThumbnail: 0, ready: 0, downloaded: 0, kept: 0, failed: 0, bytes: 0 };
+  const result: DownloadImagesResult = { total: keys.length, withImage: 0, withThumbnail: 0, ready: 0, downloaded: 0, kept: 0, failed: 0, bytes: 0, blocked: false };
   const entries: Record<string, ImageEntry> = {};
   const finish = async (): Promise<DownloadImagesResult> => {
     const sorted = Object.fromEntries(Object.entries(entries).sort(([a], [b]) => a.localeCompare(b)));
@@ -207,13 +223,24 @@ export async function downloadWikiImages(options: DownloadImagesOptions): Promis
     result.withThumbnail++;
     if (!(source !== candidates[0] && (await unchanged(key, source)))) queue.push([key, source]);
   }
+  // A host that challenges the first pictures in a row before any arrives refuses automated downloads: the rest are
+  // not tried (they would only spend minutes on retries), and whatever was kept from earlier stays.
+  let challenged = 0;
   const worker = async () => {
     for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
+      if (result.blocked) {
+        result.failed++;
+        continue;
+      }
       const [key, source] = job;
       const thumbnail = thumbnails.get(source)!;
       const image = isWikiImageUrl(thumbnail.url) ? await fetchImage(doFetch, thumbnail.url, options.retryBackoffMs ?? 500) : null;
-      if (image === null) {
+      if (image === null || image === 'challenged') {
         result.failed++;
+        if (image === 'challenged' && result.downloaded === 0 && ++challenged >= CHALLENGE_LIMIT && !result.blocked) {
+          result.blocked = true;
+          log(`The image host refuses automated downloads (a Cloudflare challenge): the remaining ${queue.length} were not tried.`);
+        }
         continue;
       }
       const file = `${createHash('sha256').update(image.bytes).digest('hex').slice(0, 16)}.${image.extension}`;

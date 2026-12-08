@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { runCli } from '../src/assets/cli.ts';
 import { DDRAGON_BASE, USER_AGENT } from '../src/assets/download.ts';
+import { restoreImageBundle } from '../src/assets/image-bundle.ts';
 import { fetchPlayerPortraits } from './fetch-player-portraits.ts';
 import { fetchTeamLogos } from './fetch-team-logos.ts';
 
@@ -101,5 +102,8 @@ if (process.exitCode === 0) {
 
 // ADR 0013 and 0014: player portraits and team logos are the last steps, so the one build command fetches everything.
 // They never throw and never change the exit code: a failure only means champion art or the acronym emblem.
+// First the image bundle (private repository, ADR amendment of 2026-12-08): the last good pictures, which the
+// Leaguepedia steps then keep; the competition logos, the next script of the build command, find theirs there too.
+await restoreImageBundle({ env: process.env, publicDir: fileURLToPath(new URL('../public', import.meta.url)) });
 await fetchPlayerPortraits();
 await fetchTeamLogos();

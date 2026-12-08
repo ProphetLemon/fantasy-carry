@@ -139,9 +139,14 @@ async function frameManifest(outDir: string, readAlpha: ReadAlpha): Promise<numb
   let framed = 0;
   for (const [page, entry] of parsePortraitManifest(manifest)) {
     const mask = await readAlpha(join(outDir, entry.file), FRAME_MASK_SIZE).catch(() => null);
-    const frame = mask ? framePortrait(mask, FRAME_MASK_SIZE, entry.width, entry.height) : null;
     const raw = manifest.players?.[page];
     if (!raw) continue;
+    // Nothing could be read (no ImageMagick on this machine): an earlier measurement of the same file stays.
+    if (mask === null) {
+      if (entry.frame) framed += 1;
+      continue;
+    }
+    const frame = framePortrait(mask, FRAME_MASK_SIZE, entry.width, entry.height);
     delete raw['frame'];
     if (frame) {
       raw['frame'] = frame;

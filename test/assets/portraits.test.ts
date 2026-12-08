@@ -131,7 +131,7 @@ describe('downloadPortraits', () => {
       log: quiet,
     });
 
-    assert.deepEqual(result, { total: 6, withImage: 4, withThumbnail: 3, ready: 2, downloaded: 2, kept: 0, failed: 1, bytes: result.bytes, framed: 0 });
+    assert.deepEqual(result, { total: 6, withImage: 4, withThumbnail: 3, ready: 2, downloaded: 2, kept: 0, failed: 1, bytes: result.bytes, blocked: false, framed: 0 });
     assert.ok(result.bytes > 0);
     assert.equal(queries.length, 1);
     assert.match(queries[0]!.tables, /^PlayerImages=/);
@@ -232,6 +232,22 @@ describe('downloadPortraits', () => {
     assert.deepEqual((await readManifest(out)).players, {});
   });
 
+  test('when the image host challenges every automated download, the build stops trying after a few pictures and says so', async () => {
+    const out = join(dir, 'challenged');
+    const pages = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const fake = fakeClient(Object.fromEntries(pages.map((page) => [page, `${page}.png`])), Object.fromEntries(pages.map((page) => [`${page}.png`, thumb(`${page}.png`)])));
+    const asked = new Set<string>();
+    const fetchFn = (async (input: string | URL | Request) => {
+      asked.add(String(input));
+      return new Response('Just a moment...', { status: 403, headers: { 'content-type': 'text/html', 'cf-mitigated': 'challenge' } });
+    }) as typeof fetch;
+    const result = await downloadPortraits({ pages, client: fake.client, fetch: fetchFn, outDir: out, config: enabled, retryBackoffMs: 0, log: quiet });
+    assert.equal(result.ready, 0);
+    assert.equal(result.failed, 6);
+    assert.equal(result.blocked, true);
+    assert.ok(asked.size <= 4, `${asked.size} pictures tried before giving up`);
+  });
+
   test('an intermittent 403 from the image host is retried; a persistent failure only counts as failed', async () => {
     const out = join(dir, 'retry');
     const fake = fakeClient({ Flaky: 'Flaky.png', Blocked: 'Blocked.png' }, { 'Flaky.png': thumb('flaky.png'), 'Blocked.png': thumb('blocked.png') });
@@ -314,6 +330,19 @@ describe('portrait framing (eye line and head size, measured at build)', () => {
     assert.equal(result.framed, 2);
     assert.ok(read.every(({ file, size }) => file.startsWith(out) && size === 64));
     assert.deepEqual(parsePortraitManifest(await readManifest(out)).get('Caps')?.frame, frame, 'the app reads the frame back');
+  });
+
+  test('a portrait kept from an earlier run keeps its frame, even when this build cannot measure faces', async () => {
+    const out = join(dir, 'kept-frame');
+    const { client } = fakeClient({ Caps: 'Caps.png' }, { 'Caps.png': thumb('Caps.png') });
+    await downloadPortraits({ pages: ['Caps'], client, fetch: fakeFetch().fn, outDir: out, config: enabled, log: quiet, readAlpha: async () => bust() });
+    const frame = (await readManifest(out)).players['Caps']!.frame ?? assert.fail('measured on the first run');
+    // A build without a mask reader, then one whose reader reads nothing (no ImageMagick on the machine).
+    await downloadPortraits({ pages: ['Caps'], client, fetch: fakeFetch().fn, outDir: out, config: enabled, log: quiet });
+    assert.deepEqual((await readManifest(out)).players['Caps']!.frame, frame, 'kept without a reader');
+    const unread = await downloadPortraits({ pages: ['Caps'], client, fetch: fakeFetch().fn, outDir: out, config: enabled, log: quiet, readAlpha: async () => null });
+    assert.deepEqual((await readManifest(out)).players['Caps']!.frame, frame, 'kept when nothing can be read');
+    assert.equal(unread.framed, 1);
   });
 
   test('without a mask reader, with the kill switch off or for a withheld page, nothing is measured', async () => {

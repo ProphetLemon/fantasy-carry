@@ -33,7 +33,8 @@ export async function fetchCompetitionLogos(
       ? 'Competition logos are switched off (COMPETITION_LOGOS): none downloaded.'
       : `Competition logos ready: ${result.ready} of ${result.total} competitions ` +
         `(${result.downloaded} downloaded, ${result.kept} kept, ${result.failed} failed, ` +
-        `${result.total - result.ready} keep their emblem, ${(result.bytes / 1024).toFixed(0)} KiB) in ${outDir}`;
+        `${result.total - result.ready} keep their emblem, ${(result.bytes / 1024).toFixed(0)} KiB) in ${outDir}` +
+        (result.blocked ? '. The image host refuses automated downloads (Cloudflare challenge): the rest were not tried' : '');
   } catch (error) {
     line = `Competition logos failed (competitions keep their emblem): ${error instanceof Error ? error.message : String(error)}`;
   }
