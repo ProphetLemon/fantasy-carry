@@ -102,6 +102,43 @@ describe('the hero cards', () => {
   });
 });
 
+describe('the hand of cards', () => {
+  const read = () => readFile(new URL('../../public/css/pages.css', import.meta.url), 'utf8');
+
+  test('the team bar is off on the fan through the card\'s own switch, and the team and role are still read', async () => {
+    assert.match(await read(), /\n\.hero-fan \{[^}]*\n {2}--card-team: none;/);
+    const html = (await app.inject({ method: 'GET', url: '/?lang=en' })).body;
+    for (const card of fanOf(html).cards) {
+      const team = /<span class="card-team">([^<]+)</.exec(card)?.[1] ?? '';
+      const role = /<span class="card-role">[\s\S]*?<span>([^<]+)<\/span>/.exec(card)?.[1] ?? '';
+      assert.ok(team && role, card);
+      assert.ok(card.includes(`<span class="visually-hidden">${team}, ${role}</span>`), `${team}, ${role}`);
+    }
+  });
+
+  test('the cards fan out in an arc of twelve degrees either side, the gold one raised and larger than its neighbours', async () => {
+    const wide = /@media \(min-width: 45rem\) \{[\s\S]*?\n\}\n/.exec(await read())?.[0] ?? '';
+    assert.match(wide, /--turn: 3deg;/, 'four places of three degrees');
+    assert.match(wide, /li:nth-child\(1\) \{ --i: -4;/);
+    assert.match(wide, /li:nth-child\(9\) \{ --i: 4;/);
+    const scale = (n: number) => Number(new RegExp(`li:nth-child\\(${n}\\) \\{[^}]*--s: ([\\d.]+);`).exec(wide)?.[1]);
+    assert.ok(Math.abs(scale(5) / scale(4) - 1.15) < 0.01, `centre/neighbour ${scale(5)}/${scale(4)}`);
+    assert.ok(scale(4) > scale(3) && scale(3) > scale(2) && scale(2) > scale(1), 'smaller towards the ends');
+  });
+
+  test('the reflection is gone within a quarter of the card', async () => {
+    assert.match(await read(), /-webkit-box-reflect: below [^;]*linear-gradient\(rgba\(0, 0, 0, 0\) 7[5-9]%/);
+  });
+
+  test('the badge and the privacy link are one row under the action, and the stage aims a light at the gold card', async () => {
+    const html = (await bare.inject({ method: 'GET', url: '/?lang=en' })).body;
+    assert.match(signInOf(html), /<div class="hero-after">\s*<p class="alpha-badge">[^<]+<\/p>\s*<p class="hero-legal"><a href="\/privacy">[^<]+<\/a><\/p>\s*<\/div>/);
+    assert.match(html, /<div class="hero-stage own-title" aria-hidden="true">[\s\S]*?<i class="stage-spot"><\/i>/);
+    const still = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}\n/.exec(await read())?.[1] ?? '';
+    assert.match(still, /\.play::after[^{]*\{[^}]*animation: none;/, 'the sheen stands still');
+  });
+});
+
 describe('the headline and the call to action', () => {
   test('one h1 on two lines and a one-line subhead; the brand is only in the shell; the long pitch is not in the hero', async () => {
     for (const [lang, say] of [['en', en], ['es', es]] as const) {
