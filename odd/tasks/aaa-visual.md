@@ -25,6 +25,14 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L26 (2026-12-08 ~16:00, parent; resumed after the restart):
+  - **E7 r4 merged** (`round-4-E7.md`). **E0 r7 merged**: 6–3, head-to-head r7 6 vs r6 4 (`round-7-E0.md`). The whole uncropped LEC file is shown, and the maintainer alone can authorise cropping it.
+  - `feat/aaa-visual` a4ef099: 1171/1171 tests, typecheck clean. New base captures: `~/lol-fantasy-aaa/shots/BASE-a4ef099/{E0,E1,E5}`.
+  - **Running:**
+    - E1 r14: opus, `ses_db2d6b09dffeggVdhlN0LthDq8`.
+    - E5 r8: sonnet, `ses_daab9df4affemVMfQVXpW4v3Qh`.
+    - E0 r8: sonnet, `ses_daab9ae0effe8rBiOPs3y44uh2`.
+  - **Queue:** E2 r9, E3 r10, E4 r4, E6 r9, E7 r5, E8 r6.
 - L25 (2026-12-08, parent; user paused to restart the machine: "puedes parar? tengo que reiniciar"):
   - **Done since L24.**
     - E5 r7 was not merged: the head-to-head preferred r6 (`round-7-E5.md`). New principle: the tier mark stays on the card face.
