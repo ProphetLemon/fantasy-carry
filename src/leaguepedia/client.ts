@@ -1,4 +1,4 @@
-// Leaguepedia Cargo API client: throttled, paginated, retrying.
+// Leaguepedia Cargo API client: throttled, paginated, time-limited, retrying.
 // Runtime-only dependency is the global `fetch`; everything time-related is injectable for tests.
 
 export interface CargoQuery {
@@ -24,6 +24,8 @@ export interface LeaguepediaClientOptions {
   maxRetries?: number;
   /** Rows per request; Cargo's maximum is 500. */
   pageSize?: number;
+  /** How long one attempt may take, body included, before it is abandoned and retried (default 30 s). */
+  timeoutMs?: number;
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -89,6 +91,11 @@ interface Retryable {
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** Whether a request failed because its `AbortSignal.timeout` deadline passed (worth retrying). */
+function isTimeout(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "TimeoutError";
+}
+
 function parseRetryAfter(header: string | null): number | undefined {
   if (header === null || !/^\d+(\.\d+)?$/.test(header.trim())) return undefined;
   return Math.round(Number(header) * 1000);
@@ -100,6 +107,7 @@ export function createLeaguepediaClient(options: LeaguepediaClientOptions = {}):
   const minIntervalMs = options.minIntervalMs ?? 1500;
   const maxRetries = options.maxRetries ?? 5;
   const pageSize = options.pageSize ?? 500;
+  const timeoutMs = options.timeoutMs ?? 30_000;
   const doFetch = options.fetch ?? fetch;
   const sleep = options.sleep ?? defaultSleep;
   const now = options.now ?? Date.now;
@@ -150,13 +158,17 @@ export function createLeaguepediaClient(options: LeaguepediaClientOptions = {}):
     context: CargoQuery,
     extract: (body: unknown) => T,
   ): Promise<{ value: T } | Retryable> {
+    // One deadline for the whole attempt: the answer and its body.
+    const signal = AbortSignal.timeout(timeoutMs);
     let response: Response;
     try {
       response = await doFetch(url, {
         method: "GET",
         headers: { "User-Agent": userAgent, Accept: "application/json" },
+        signal,
       });
     } catch (error) {
+      if (isTimeout(error)) return { code: "timeout", info: `no answer within ${timeoutMs} ms` };
       if (error instanceof TypeError) {
         return { code: "network_error", info: error.message };
       }
@@ -175,6 +187,7 @@ export function createLeaguepediaClient(options: LeaguepediaClientOptions = {}):
     try {
       body = await response.json();
     } catch (error) {
+      if (isTimeout(error)) return { code: "timeout", info: `no answer within ${timeoutMs} ms` };
       throw new LeaguepediaError("unexpected_response", "response body is not valid JSON", context, {
         cause: error,
       });

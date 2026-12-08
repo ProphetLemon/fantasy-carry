@@ -280,6 +280,30 @@ describe("createLeaguepediaClient retries", () => {
     assert.deepEqual(h.sleeps, [7000]);
   });
 
+  it("gives up on a request that does not answer within timeoutMs, retries it, then fails with a timeout", async () => {
+    let calls = 0;
+    // A server that never answers: the request ends only when its signal aborts.
+    const hanging = ((_input: string | URL | Request, init?: RequestInit) => {
+      calls++;
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal;
+        if (!signal) return; // no signal: hangs for good, and the test times out
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    }) as typeof fetch;
+    const client = createLeaguepediaClient({ minIntervalMs: 0, maxRetries: 1, timeoutMs: 20, fetch: hanging, sleep: async () => {} });
+    await assert.rejects(
+      () => client.cargoQuery(QUERY),
+      (err: unknown) => {
+        assert.ok(err instanceof LeaguepediaError);
+        assert.equal(err.code, "timeout");
+        assert.equal(err.tables, "MatchSchedule=MS");
+        return true;
+      },
+    );
+    assert.equal(calls, 2, "1 initial attempt + 1 retry");
+  });
+
   it("gives up after maxRetries retries with a LeaguepediaError carrying code and query context", async () => {
     const h = harness(
       Array.from({ length: 3 }, rateLimited),
