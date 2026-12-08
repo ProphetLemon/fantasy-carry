@@ -6,7 +6,7 @@
  */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -103,34 +103,55 @@ describe('the hero cards', () => {
 });
 
 describe('the headline and the call to action', () => {
-  test('one h1 on two lines, our own lockup and a one-line subhead; the long pitch is not in the hero', async () => {
+  test('one h1 on two lines and a one-line subhead; the brand is only in the shell; the long pitch is not in the hero', async () => {
     for (const [lang, say] of [['en', en], ['es', es]] as const) {
       const html = (await bare.inject({ method: 'GET', url: `/?lang=${lang}` })).body;
       assert.equal(html.match(/<h1[ >]/g)?.length, 1);
       assert.ok(html.includes(`<h1>${say['home.heading']} <small>${say['home.headingAccent']}</small></h1>`), lang);
-      const lockup = /<p class="hero-lockup"[\s\S]*?<\/p>/.exec(html)?.[0] ?? '';
-      assert.match(lockup, /<span class="hero-mark" aria-hidden="true">FC<\/span>/);
-      assert.ok(lockup.includes(say['site.name']));
-      assert.doesNotMatch(lockup, /<img/, 'our brand only: no logo of anyone else in the lockup');
+      // The page draws its own title: it opts out of the shell's title band.
+      assert.match(html, /<div class="hero-stage own-title" aria-hidden="true">/);
+      const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+      assert.doesNotMatch(main, /hero-lockup|hero-mark|brand-mark/, 'no second lockup under the shell');
+      assert.equal(html.match(/class="brand-mark"/g)?.length, 1, 'our mark once, in the shell');
       assert.ok(html.includes(`<p class="hero-sub">${say['home.subhead']}</p>`), lang);
       const hero = html.slice(html.indexOf('<main'), html.indexOf('<ul class="hero-fan"'));
       assert.ok(!hero.includes(say['home.pitch']), 'the pitch is below the cards');
     }
   });
 
-  test('one sign-in object: both providers at the same prominence, each with its mark, and the privacy link as small text', async () => {
+  test('one primary action, "Play free", that reveals the sign-in options in the page', async () => {
     const panel = signInOf((await bare.inject({ method: 'GET', url: '/?lang=en' })).body);
-    assert.equal(panel.match(/class="console"/g)?.length, 1);
-    assert.ok(panel.includes(`<h2 id="sign-in-heading">${en['home.playFree']}</h2>`));
-    const discord = /<a class="provider provider-discord" href="\/auth\/discord">Sign in with Discord<svg[^>]*aria-hidden="true"[\s\S]*?<\/svg><\/a>/.exec(panel);
-    const google = /<a class="provider provider-google" href="\/auth\/google">Sign in with Google<svg[^>]*aria-hidden="true"[\s\S]*?<\/svg><\/a>/.exec(panel);
+    assert.equal(panel.match(/class="cta cta-gold play"/g)?.length, 1);
+    assert.ok(panel.includes(`<a class="cta cta-gold play" href="#sign-in-heading">${en['home.playFree']}</a>`), panel);
+    assert.doesNotMatch(panel, /button-primary|cta-steel/, 'no other primary');
+    // The target can take focus, so a keyboard or screen-reader user lands on the options.
+    assert.ok(panel.includes(`<h2 id="sign-in-heading" tabindex="-1">${en['home.signInHeading']}</h2>`), panel);
+    assert.ok(panel.indexOf('class="cta cta-gold play"') < panel.indexOf('class="ways"'), 'the options follow the action');
+    assert.match(panel, /<p class="hero-legal"><a href="\/privacy">Read the privacy policy<\/a><\/p>/);
+  });
+
+  test('both providers are plain links of the same kind, each with its own mark: reachable without scripts', async () => {
+    const panel = signInOf((await bare.inject({ method: 'GET', url: '/?lang=en' })).body);
+    const discord = /<a class="way way-discord" href="\/auth\/discord">Sign in with Discord<svg[^>]*aria-hidden="true"[\s\S]*?<\/svg><\/a>/.exec(panel);
+    const google = /<a class="way way-google" href="\/auth\/google">Sign in with Google<svg[^>]*aria-hidden="true"[\s\S]*?<\/svg><\/a>/.exec(panel);
     assert.ok(discord, 'Discord');
     assert.ok(google, 'Google');
-    // Google's mark keeps its four colours; Discord's is one colour (white on blurple, set by the stylesheet).
+    // Google's mark keeps its four colours; Discord's is one colour (white, set by the stylesheet).
     for (const colour of ['#4285F4', '#34A853', '#FBBC05', '#EA4335']) assert.ok(google[0].includes(`fill="${colour}"`), colour);
     assert.doesNotMatch(discord[0], /fill="#/);
-    assert.doesNotMatch(panel, /button-primary/, 'no default button');
-    assert.match(panel, /<p class="hero-legal"><a href="\/privacy">Read the privacy policy<\/a><\/p>/);
+    assert.doesNotMatch(panel, /<script|hx-|onclick/, 'nothing here needs a script');
+  });
+
+  test('the options are folded away only where the stylesheet can unfold them, and stay put under reduced motion', async () => {
+    const css = await readFile(new URL('../../public/css/pages.css', import.meta.url), 'utf8');
+    const guarded = /@supports selector\(:has\(\*\)\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
+    assert.match(guarded, /\.sign-in:not\(:has\(:target\)\) \.ways \{[^}]*visibility: hidden;/, 'folded until the action targets them');
+    assert.match(guarded, /\.sign-in:has\(:target\) \.play \{[^}]*display: none;/, 'unfolded, the options take the place of the action');
+    const outside = css.replace(/@supports selector\(:has\(\*\)\) \{[\s\S]*?\n\}\n/, '');
+    assert.doesNotMatch(outside, /\.ways \{[^}]*(visibility: hidden|display: none)/, 'never hidden without :has()');
+    const still = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
+    assert.match(still, /\.hero-fan[^{]*\{[^}]*animation: none;/, 'no deal, no foil sweep');
+    assert.match(still, /\.hero-stage[^{]*\{[^}]*animation: none;/, 'no drifting dust or haze');
   });
 
   test('a provider that is not configured is shown as unavailable, not as a link', async () => {
@@ -139,7 +160,7 @@ describe('the headline and the call to action', () => {
     const panel = signInOf((await server.inject({ method: 'GET', url: '/?lang=en' })).body);
     assert.match(panel, /href="\/auth\/discord"/);
     assert.doesNotMatch(panel, /href="\/auth\/google"/);
-    assert.match(panel, /<span class="provider provider-google" aria-disabled="true">Sign in with Google \(unavailable\)</);
+    assert.match(panel, /<span class="way way-google" aria-disabled="true">Sign in with Google \(unavailable\)</);
   });
 
   test('the alpha badge tells the truth: closed alpha, and invite only when an invite code is required', async () => {
@@ -151,13 +172,44 @@ describe('the headline and the call to action', () => {
     for (const [lang, say] of [['en', en], ['es', es]] as const) {
       const closed = signInOf((await server.inject({ method: 'GET', url: `/?lang=${lang}` })).body);
       assert.ok(closed.includes(`<p class="alpha-badge">${say['home.alphaInviteOnly']}</p>`), lang);
+      assert.equal(closed.match(/class="cta cta-gold play"/g)?.length, 1, 'still one primary action');
       assert.match(closed, /<input class="input" id="invite" name="invite"[^>]*aria-describedby="invite-hint">/);
-      assert.match(closed, /<button class="provider provider-discord" type="submit" formaction="\/auth\/discord">/);
-      assert.match(closed, /<button class="provider provider-google" type="submit" formaction="\/auth\/google">/);
+      assert.match(closed, /<button class="way way-discord" type="submit" formaction="\/auth\/discord">/);
+      assert.match(closed, /<button class="way way-google" type="submit" formaction="\/auth\/google">/);
       assert.match(closed, /<a href="\/privacy">/);
     }
     assert.equal(en['home.alpha'], 'Closed alpha');
     assert.equal(en['home.alphaInviteOnly'], 'Closed alpha: invite only');
+  });
+});
+
+describe('the page stylesheet keeps its materials to itself', () => {
+  const read = (name: string) => readFile(new URL(`../../public/css/${name}.css`, import.meta.url), 'utf8');
+  const declared = (css: string) => new Set([...css.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:/g)].map((m) => m[1] ?? ''));
+
+  test('no custom property at a global scope, and none named like one of the shell or the tokens', async () => {
+    const pages = await read('pages');
+    for (const [, before = '', body = ''] of pages.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selector = before.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+      if (/(^|,)\s*(:root|html|body)\s*(,|$)/.test(selector)) assert.doesNotMatch(body, /--[\w-]+\s*:/, `global custom property in "${selector}"`);
+    }
+    const shell = new Set([...declared(await read('tokens')), ...declared(await read('base'))]);
+    assert.ok(shell.has('--gold') && shell.has('--stage') && shell.has('--plate'), 'the shell and token names are read');
+    // The one shared contract: whatever an icon sits on names the colour its knock-out shows (`--knock`).
+    assert.deepEqual([...declared(pages)].filter((name) => shell.has(name)), ['--knock']);
+    // A registration is global by nature: only names of this page's own, never the card's or the shell's.
+    const registered = [...pages.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1] ?? '');
+    for (const name of registered) assert.match(name, /^--fan-/, name);
+  });
+
+  test('the gold and steel of the stage are declared under the pages that have a stage, and used with a token fallback', async () => {
+    const pages = await read('pages');
+    const root = /\nmain:has\(> \.hero-stage\) \{([^}]*)\}/.exec(pages)?.[1] ?? '';
+    for (const name of ['--stage-gold', '--stage-gold-shadow', '--stage-gold-ink', '--stage-steel', '--stage-steel-shadow', '--stage-steel-ink']) {
+      assert.match(root, new RegExp(`\\n  ${name}: `), name);
+    }
+    assert.doesNotMatch(pages, /--gold-plate|--steel-plate|--gold-ink|--steel-ink/, 'the old global names are gone');
+    assert.match(pages, /\.cta-gold \{[^}]*background: var\(--stage-gold, var\(--gold\)\);[^}]*color: var\(--stage-gold-ink, var\(--stage\)\);/);
   });
 });
 
@@ -172,6 +224,8 @@ describe('the signed-in home', () => {
     assert.match(html, /<form method="post" action="\/auth\/sign-out">\s*<input type="hidden" name="_csrf" value="[^"]+">\s*<button class="cta cta-quiet" type="submit">Sign out<\/button>/);
     assert.doesNotMatch(html, /href="\/auth\/(discord|google)"/);
     assert.deepEqual(tiersOf(fanOf(html).cards), FAN);
+    assert.match(html, /<div class="hero-stage own-title" aria-hidden="true">/);
+    assert.doesNotMatch(html, /hero-lockup|hero-mark/);
   });
 });
 

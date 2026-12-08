@@ -689,7 +689,13 @@ const e7: ElementSpec = {
   id: 'E7',
   title: 'Landing (signed out), signed-in home and competitions',
   visits: [
-    { url: '/', as: 'anon', shots: [{ name: 'landing' }, { name: 'landing-first-screen', viewportOnly: true }, { name: 'landing-fan', clip: ['.hero-fan'], pad: 16 }, { name: 'landing-console', clip: ['.console'], pad: 24 }] },
+    { url: '/', as: 'anon', shots: [{ name: 'landing' }, { name: 'landing-first-screen', viewportOnly: true }, { name: 'landing-fan', clip: ['.hero-fan'], pad: 16 }, { name: 'landing-cta', clip: ['.sign-in'], pad: 24 }] },
+    // "Play free" was pressed: the sign-in options are the target of the page. The query only makes this a new page
+    // load for the harness, one per viewport (a fragment on the page already shown is a same-document navigation and
+    // fires no load event).
+    { url: '/?view=sign-in#sign-in-heading', as: 'anon', viewports: ['mobile'], shots: [{ name: 'landing-sign-in-open', viewportOnly: true }, { name: 'landing-ways', clip: ['.ways'], pad: 24 }] },
+    { url: '/?view=sign-in-wide#sign-in-heading', as: 'anon', viewports: ['desktop'], shots: [{ name: 'landing-sign-in-open', viewportOnly: true }, { name: 'landing-ways', clip: ['.ways'], pad: 24 }] },
+    { url: '/', as: 'anon', reducedMotion: true, viewports: ['desktop'], shots: [{ name: 'landing-reduced-motion', viewportOnly: true }] },
     { url: '/', as: 'anon', lang: 'es', viewports: ['desktop'], shots: [{ name: 'landing-es' }] },
     { url: '/', shots: [{ name: 'home-signed-in' }] },
     {
