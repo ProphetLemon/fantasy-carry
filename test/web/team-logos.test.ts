@@ -207,14 +207,24 @@ describe('team logos in the view models', () => {
 });
 
 describe('credit, removal requests and static files', () => {
-  test('the footer credits the logos in English and Spanish, next to the photo credit', async () => {
+  test('the footer credits the logos in English and Spanish', async () => {
     const { server } = await app({ logosDir, logos: enabled });
     assert.equal(en['footer.logoCredit'], 'Team logos via Leaguepedia; trademarks of their owners.');
     assert.notEqual(es['footer.logoCredit'], en['footer.logoCredit']);
     for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
       const res = await server.inject({ method: 'GET', url: `/about?lang=${lang}` });
       const footer = /<footer[\s\S]*<\/footer>/.exec(res.body)?.[0] ?? '';
-      assert.ok(footer.includes(`${catalog['footer.portraitCredit']} ${catalog['footer.logoCredit']}`), lang);
+      assert.ok(footer.includes(catalog['footer.logoCredit']), lang);
+    }
+  });
+
+  test('with the logos switched off the footer does not credit them', async () => {
+    const { server } = await app({ logosDir, logos: { enabled: false, withhold: new Set() } });
+    for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
+      const res = await server.inject({ method: 'GET', url: `/about?lang=${lang}` });
+      const footer = /<footer[\s\S]*<\/footer>/.exec(res.body)?.[0] ?? '';
+      assert.ok(footer.includes('Leaguepedia'), `${lang}: the data credit stays`);
+      assert.ok(!footer.includes(catalog['footer.logoCredit']), lang);
     }
   });
 

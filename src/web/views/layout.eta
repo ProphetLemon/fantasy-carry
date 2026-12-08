@@ -74,7 +74,10 @@
     </nav>
     <p><%= it.t('footer.dataBefore') %><a href="https://lol.fandom.com" rel="noopener">Leaguepedia</a><%= it.t('footer.dataAfter') %><a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA</a><%= it.t('footer.dataEnd') %></p>
     <p><%= it.t('footer.noAffiliation') %></p>
-    <p><%= it.t('footer.portraitCredit') %> <%= it.t('footer.logoCredit') %><% if (it.competitionLogosOn) { %> <%= it.t('footer.competitionLogoCredit') %><% } %></p>
+<% const credits = [it.portraitsOn && it.t('footer.portraitCredit'), it.teamLogosOn && it.t('footer.logoCredit'), it.competitionLogosOn && it.t('footer.competitionLogoCredit')].filter(Boolean) %>
+<% if (credits.length > 0) { %>
+    <p><%= credits.join(' ') %></p>
+<% } %>
     <p class="legal" lang="en"><%= it.riotNotice %></p>
     <ul class="footer-links">
       <li><a href="/about"><%= it.t('footer.about') %></a></li>

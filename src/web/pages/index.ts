@@ -221,7 +221,9 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     options.competitionLogosDir ?? DEFAULT_COMPETITION_LOGOS_DIR,
     options.competitionLogos ?? competitionLogoConfig(process.env),
   );
-  // Whether any competition logo can be shown, so the layout credits them only then.
+  // Whether any photo or logo can be shown, so the layout credits each only then.
+  const portraitsOn = (portraits?.size ?? 0) > 0;
+  const teamLogosOn = (logos?.size ?? 0) > 0;
   const competitionLogosOn = (competitionLogos?.size ?? 0) > 0;
 
   /** `reply.locals` is merged into every view's data by @fastify/view, the layout's included. */
@@ -234,7 +236,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
 
   app.addHook('onRequest', async (request, reply) => {
     // Layout footer link and credit flag.
-    addLocals(reply, { sourceLink, competitionLogosOn });
+    addLocals(reply, { sourceLink, portraitsOn, teamLogosOn, competitionLogosOn });
     const query = request.query as { lang?: string | string[] } | undefined;
     const requested = Array.isArray(query?.lang) ? query.lang.at(-1) : query?.lang;
     const explicit = languageOf(requested);

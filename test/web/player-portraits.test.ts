@@ -232,6 +232,17 @@ describe('credit and removal requests', () => {
     assert.notEqual(es['footer.portraitCredit'], en['footer.portraitCredit']);
   });
 
+  test('with the photos switched off the footer does not credit them', async () => {
+    const server = await app({ portraitsDir, portraits: { enabled: false, withhold: new Set() } });
+    for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
+      const res = await server.inject({ method: 'GET', url: `/about?lang=${lang}` });
+      assert.equal(res.statusCode, 200);
+      const footer = /<footer[\s\S]*<\/footer>/.exec(res.body)?.[0] ?? '';
+      assert.ok(footer.includes('Leaguepedia'), `${lang}: the data credit stays`);
+      assert.ok(!footer.includes(catalog['footer.portraitCredit']), lang);
+    }
+  });
+
   test('the privacy policy tells professional players how to ask for their photo to be removed', async () => {
     const server = await app({ portraitsDir, portraits: enabled });
     for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
