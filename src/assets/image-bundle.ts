@@ -20,6 +20,8 @@ export type BundleKind = 'players' | 'teams' | 'competitions';
 
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const REF = /^[A-Za-z0-9_.][A-Za-z0-9_./-]*$/;
+/** A token is one printable word: anything else (a pasted newline) would make fetch quote it in its error. */
+const TOKEN = /^[\x21-\x7e]+$/;
 const TIMEOUT_MS = 60_000;
 const MAX_BYTES = 50 * 1024 * 1024;
 
@@ -57,6 +59,8 @@ const untar = (archive: string, into: string) =>
  * Returns how many were restored, or null when the bundle has no manifest for this kind.
  */
 async function restoreKind(from: string, to: string, property: string, withhold: ReadonlySet<string>): Promise<number | null> {
+  // The kind's folder itself must be a real folder of the archive, never a link that leads elsewhere.
+  if (!(await lstat(from).catch(() => null))?.isDirectory()) return null;
   let manifest: Record<string, unknown>;
   try {
     manifest = JSON.parse(await readFile(join(from, 'manifest.json'), 'utf8')) as Record<string, unknown>;
@@ -91,15 +95,21 @@ export async function restoreImageBundle(options: RestoreImageBundleOptions): Pr
     log('Image bundle not configured (IMAGE_BUNDLE_REPO, IMAGE_BUNDLE_TOKEN): pictures come from Leaguepedia only.');
     return result;
   }
-  if (!REPO.test(repo) || !REF.test(ref)) {
+  const dots = (value: string) => value.split('/').some((part) => part === '.' || part === '..');
+  if (!REPO.test(repo) || dots(repo) || !REF.test(ref) || dots(ref) || ref.includes('..')) {
     log('Image bundle not restored: IMAGE_BUNDLE_REPO must be owner/name and IMAGE_BUNDLE_REF a branch or tag name.');
+    return result;
+  }
+  if (!TOKEN.test(token)) {
+    log('Image bundle not restored: IMAGE_BUNDLE_TOKEN must be a single line of printable characters.');
     return result;
   }
   const kinds = KINDS.filter(({ config }) => config(options.env).enabled);
   if (kinds.length === 0) return result;
 
-  const work = await mkdtemp(join(tmpdir(), 'image-bundle-'));
+  let work: string | undefined;
   try {
+    work = await mkdtemp(join(tmpdir(), 'image-bundle-'));
     const response = await (options.fetch ?? fetch)(`https://api.github.com/repos/${repo}/tarball/${ref}`, {
       headers: {
         authorization: `Bearer ${token}`,
@@ -138,9 +148,10 @@ export async function restoreImageBundle(options: RestoreImageBundleOptions): Pr
       .map(({ kind, noun }) => `${result.restored[kind]} ${noun}${result.restored[kind] === 1 ? '' : 's'}`);
     log(`Image bundle restored from ${repo}@${ref}: ${counts.join(', ') || 'nothing for the kinds that are on'}.`);
   } catch (error) {
-    log(`Image bundle not restored: ${error instanceof Error ? error.message : String(error)}`);
+    // Never the token, whatever the error quotes.
+    log(`Image bundle not restored: ${(error instanceof Error ? error.message : String(error)).replaceAll(token, '[token]')}`);
   } finally {
-    await rm(work, { recursive: true, force: true });
+    if (work !== undefined) await rm(work, { recursive: true, force: true }).catch(() => undefined);
   }
   return result;
 }
