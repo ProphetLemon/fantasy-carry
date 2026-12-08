@@ -545,6 +545,7 @@ export const es: Record<MessageKey, string> = {
   'cards.emptyOpen': 'Abrir un sobre',
   'cards.featured': 'Más copias',
   'cards.share': 'de tus {total} cartas',
+  'cards.bayRaise': 'Para subir a {tier}: {count}',
   'cards.shareRole': 'de tus {total} cartas de {role}',
   // E6 ranking
   'rk.openSeats': '{count} plazas libres',

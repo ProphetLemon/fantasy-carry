@@ -611,10 +611,10 @@ const e5: ElementSpec = {
       shots: [
         { name: 'players' },
         { name: 'players-first-screen', viewportOnly: true },
-        { name: 'players-chips', clip: ['.vault'], pad: 10 },
-        { name: 'ready-cta', clip: ['.vault-cta'], pad: 14 },
+        { name: 'players-chips', clip: ['.vault-bar'], pad: 10 },
+        { name: 'ready-cta', clip: ['.vault-aside'], pad: 14 },
         // The bar stays with the reader: the cards under it prove it left its place in the flow.
-        { name: 'bar-scrolled', clip: ['.vault'], pad: 40, viewports: ['desktop'], actions: [{ do: 'scroll', y: 1100 }, { do: 'wait', ms: 250 }] },
+        { name: 'bar-scrolled', clip: ['.vault-bar'], pad: 40, viewports: ['desktop'], actions: [{ do: 'scroll', y: 1100 }, { do: 'wait', ms: 250 }] },
         { name: 'tier-gold-group', clip: ['#tier-gold'], pad: 12 },
         { name: 'tier-gray-group', clip: ['#tier-gray'], pad: 12 },
         // The detail of a card with spare copies, as the pointer brings it up.
@@ -622,6 +622,7 @@ const e5: ElementSpec = {
       ],
     },
     { url: lec('cards?show=coaches'), shots: [{ name: 'coaches' }] },
+    { url: lec('cards?show=items'), viewports: ['desktop'], shots: [{ name: 'items', viewportOnly: true }] },
     { url: lec('cards?role=Mid'), shots: [{ name: 'players-mid' }] },
     { url: lec('cards'), as: 'casual', shots: [{ name: 'newcomer' }] },
     { url: lec('cards?raise=1'), shots: [{ name: 'players-raise', viewportOnly: true }] },

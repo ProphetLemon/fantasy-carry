@@ -35,7 +35,9 @@ const lastOf = (value: unknown): string => {
 };
 
 /** Cards a tier shelf needs before its first one is shown as a hero. */
-const HERO_FROM = 5;
+const HERO_FROM = 8;
+/** Columns of a wide shelf (`collection.css`); the hero takes two of them over two rows. */
+const SHELF_COLUMNS = 8;
 
 /** Digits only: ids in URLs are never parsed leniently. */
 function integer(value: string): number | null {
@@ -142,6 +144,7 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
     const total = collection.filter(
       (entry) => entry.card.kind === kind && (role === null || cardViewOf(source, entry.card, entry.tier)?.role === role),
     ).length;
+    const allView = show === 'coaches' ? `${base}?show=coaches` : base;
     const share =
       role === null
         ? fill(t('cards.share'), { total: String(total) })
@@ -157,7 +160,22 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
           const [leader] = cards.splice(cards.findIndex((entry) => entry.count === most), 1);
           if (leader) cards.unshift({ ...leader, featured: true, claim: most > 0 });
         }
-        return { id: `tier-${tier}`, tier: tierNumber(tier), heading: tierName(t, tier), count: cards.length, total, share, hero, cards };
+        // What the hero and the cards leave of the last row is filled by a bay: the way to more of this tier.
+        const span = hero ? (SHELF_COLUMNS - ((cards.length + 3) % SHELF_COLUMNS)) % SHELF_COLUMNS : 0;
+        const below = TIERS[TIERS.indexOf(tier) - 1];
+        const waiting = below ? collection.filter((entry) => entry.card.kind === kind && entry.tier === below && canTierUp(entry)).length : 0;
+        const bay =
+          span === 0
+            ? null
+            : {
+                span,
+                /** On a phone (two columns, the hero alone on its row) a bay is only needed beside an odd card. */
+                odd: (cards.length - 1) % 2 === 1,
+                href: waiting > 0 ? `${allView}${show === 'coaches' ? '&' : '?'}raise=1` : `/c/${competition.slug}/packs`,
+                text: waiting > 0 ? fill(t('cards.bayRaise'), { tier: tierName(t, tier), count: String(waiting) }) : t('cards.emptyOpen'),
+              };
+        const cost = String(defaultConfig.cardCost[tier]);
+        return { id: `tier-${tier}`, tier: tierNumber(tier), heading: tierName(t, tier), count: cards.length, total, share, cost, hero, bay, cards };
       })
       .filter((group) => group.count > 0);
 
@@ -172,7 +190,6 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
     const raisedName = raisedEntry ? cardViewOf(source, raisedEntry.card, raisedEntry.tier)?.name : undefined;
     const ready = collection.filter(canTierUp);
     const readyView = ready.some((entry) => entry.card.kind === 'player') ? `${base}?raise=1` : `${base}?show=coaches&raise=1`;
-    const allView = show === 'coaches' ? `${base}?show=coaches` : base;
 
     return reply.header('cache-control', NO_STORE).page('cards.eta', {
       title: fill(t('cards.documentTitle'), { name: competition.name }),

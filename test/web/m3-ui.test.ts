@@ -546,7 +546,7 @@ describe('collection and tier-up', () => {
       { card: playerCard(seed.player('Bravo', 'Top')), tier: 'green' },
     ]);
     const all = (await browser.get('/c/lec/cards')).body;
-    assert.match(all, /<a class="vault-cta" href="\/c\/lec\/cards\?raise=1">/);
+    assert.match(all, /<a class="vault-cta button button-primary" href="\/c\/lec\/cards\?raise=1">/);
     // The ribbon carries the count of a card ready to rise; the others show how far they are.
     assert.match(tierSection(all, 'green'), /<em aria-hidden="true">&times;3<\/em>/);
     assert.match(tierSection(all, 'green'), /<b>1\/3<\/b>/);
@@ -554,7 +554,7 @@ describe('collection and tier-up', () => {
 
     const ready = (await browser.get('/c/lec/cards?raise=1')).body;
     assert.ok(textOf(ready).includes('Charlie Jungle') && !textOf(ready).includes('Bravo Top'), textOf(ready));
-    assert.match(ready, /<a class="vault-cta" href="\/c\/lec\/cards">/);
+    assert.match(ready, /<a class="vault-cta button" href="\/c\/lec\/cards">/);
 
     const none = (await browser.get('/c/lec/cards?role=Mid&raise=1')).body;
     assert.ok(textOf(none).includes(say('cards.none')) && textOf(none).includes(say('cards.showAll')), textOf(none));
@@ -594,24 +594,34 @@ describe('collection and tier-up', () => {
     assert.ok(detail(base).includes(say('cards.base')), detail(base));
   });
 
-  test('each tier header says its share of your cards; a long shelf leads with its most collected card', async () => {
+  test('each tier header says its share of your cards; a long shelf leads with its most collected card and fills its rows', async () => {
     clock.now = DAY1;
     const { browser, userId } = await member();
     const blueOnes: [...Parameters<typeof seed.player>, number][] = [
       ['Alpha', 'Top', 1], ['Alpha', 'Mid', 1], ['Bravo', 'Top', 1], ['Charlie', 'Jungle', 2], ['Delta', 'Bot', 1],
+      ['Delta', 'Top', 1], ['Charlie', 'Mid', 1], ['Bravo', 'Bot', 1],
     ];
     await addCardCopies(testDb.sql, scope(userId), [
       ...blueOnes.map(([team, role, count]) => ({ card: playerCard(seed.player(team, role)), tier: 'blue' as const, count })),
-      { card: playerCard(seed.player('Bravo', 'Mid')), tier: 'green', count: 2 },
+      { card: playerCard(seed.player('Bravo', 'Mid')), tier: 'green', count: 3 },
     ]);
     const body = (await browser.get('/c/lec/cards')).body;
     const blue = tierSection(body, 'blue');
     const green = tierSection(body, 'green');
     const heading = (html: string) => textOf(/<h2[\s\S]*?<\/h2>/.exec(html)?.[0] ?? '');
-    assert.ok(heading(blue).includes(`5 ${say('cards.share', { total: '20' })}`), heading(blue));
+    assert.ok(heading(blue).includes(`8 ${say('cards.share', { total: '20' })}`), heading(blue));
     assert.ok(heading(green).includes(`1 ${say('cards.share', { total: '20' })}`), heading(green));
 
-    // Five cards or more: the most collected one leads as the hero. Fewer: no hero.
+    // Cost is told once, by the shelf, because the shelf hides the stone of its cards.
+    assert.ok(heading(blue).includes(`${say('card.cost')} 5`), heading(blue));
+    // Every card still tells a screen reader its name, team and role.
+    const hero = /<li class="vault-card[\s\S]*?<\/li>/.exec(blue)?.[0] ?? '';
+    assert.ok(['Charlie Jungle', 'Charlie', say('slot.Jungle')].every((word) => textOf(hero).includes(word)), textOf(hero));
+    // Hero (two columns by two rows) and 7 cards leave 5 of 16 cells: a bay fills them. The green copies can become blue.
+    assert.match(blue, /<li class="vault-bay span-5/);
+    assert.doesNotMatch(green, /vault-bay/);
+
+    // Eight cards or more: the most collected one leads as the hero. Fewer: no hero.
     assert.match(body, /<section class="vault-tier t3 has-hero" id="tier-blue"/);
     assert.match(blue, /<li class="vault-card[^"]* is-featured/);
     assert.ok(blue.indexOf('Charlie Jungle') < blue.indexOf('Alpha Mid'));
@@ -623,6 +633,9 @@ describe('collection and tier-up', () => {
     // Two copies or more get the foil finish.
     assert.equal(blue.match(/<li class="vault-card[^"]* is-foil/g)?.length, 1);
     assert.equal(green.match(/<li class="vault-card[^"]* is-foil/g)?.length, 1);
+    // The action sits in the shell's title band as its one primary button, and nothing opts the page out of the band.
+    assert.match(body, /<div class="title-aside[^"]*">/);
+    assert.doesNotMatch(body, /class="vault"|own-title/);
     assert.match(body, /<ul class="segmented"/);
 
     const mid = (await browser.get('/c/lec/cards?role=Mid')).body;
