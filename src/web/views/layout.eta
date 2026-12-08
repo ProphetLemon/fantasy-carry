@@ -34,7 +34,7 @@
 <% /* Our lockup: the FC coin and the wordmark. Nothing else is ever part of it. */ %>
     <a class="brand" href="/?lang=<%= it.lang %>" aria-label="<%= it.t('layout.homeLink') %>"><span class="brand-mark" aria-hidden="true">FC</span><span class="brand-name"><span><%= brandFirst %></span> <b><%= brandRest.join(' ') %></b></span></a>
     <nav class="site-nav" aria-label="<%= it.t('nav.main') %>">
-<% /* One tray for what the player is in, owns, reads and is. */ %>
+<% /* One tray, two groups: the context (the competition) and the player (packs, language, account or sign-in). */ %>
       <div class="shell-tray">
 <% if (viewer && nav) { %>
 <% /* The competition this page belongs to, and the way to another one: its logo on a light plate (ADR 0015: here it
@@ -54,11 +54,11 @@
         </ul>
 <% if (viewer) { %>
         <a class="shell-profile" href="/account"<% if (it.path === '/account') { %> aria-current="page"<% } %>><span class="shell-avatar" aria-hidden="true"><%= (Array.from(viewer.name.trim())[0] ?? '?').toUpperCase() %></span><span class="visually-hidden"><%= it.t('nav.account') %>: </span><span class="shell-name"><%= viewer.name %></span></a>
+<% } else { %>
+<% /* A secondary control: the page's own call to action is the only primary one. */ %>
+        <a class="shell-signin" href="/?lang=<%= it.lang %>#sign-in-heading"><span><%= it.t('nav.signIn') %></span></a>
 <% } %>
       </div>
-<% if (!viewer) { %>
-      <a class="button button-primary button-small shell-signin" href="/?lang=<%= it.lang %>#sign-in-heading"><%= it.t('nav.signIn') %></a>
-<% } %>
     </nav>
   </header>
   <main id="main" tabindex="-1">
