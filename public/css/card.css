@@ -16,11 +16,17 @@
    Foil is on the metal, on the ground behind the subject, as a faint sheen across the window of amethyst and across
    the plate of gold; never on text.
    The surfaces are our own material maps (`/textures/brushed.webp`, `enamel.webp`: noise worked
-   with ImageMagick) under gradients; the specular band on the metal moves with the tilt.
+   with ImageMagick) under gradients; the specular band on the metal and the foil take a page's own sweep of the key
+   light (`--mx` on `.card`, as the landing's gold card does once).
    One key light, top left: lit top and left edges and chamfer, shade at the bottom right, the frame's shadow inside
    the window, a contact shadow under the card.
-   `/js/motion.js` tilts the card under the pointer by setting --rx, --ry, --mx, --my, --live and --press on `.card`;
-   without it, or with reduced motion, the card is the same object at rest. */
+   `/js/motion.js` tilts the card under the pointer: while it moves (`is-live`) each face of the card (its children)
+   takes the tilt as a transform of its own, and so becomes a layer in perspective (at rest a card is flat and costs
+   nothing to draw twice); `is-lifted` lifts its shadow; `.card-shine` takes the light (--mx, --my, --live), whose glare
+   follows the pointer. The foil, the holo, the portrait and the rays hold still while the card moves. Nothing is
+   written on `.card` itself: numbers the whole card inherited restyled all of it on every frame (a tap cost ~400 ms of
+   style on a 4x-throttled phone, a pointer over the landing held a 6x-throttled computer at 21-24 fps; measured
+   2026-12-08). Without the script, or with reduced motion, the card is the same object at rest. */
 
 /* ---------- Materials ---------- */
 .card {
@@ -283,7 +289,7 @@
   box-shadow: 0 0 1.3rem 0.2rem var(--aura), 0 0.14rem 0.12rem 0 #000, 0.1rem 0.5rem 0.4rem -0.2rem #000, 0.25rem 1rem 0.8rem -0.5rem #000, 0.4rem 1.8rem 1.4rem -0.7rem rgba(0, 0, 2, 0.9), 0.5rem 2.8rem 2.4rem -1.2rem rgba(0, 0, 2, 0.75);
 }
 
-/* The longer, softer shadow of a lifted card. */
+/* The longer, softer shadow of a lifted card: it comes and goes with the lift, at about the pace of its spring. */
 .card::after {
   content: "";
   position: absolute;
@@ -291,7 +297,12 @@
   z-index: -1;
   border-radius: 1rem;
   box-shadow: 0 1.7rem 2rem -0.5rem rgba(0, 0, 4, 0.9);
-  opacity: var(--live, 0);
+  opacity: 0;
+  transition: opacity 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.card.is-lifted::after {
+  opacity: 1;
 }
 
 .card-in {
@@ -309,9 +320,9 @@
   min-width: 0;
   padding: var(--frame) var(--frame) 0;
   overflow: hidden;
-  /* The metal. From the top: the specular band (it slides as the card turns), the hot spot of the key light, the
-     fall of the light across the card, the material map, the metal itself. Only the bezel shows it: the inlay,
-     the window, the plate and the housing cover the rest. */
+  /* The metal. From the top: the specular band (a page's sweep of the key light slides it), the hot spot of the key
+     light, the fall of the light across the card, the material map, the metal itself. Only the bezel shows it: the
+     inlay, the window, the plate and the housing cover the rest. */
   background: var(--etch), var(--streak), linear-gradient(135deg, rgba(255, 255, 255, 0) 8%, rgba(255, 255, 255, var(--spec)) 17%, rgba(255, 255, 255, calc(var(--spec) * 0.35)) 22%, rgba(255, 255, 255, 0) 34%) calc(var(--mx, 0) * -30%) calc(var(--my, 0) * -30%) / 170% 170% no-repeat, var(--holo), radial-gradient(ellipse 46% 30% at 4% 3%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.3) 38%, rgba(255, 255, 255, 0) 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.62) 100%), var(--metal-map), var(--metal);
   background-blend-mode: normal, normal, normal, normal, normal, normal, var(--metal-blend), normal;
   border-radius: 0 0 var(--round) var(--round);
@@ -328,19 +339,8 @@
   --crest-size: calc(var(--gem-size) * 0.84);
 }
 
-/* At rest a card is flat and costs nothing to draw twice: it becomes a layer of its own, in perspective, only
-   while it moves (`is-live`, set by the script for as long as its springs are not at rest). */
-.card.is-live {
-  --tilt: perspective(clamp(24rem, 300cqi, 56rem)) translate3d(0, calc(var(--live, 0) * -0.3rem), 0) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) scale(calc(1 + var(--live, 0) * 0.035 - var(--press, 0) * 0.05));
-}
-
-.card.is-live .card-in,
-.card.is-live .card-orn {
-  transform: var(--tilt);
-}
-
-/* What is laid into the bezel, inside its outer rim: enamel (its streaks of gloss slide as the card turns, its
-   depth is the mottled map), or, on gold, only the groove. */
+/* What is laid into the bezel, inside its outer rim: enamel (its streaks of gloss slide with a page's sweep of the key
+   light, its depth is the mottled map), or, on gold, only the groove. */
 .card-in::before {
   content: "";
   position: absolute;
@@ -469,8 +469,8 @@
 }
 
 /* Light from behind the head, under the subject: a painted map of soft shafts with falloff and grain (faint on
-   sapphire, clear on amethyst, strong on gold). It turns slowly and leans with the card while it is handled; a
-   resting card keeps it still. The colour under it on amethyst and gold is foil: it shifts as the card turns. */
+   sapphire, clear on amethyst, strong on gold). It holds still, also while the card is handled: turning and leaning
+   with it, it was repainted with the whole card on every frame. The colour under it on amethyst and gold is foil. */
 .card-body::before {
   content: "";
   position: absolute;
@@ -481,17 +481,6 @@
   background: url("/textures/rays.webp") 50% 50% / 100% 100% no-repeat;
   opacity: var(--rays);
   translate: -50% -50%;
-}
-
-.card.is-live .card-body::before {
-  animation: card-rays 40s linear infinite;
-  transform: translate(calc(var(--mx, 0) * -3%), calc(var(--my, 0) * -3%));
-}
-
-@keyframes card-rays {
-  to {
-    rotate: 1turn;
-  }
 }
 
 /* The window is recessed. Its inner bezel is the tier's metal, lit on its upper edges; the frame throws a shadow
@@ -532,11 +521,6 @@
   object-fit: cover;
   outline: 0;
   transform: scale(1.12);
-}
-
-.card.is-live .card-splash,
-.card.is-live .card-body > .card-art {
-  transform: translate(calc(var(--mx, 0) * -1.6%), calc(var(--my, 0) * -1.6%)) scale(1.12);
 }
 
 .card-splash {
@@ -644,10 +628,6 @@
 .card-body > .card-art-portrait[data-shift="8"] { translate: 8% 0; }
 .card-body > .card-art-portrait[data-shift="10"] { translate: 10% 0; }
 .card-body > .card-art-portrait[data-shift="12"] { translate: 12% 0; }
-
-.card.is-live .card-body > .card-art-portrait {
-  transform: translate(calc(var(--mx, 0) * -2%), calc(var(--my, 0) * -1.2%));
-}
 
 /* The two kinds of shot are brought to one head size and one eye line: a waist-up square shot is enlarged (its
    head is a quarter smaller in the frame) and starts at the top of the window; a head-and-shoulders shot is used
@@ -1270,6 +1250,8 @@
   --stud: clamp(6px, 4.8cqi, 12px);
 }
 
+/* The glare of the key light on a handled card: the one light that follows the pointer. The script writes its place
+   and the lift on `.card-shine`, an empty box, so a frame restyles nothing else. */
 .card-shine::before {
   content: "";
   position: absolute;
@@ -1450,24 +1432,8 @@
 
 /* Reduced motion: the same card at rest. No tilt, and the rays of foil never turn. */
 @media (prefers-reduced-motion: reduce) {
-  .card.is-live .card-body::before {
-    animation: none;
-    transform: none;
-  }
-
   .card-in {
     transform: none;
-  }
-
-  .card.is-live .card-in,
-  .card.is-live .card-orn,
-  .card.is-live .card-body > .card-art-portrait {
-    transform: none;
-  }
-
-  .card.is-live .card-splash,
-  .card.is-live .card-body > .card-art {
-    transform: scale(1.12);
   }
 
   .card-shine::before,

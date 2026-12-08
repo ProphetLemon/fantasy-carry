@@ -1,8 +1,12 @@
 /* Fantasy Carry: the physics of the card (progressive enhancement). A card under the pointer leans toward it, lifts
    and catches the light; pressed, it sinks; released or left, it swings back and settles. Every value is a damped
    spring integrated on animation frames, so the motion has weight and a little overshoot and can be interrupted at
-   any point. The script only writes numbers to custom properties of `.card` and marks it `is-live` while it moves
-   (public/css/card.css turns them into transforms and light, and keeps a resting card flat); without it, or with reduced motion, cards are the same objects at rest. */
+   any point. While a card moves the script marks it `is-live` and, on every frame, writes the tilt as a transform on
+   each of its faces (its children) and the light (--mx, --my, --live) on its `.card-shine`, whose glare follows the
+   pointer; `is-lifted` lifts its shadow (public/css/card.css). It writes nothing on `.card` itself: numbers the whole
+   card inherited restyled all of it on every frame, while a face's transform and the shine (an empty box) restyle
+   only themselves. At rest every value is removed and the card is flat. Without the script, or with reduced motion,
+   cards are the same objects at rest. */
 (() => {
   'use strict';
 
@@ -24,7 +28,8 @@
   const MAX_FRAME = 0.25;
   const REST = 0.0015;
   const LEAVE_GRACE_MS = 80;
-  const PROPERTIES = ['--rx', '--ry', '--mx', '--my', '--live', '--press'];
+  /** The light written on the shine. */
+  const LIGHT = ['--mx', '--my', '--live'];
   /** Channels of a card: [value key, target key, velocity key, spring]. */
   const CHANNELS = [
     ['x', 'tx', 'vx', TILT],
@@ -45,6 +50,9 @@
     let state = moving.get(card);
     if (!state) {
       state = { x: 0, y: 0, live: 0, press: 0, tx: 0, ty: 0, tlive: 0, tpress: 0, vx: 0, vy: 0, vlive: 0, vpress: 0, time: 0 };
+      // Where the values go: the tilt on the card's faces, the light on its shine (a pouch has none).
+      state.faces = [...card.children];
+      state.shine = card.querySelector('.card-shine');
       moving.set(card, state);
       card.classList.add('is-live');
     }
@@ -56,9 +64,12 @@
   }
 
   function release(card) {
+    const state = moving.get(card);
     moving.delete(card);
-    card.classList.remove('is-live');
-    for (const property of PROPERTIES) card.style.removeProperty(property);
+    card.classList.remove('is-live', 'is-lifted');
+    if (!state) return;
+    for (const face of state.faces) face.style.removeProperty('transform');
+    if (state.shine) for (const property of LIGHT) state.shine.style.removeProperty(property);
   }
 
   function integrate(state, dt) {
@@ -94,13 +105,17 @@
         release(card);
         continue;
       }
-      // x and y are the pointer's place on the card, from -1 to 1; the card turns toward it.
-      card.style.setProperty('--ry', (state.x * MAX_TURN).toFixed(3));
-      card.style.setProperty('--rx', (-state.y * MAX_NOD).toFixed(3));
-      card.style.setProperty('--mx', state.x.toFixed(4));
-      card.style.setProperty('--my', state.y.toFixed(4));
-      card.style.setProperty('--live', state.live.toFixed(4));
-      card.style.setProperty('--press', state.press.toFixed(4));
+      // x and y are the pointer's place on the card, from -1 to 1; the card turns toward it, lifts toward the viewer
+      // and sinks when pressed, in a perspective that grows with the card (its container's width).
+      const tilt = `perspective(clamp(24rem, 300cqi, 56rem)) translate3d(0, ${(state.live * -0.3).toFixed(4)}rem, 0) `
+        + `rotateX(${(-state.y * MAX_NOD).toFixed(3)}deg) rotateY(${(state.x * MAX_TURN).toFixed(3)}deg) `
+        + `scale(${(1 + state.live * 0.035 - state.press * 0.05).toFixed(4)})`;
+      for (const face of state.faces) face.style.setProperty('transform', tilt);
+      if (state.shine) {
+        state.shine.style.setProperty('--mx', state.x.toFixed(4));
+        state.shine.style.setProperty('--my', state.y.toFixed(4));
+        state.shine.style.setProperty('--live', state.live.toFixed(4));
+      }
     }
     frame = moving.size > 0 ? requestAnimationFrame(tick) : 0;
   }
@@ -119,6 +134,7 @@
     state.tx = Math.max(-1, Math.min(1, ((event.clientX - box.left) / box.width) * 2 - 1));
     state.ty = Math.max(-1, Math.min(1, ((event.clientY - box.top) / box.height) * 2 - 1));
     state.tlive = 1;
+    card.classList.add('is-lifted');
   }
 
   function letGo(card) {
@@ -128,6 +144,7 @@
     state.ty = 0;
     state.tlive = 0;
     state.tpress = 0;
+    card.classList.remove('is-lifted');
     if (!frame) frame = requestAnimationFrame(tick);
   }
 

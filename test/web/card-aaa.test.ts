@@ -619,6 +619,25 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
     assert.doesNotMatch(js, /setAttribute\(\s*['"]style|innerHTML|eval\(|new Function/);
   });
 
+  test('a frame of motion restyles only the parts that move: the faces take a transform, the shine the light', async () => {
+    // Measured 2026-12-08: the script wrote six inherited numbers on `.card`, and the card derived inherited values from
+    // them (--tilt, --holo), so every frame of a handled card restyled all of it: a tap cost ~400 ms of style on a
+    // 4x-throttled phone, and a pointer over the landing's cards held a 6x-throttled computer at 21-24 fps.
+    const js = (await readFile(new URL('../../public/js/motion.js', import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.match(js, /\[\.\.\.card\.children\]/, 'the faces of the card are what turns');
+    assert.match(js, /face\.style\.setProperty\('transform'/, 'each face takes the tilt as a transform of its own');
+    assert.match(js, /querySelector\('\.card-shine'\)/, 'the light is written on the shine');
+    assert.doesNotMatch(js, /\bcard\.style\b/, 'nothing is written on the card itself');
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    // The lift shadow comes and goes with a class, not with a number written on every frame.
+    assert.match(card, /\n\.card::after \{[^}]*transition: opacity/);
+    assert.match(card, /\n\.card\.is-lifted::after \{[^}]*opacity: 1/);
+    // Under the pointer the foil, the holo, the portrait and the rays hold still: no rule of a card in motion moves them.
+    const css = (await readStyles()).replace(/\/\*[\s\S]*?\*\//g, '');
+    const moved = [...css.matchAll(/([^{}]*\.is-live[^{}]*)\{([^}]*)\}/g)].filter((m) => /var\(--m[xy]\b/.test(m[2]!)).map((m) => m[1]!.trim());
+    assert.deepEqual(moved, []);
+  });
+
   test('reduced motion and forced colors keep a static, readable card', async () => {
     const css = await readStyles();
     const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1] ?? '').join('\n');
