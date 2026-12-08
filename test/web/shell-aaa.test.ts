@@ -171,7 +171,7 @@ describe('header: signed in', () => {
     assert.match(here, /aria-current="page"/);
   });
 
-  test('inside a competition the switch names it and the wallet counts the unopened packs, in words too', async () => {
+  test('inside a competition the switch names it and the wallet counts everything waiting to be opened, in words too', async () => {
     const { browser, userId } = await member();
     const unopened = (await listPacks(testDb.sql, { userId, competitionSlug: 'lec' })).filter((pack) => pack.openedAt === null);
     assert.equal(unopened.length, 1, 'the welcome pack');
@@ -186,32 +186,43 @@ describe('header: signed in', () => {
 
     const wallet = link(bar, 'shell-wallet') ?? assert.fail(bar);
     assert.match(wallet, /^<a class="shell-wallet" href="\/c\/lec\/packs"/);
-    assert.match(wallet, /<b aria-hidden="true">1<\/b>/);
+    // Everything waiting to be opened: the welcome pack and today's card.
+    const both = `${say('nav.unopenedPacks', { count: '1' })}, ${say('nav.dailyReady')}`;
+    assert.match(wallet, /<b aria-hidden="true">2<\/b>/);
     // The pack sits in the shell's socket, the same one the avatar uses.
     assert.match(wallet, /<span class="shell-socket" aria-hidden="true"><span class="shell-glyph shell-glyph-pack"><\/span><\/span>/);
-    // The same words as a tooltip, for a pointer.
-    assert.ok(wallet.includes(` title="${say('nav.wallet', { count: '1' })}"`), wallet);
+    // The same words for a pointer and for a screen reader.
+    assert.ok(wallet.includes(` title="${both}"`), wallet);
+    assert.ok(wallet.includes(`<span class="visually-hidden">${both}</span>`), wallet);
     // A count and a link to the packs page: packs are never bought, so nothing reads as "get more".
     assert.doesNotMatch(textOf(wallet), /\+/);
-    assert.match(wallet, new RegExp(`<span class="visually-hidden">${say('nav.wallet', { count: '1' })}</span>`));
 
-    // The tabs keep their own badge and their current page (the wallet replaces neither).
+    // The tabs keep their own badge (the phone's count) and their current page.
     const nav = tabs(page.body);
     assert.match(nav, /<a href="\/c\/lec\/lineup" aria-current="page">/);
     assert.match(nav, /<span class="badge" aria-hidden="true">2<\/span>/);
 
-    // Once the pack is opened the wallet is still there, empty.
+    // No unopened pack left, today's card still ready: a count of 1, in the daily card's words.
     assert.equal((await browser.post(`/c/lec/packs/${unopened[0]?.id}/open`, { reveal: '0' })).statusCode, 303);
-    const after = link(header((await browser.get('/c/lec/lineup?lang=en')).body), 'shell-wallet') ?? assert.fail('no wallet');
-    assert.match(after, /^<a class="shell-wallet is-empty" href="\/c\/lec\/packs"/);
-    assert.match(after, /<b aria-hidden="true">0<\/b>/);
-    assert.match(after, new RegExp(`<span class="visually-hidden">${say('nav.wallet', { count: '0' })}</span>`));
+    const daily = link(header((await browser.get('/c/lec/lineup?lang=en')).body), 'shell-wallet') ?? assert.fail('no wallet');
+    assert.match(daily, /<b aria-hidden="true">1<\/b>/);
+    assert.ok(daily.includes(` title="${say('nav.dailyReady')}"`), daily);
+    assert.equal(textOf(daily.replace(/<b [\s\S]*?<\/b>/, '')), say('nav.dailyReady'));
+
+    // Nothing waiting: no count at all (never a "0"), and the icon is a plain link to the packs.
+    assert.equal((await browser.post('/c/lec/packs/daily', {})).statusCode, 303);
+    const after = await browser.get('/c/lec/lineup?lang=en');
+    const none = link(header(after.body), 'shell-wallet') ?? assert.fail('no wallet');
+    assert.match(none, /^<a class="shell-wallet" href="\/c\/lec\/packs" title="Packs">/);
+    assert.doesNotMatch(none, /<b\b/);
+    assert.equal(textOf(none), say('nav.packs'));
+    assert.doesNotMatch(tabs(after.body), /class="badge"/);
   });
 
   test('the wallet is translated', async () => {
     const { browser } = await member();
     const wallet = link(header((await browser.get('/c/lec/lineup?lang=es')).body), 'shell-wallet') ?? assert.fail('no wallet');
-    assert.ok(textOf(wallet).includes(say('nav.wallet', { count: '1' }, es)), wallet);
+    assert.ok(textOf(wallet).includes(`${say('nav.unopenedPacks', { count: '1' }, es)}, ${say('nav.dailyReady', {}, es)}`), wallet);
   });
 
   test('nothing in the shell offers a purchase, a currency or a notification feed', async () => {
@@ -385,13 +396,10 @@ describe('pages that name who is signed in are never stored by a shared cache', 
 });
 
 describe('daily card and title context (round 4)', () => {
-  test('the wallet is flagged while the daily card is ready, so the tab badge can mark it instead of a second number', async () => {
-    const { browser } = await member();
-    const before = await browser.get('/c/lec/lineup?lang=en');
-    assert.match(link(header(before.body), 'shell-wallet') ?? '', /^<a class="shell-wallet" href="\/c\/lec\/packs" data-daily[ >]/);
-    assert.equal((await browser.post('/c/lec/packs/daily', {})).statusCode, 303);
-    const after = link(header((await browser.get('/c/lec/lineup?lang=en')).body), 'shell-wallet') ?? assert.fail('no wallet');
-    assert.doesNotMatch(after, /data-daily/);
+  test('no context line ends in a period: it is a caption under the title', () => {
+    for (const catalog of [en, es]) {
+      for (const [key, value] of Object.entries(catalog)) if (key.startsWith('nav.context.')) assert.doesNotMatch(value, /\.$/, key);
+    }
   });
 
   test('a competition page carries a one-line context under its heading, per tab and translated; other pages none', async () => {
@@ -505,11 +513,13 @@ describe('shell stylesheet (base.css as served)', () => {
     assert.doesNotMatch(rule('.shell-logo'), /background:/);
   });
 
-  test('the daily card is a faceted gem pip in the tab corner, not a number that differs from the wallet', () => {
-    const pip = rule('body:has(.shell-wallet[data-daily]) .tabs .badge');
-    for (const part of [/position:\s*absolute/, /top:\s*[2-4]px/, /right:\s*[2-4]px/, /font-size:\s*0/, /clip-path:\s*polygon/]) assert.match(pip, part);
-    assert.match(rule('body:has(.shell-wallet[data-daily]) .tabs .badge::before'), /conic-gradient/, 'facets');
-    assert.match(rule('body:has(.shell-wallet[data-daily]) .tabs .badge::after'), /#fff/, 'its own specular');
+  test('one signal for new packs: an ember count disc with a dark ring on the pack icon, and no mark on the tab', () => {
+    const disc = rule('.badge,\n.shell-wallet b');
+    for (const part of [/min-width:\s*1\.125rem/, /height:\s*1\.125rem/, /border-radius:\s*0\.5625rem/, /0 0 0 2px #05060f/, /font:\s*900/, /#ea5a2e/]) assert.match(disc, part);
+    assert.doesNotMatch(disc, /clip-path/);
+    const wallet = rule('.shell-wallet b');
+    assert.match(wallet, /top:/, 'the corner above the icon');
+    assert.doesNotMatch(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge/);
   });
 
   test('the cluster is one bevelled capsule: the tray has the frame, its cells only dividers', () => {
@@ -543,11 +553,10 @@ describe('shell stylesheet (base.css as served)', () => {
     }
   });
 
-  test('the current language is a gold underline, never a blue chip', () => {
-    assert.match(rule('.shell-lang a[aria-current]'), /color:\s*var\(--gold-hi\)/);
-    const mark = rule('.shell-lang a[aria-current]::before');
-    assert.match(mark, /height:\s*[23]px/);
-    assert.match(mark, /background:\s*var\(--gold-plate\)/);
+  test('the current language is a filled recessed pill, with no border of its own', () => {
+    const pill = rule('.shell-lang a[aria-current]::before');
+    for (const part of [/border-radius:\s*1rem/, /background:\s*var\(--gold-plate\)/, /box-shadow:\s*inset/]) assert.match(pill, part);
+    assert.doesNotMatch(pill, /border:|height:\s*[23]px|0 0 0 1/);
   });
 
   test('one gold socket for the brand coin, the pack and the avatar', () => {
@@ -557,21 +566,47 @@ describe('shell stylesheet (base.css as served)', () => {
     assert.match(rule('.brand .brand-mark'), /background:\s*var\(--gold-metal\)/);
   });
 
-  test('the current tab is a bevelled plate casting light into the band; the others are 70% white', () => {
+  test('the current tab is a bevelled plate casting light into the band; the others sit in a recessed rail', () => {
     assert.match(css, /\.tabs a\[aria-current\] \{[^}]*box-shadow:\s*inset 0 1px 0 #fff/);
     assert.match(css, /\.tabs li:has\(\[aria-current\]\)::before \{[^}]*radial-gradient/);
-    assert.match(rule('.tabs a'), /color:\s*#ffffffb3/);
+    assert.match(rule('.tabs a'), /color:\s*#fff4dfcc/, 'a warm off-white at 80%');
+    // The other tabs sit in a channel cut into the bar.
+    assert.match(css, /\.tabs ul::before \{[^}]*box-shadow:\s*inset/);
   });
 
-  test('body and meta type are tokens, set in the shell: from tablet up the context line is tracked capitals', () => {
+  test('body and meta type are tokens, set in the shell: the context line is a semibold ivory sentence', () => {
     assert.match(css, /--font-body:[^;]*Seravek[^;]*sans-serif;/);
     assert.match(css, /--font-meta:/);
+    assert.match(css, /--tracking-meta:\s*0\.02em/);
     const context = rule(':where(body:not(:has(.rk, .stage, .vault, .forge, .own-title)) main) > h1 + .title-context');
-    assert.match(context, /var\(--font-meta\)/);
-    // A phone keeps sentence case: tracked capitals would cut the sentence short there.
-    assert.match(css, /> h1 \+ \.title-context \{[^}]*letter-spacing:\s*var\(--tracking-meta\);[^}]*text-transform:\s*uppercase;/);
+    assert.match(context, /font:\s*600 [^;]*var\(--font-meta\)/);
+    assert.match(context, /color:\s*#f4f1e8c7/);
+    assert.match(context, /letter-spacing:\s*var\(--tracking-meta\)/);
+    assert.doesNotMatch(css, /\.title-context \{[^}]*text-transform:\s*uppercase/);
+    assert.match(css, /> h1 \+ \.title-context \{[^}]*font-size:\s*0\.9375rem;/);
     assert.match(rule('.site-footer'), /font-family:\s*var\(--font-body\)/);
     assert.match(rule('.shell-profile'), /var\(--font-body\)/);
+  });
+
+  test('the band mesh is a lit material: hexagons under a radial falloff with a specular sweep', async () => {
+    const mesh = (await app.inject({ method: 'GET', url: '/textures/shell-engrave.svg' })).body;
+    for (const part of [/<pattern\b/, /<radialGradient\b/, /<mask\b/, /<linearGradient\b/]) assert.match(mesh, part);
+  });
+
+  test('the bar has a brushed top rail and a darker lip under its trim', () => {
+    const rail = rule('.site-header::before');
+    assert.match(rail, /brushed\.webp/);
+    assert.match(rail, /height:\s*7px/);
+    assert.match(rule('.site-header'), /0 3px 0 #04050d/);
+  });
+
+  test('the logo is 48 px on the one-bar layout, about 70% of its cell, and the chevron has a divided cell of its own', () => {
+    // A taller cell (4.125rem) under a taller bar (5rem), rather than a smaller logo.
+    assert.match(css, /--bar:\s*5rem;/);
+    assert.match(css, /\.shell-tray \{\s*height:\s*4\.125rem;/);
+    assert.match(css, /\.shell-logo img \{\s*height:\s*3rem;/);
+    assert.match(rule('.shell-caret'), /align-self:\s*stretch/);
+    assert.match(rule('.shell-caret'), /border-left:\s*1px solid/);
   });
 
   test('the divider after the brand has no stud, and the section emblem sits in a socket', async () => {
@@ -597,6 +632,13 @@ describe('shell stylesheet (base.css as served)', () => {
       assert.equal(res.statusCode, 200, url);
       assert.doesNotMatch(res.body, /<script|<image|href=|url\(\s*["']?(?!#)/i, `${url}: requests nothing`);
       assert.doesNotMatch(res.body, /riot|league of legends|\blec\b|\bles\b/i, `${url}: no third-party mark`);
+      // Well formed: a tag left open would make the browser draw nothing at all.
+      const open: string[] = [];
+      for (const [, closing, name = '', empty] of res.body.matchAll(/<(\/?)([A-Za-z]+)[^>]*?(\/?)>/g)) {
+        if (closing) assert.equal(open.pop(), name, `${url}: </${name}>`);
+        else if (!empty) open.push(name);
+      }
+      assert.deepEqual(open, [], `${url}: unclosed`);
       bytes += res.rawPayload.length;
     }
     assert.ok(bytes <= 6_000, `shell textures are ${bytes} bytes`);
