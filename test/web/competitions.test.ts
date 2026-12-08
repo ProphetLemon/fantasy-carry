@@ -103,7 +103,7 @@ describe('competition cards (S6)', () => {
     const cards = /<ul class="competitions">([\s\S]*?)<\/ul>/.exec(res.body)?.[1] ?? assert.fail('no card list');
     assert.doesNotMatch(cards, /League of Legends|Riot|Championship|Liga Espa/i, 'no trademark or official league name on a card');
     const requested = [...res.body.matchAll(/<(?:script|link|img|use)\b[^>]*?\b(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? '');
-    for (const url of requested) assert.match(url, /^(\/(css|js|vendor)\/|#)/, `same-origin asset or sprite reference: ${url}`);
+    for (const url of requested) assert.match(url, /^(\/(css|js|vendor|icons)\/|\/manifest\.webmanifest$|#)/, `same-origin asset or sprite reference: ${url}`);
   });
 
   test('each competition has its own accent keyed by slug, with a neutral fallback, all from our palette', async () => {

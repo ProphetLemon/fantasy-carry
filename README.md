@@ -74,6 +74,16 @@ Player portraits ([ADR 0013](docs/adr/0013-player-portraits-from-leaguepedia.md)
 
 Team logos ([ADR 0014](docs/adr/0014-team-logos-from-leaguepedia.md), the maintainer's informed decision; the logos are trademarks of their owners): a step of `npm run assets:champions` (or `npm run assets:logos` alone) reads `Teams.Image` of the teams of each competition's latest two seasons and saves 256 px thumbnails into the git-ignored `public/teams/`, under the same rules as the portraits (`DATABASE_URL`, `TEAM_LOGOS`, `TEAM_LOGO_WITHHOLD`, never fails the build). Without a logo a team keeps its acronym emblem. The footer credits "Team logos via Leaguepedia; trademarks of their owners."
 
+Installable web app: every page names `public/manifest.webmanifest` (name, `start_url` `/`, `display: standalone`, theme `#14162f`) and our own icons in `public/icons/` (the header's gold "FC" coin; never a Riot or competition mark, ADR 0015), so browsers offer "Install app" / "Add to Home Screen". There is deliberately no service worker: browsers no longer require one to install, and without one no page (signed-in pages included) is ever cached on the device. `icon.svg` is the source; after changing it, regenerate the PNGs with ImageMagick 7 from the repository root:
+
+```bash
+R="-background none -density 384"; I=public/icons
+magick $R $I/icon.svg -resize 512x512 -strip -depth 8 $I/icon-512.png
+magick $R $I/icon.svg -resize 192x192 -strip -depth 8 $I/icon-192.png
+magick -size 512x512 radial-gradient:'#2a2e5c'-'#14162f' \( $R $I/icon.svg -resize 320x320 \) -gravity center -composite -strip -depth 8 $I/icon-maskable-512.png
+magick -size 180x180 radial-gradient:'#2a2e5c'-'#14162f' \( $R $I/icon.svg -resize 136x136 \) -gravity center -composite -strip -depth 8 $I/apple-touch-icon.png
+```
+
 Image bundle (amendment of ADR 0013, 0014 and 0015, 2026-12-08): Leaguepedia's image host answers automated downloads with a Cloudflare challenge, so a build may get no picture at all (the build says so and stops trying after a few). With `IMAGE_BUNDLE_REPO` and `IMAGE_BUNDLE_TOKEN` set, `npm run assets:champions` first restores the last good pictures from that private repository into `public/players/`, `public/teams/` and `public/competitions/` (only the kinds that are switched on, never a withheld key), and the Leaguepedia steps then keep them and only try to download what changed. The bundle repository holds the three folders `players/`, `teams/` and `competitions/`, each with its `manifest.json`, exactly as a local `npm run assets:champions` leaves them in `public/`. To refresh it, run the assets locally (where the image host lets you download) and replace those folders in the bundle repository with the ones from `public/`. It must stay private: the pictures are never committed to the public repository.
 
 Competition logos ([ADR 0015](docs/adr/0015-competition-logos-from-leaguepedia.md)): the last step of `npm run assets:champions` (or `npm run assets:competition-logos` alone) saves the LEC and LES logos into the git-ignored `public/competitions/`; they only identify their competition (never our brand or icons, and the Riot Games mark is never used), fall back to our own emblem, and are credited "Competition logos via Leaguepedia; trademarks of their owners."

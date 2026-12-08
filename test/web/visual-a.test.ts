@@ -597,13 +597,17 @@ describe('constraints (S5)', () => {
         assert.ok(url in assets, `${label}: ${url} is counted`);
       }
       // Every same-origin file the page requests, other than card art (champion art, player portraits, ADR 0013,
-      // team logos, ADR 0014, and competition logos, ADR 0015),
-      // must be one of the counted assets.
+      // team logos, ADR 0014, and competition logos, ADR 0015), counts: the web app manifest and the icons included.
       const requested = [...res.body.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? '');
       for (const url of requested) {
         const art = ['/champions/', '/players/', '/teams/', '/competitions/'].some((dir) => url.startsWith(dir));
-        assert.ok(art || url in assets, `${label}: unexpected request ${url}`);
+        if (art || url in assets) continue;
+        assert.match(url, /^\/[a-z0-9./-]+$/, `${label}: unexpected request ${url}`);
+        const file = await app.inject({ method: 'GET', url });
+        assert.equal(file.statusCode, 200, url);
+        assets[url] = file.rawPayload;
       }
+      for (const url of ['/manifest.webmanifest', '/icons/icon.svg']) assert.ok(url in assets, `${label}: ${url} is counted`);
       // A page also downloads the SVG files its drawings point into (<use href="/file.svg#symbol">): they are ours,
       // they are textures, and they count.
       const sprites: Record<string, Buffer> = {};
