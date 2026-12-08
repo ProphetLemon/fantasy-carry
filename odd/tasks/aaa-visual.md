@@ -25,6 +25,20 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L24 (2026-12-08 ~12:00, parent):
+  - **Head-to-head gate.** Every new round is also judged blind against the version on `feat/aaa-visual`, with the baseline re-captured under the same shell in the clean `aaa-base` worktree (`~/lol-fantasy-aaa/shots/BASE-<sha>/`), and only the winner merges.
+    - Merged: E8 r5, E7 r3, E2 r8, E1 r12, E3 r9, E6 r8.
+    - Not merged: E2 r7 and E6 r7; the head-to-head preferred the shipped round.
+  - **Latest vs SuperFantasy.** E0 6–4, E1 7–2, E2 6–3, E3 7–5, E4 7–3, E5 6–3, E6 7–2, E7 6–4, E8 7–2. Nobody impressed.
+  - **Principle withdrawn.** "Rarity colours belong to cards only" (round-7-E6): two reviewers contradicted the one that set it.
+  - **Integration.** `feat/aaa-visual` 89a32c0: 1159/1159 tests, typecheck clean. The E1 card now has its own worktree `aaa-e1` (branch `aaa/e1`); the main tree is integration-only.
+  - **Running designers (sessions to resume):**
+    - E1 r13: opus, `ses_db2d6b09dffeggVdhlN0LthDq8`.
+    - E5 r7: sonnet, `ses_daab9df4affemVMfQVXpW4v3Qh`.
+    - E0 r7: sonnet, `ses_daab9ae0effe8rBiOPs3y44uh2`.
+  - **Other sessions.** E2 `ses_db1cc277bffeidJLcEeKoo54IS`; E3 `ses_db1cbeed7ffesVZ0r6XsWdSPqY`; E6 `ses_db003eaf2ffephHZJAxdixad7i`; E7 `ses_daea5ab55ffex0Eqw6PGondj4Q`.
+  - **Queue:** E2 r9, E3 r10, E4 r4, E6 r9, E7 r4, E8 r6.
+  - **E0 review image.** The top 2800×360 of `E0/packs-top-casual@1400` (`--ours-crop 2800x360+0+0`).
 - L23 (2026-12-08, parent):
   - **Blind results.** E0 r3 **6–4** (`round-3-E0.md`); the competition logo's light plate is now a defect flagged by two reviewers in a row. E6 r6 (eacb178) is under blind review.
   - **Performance follow-up (V4).** The layout links every element's stylesheet on every page, now about 83 KB gzip of CSS in total. The NFR-PERF-3 test still passes, but the CSS grows every round; consider per-page stylesheets.
