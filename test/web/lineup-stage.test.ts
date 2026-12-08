@@ -105,10 +105,10 @@ describe('lineup stage (E2)', () => {
     assert.match(ok, /<div class="meter">/);
     assert.ok(textOf(ok).includes('Cost 17 / 48') && textOf(ok).includes('31 left'), textOf(ok));
     assert.match(ok, /<svg class="meter-bar" viewBox="0 0 48 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">/);
-    assert.match(ok, /<path class="meter-ticks" stroke-dasharray="\.12 7\.88" stroke-dashoffset="\.06" d="M0 \.5H48"\/>/, 'a tick every 8 points, up to the cap');
+    assert.doesNotMatch(ok, /meter-ticks|stroke-dasharray/, 'no marks that map to nothing');
+    assert.match(ok, /<path class="meter-free" d="M17 \.5H48"\/>/, 'what is left is a segment of its own');
     assert.match(ok, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H17"\/>/);
     assert.match(ok, /<path class="meter-edge" d="M17 0V1"\/>/, 'the leading edge');
-    assert.match(eta.render('meter', { meter: { label: 'Items', value: 3, max: 15, fill: 3, state: 'ok', note: 'free: 12' } }), /stroke-dasharray="\.12 4\.88"/, 'a short scale ticks every 5');
     assert.match(ok, /<p class="meter-note"><b>31<\/b><span> left<\/span><\/p>/, 'what is left stands out as a number');
     assert.doesNotMatch(ok, /<use href="#n-[ew]">/);
 
@@ -125,16 +125,16 @@ describe('lineup stage (E2)', () => {
 
     assert.doesNotMatch(meter(0, 'ok', '48 left'), /meter-fill/, 'nothing is drawn for a cost of 0');
 
-    // One point left (or none) is a state of its own, told by the glyph and the words; the fill is seamless and
-    // the ticks are drawn once, on top of it.
+    // One point left (or none) is a state of its own.
     assert.match(near, /<div class="meter meter-near meter-tight">/);
     assert.match(meter(48, 'near', '0 left'), /<div class="meter meter-near meter-tight">/);
     assert.match(meter(46, 'near', '2 left'), /<div class="meter meter-near">/);
     assert.doesNotMatch(over, /meter-tight/);
-    // Ticks to count by: light ones along the empty tube, under the fill; dark ones on the fill, up to the value.
-    assert.ok(near.indexOf('class="meter-ticks"') < near.indexOf('class="meter-fill"'));
-    assert.match(near, /<path class="meter-ticks meter-ticks-lit" stroke-dasharray="\.12 7\.88" stroke-dashoffset="\.06" d="M0 \.5H47"\/>/);
-    assert.ok(near.indexOf('meter-ticks-lit') > near.indexOf('class="meter-fill"'));
+    // The remainder is drawn up to the cap, only while there is one: nothing past a full or exceeded budget.
+    assert.match(near, /<path class="meter-free" d="M47 \.5H48"\/>/);
+    assert.doesNotMatch(meter(48, 'near', '0 left'), /meter-free/);
+    assert.doesNotMatch(over, /meter-free/);
+    assert.match(meter(0, 'ok', '48 left'), /<path class="meter-free" d="M0 \.5H48"\/>/);
   });
 
   test('lock timer: segmented digits mirror the text countdown and stay out of the accessibility tree', async () => {
