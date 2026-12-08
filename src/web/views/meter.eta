@@ -1,12 +1,10 @@
-<% /* A count against its maximum: the numbers as text first (the number of the note stands out), then one trough
-     filled to the value, its leading edge alight. The last tenth is a band of its own: marked on the empty trough,
-     and amber once the fill reaches into it. A valid count is never a warning (`meter-tight`: one left or none);
-     only over the maximum is, told by words and a glyph, never by color alone. */
+<% /* A count against its maximum: the numbers as text first (the number of the note stands out), then one glass
+     track of sockets, one a point: those spent are lit up to the value (the last one brightest), those left stay
+     dark. Warning colour only over the maximum, told by words and a glyph, never by color alone. */
    const tight = it.meter.state === 'near' && it.meter.max - it.meter.value <= 1;
-   const zone = Math.round(it.meter.max * 9) / 10;
-   const over = it.meter.state === 'over'; %>
+   const socket = 'stroke-dasharray=".74 .26" stroke-dashoffset="-.13"'; %>
     <div class="meter<% if (it.meter.state !== 'ok') { %> meter-<%= it.meter.state %><% } %><% if (tight) { %> meter-tight<% } %>">
       <p class="meter-read"><span class="meter-label"><%= it.meter.label %></span> <b class="meter-value"><%= it.meter.value %><i> / <%= it.meter.max %></i></b></p>
       <p class="meter-note"><% for (const part of String(it.meter.note).split(/(\d+)/).filter(Boolean)) { %><% if (/^\d+$/.test(part)) { %><b><%= part %></b><% } else { %><span><% if (it.meter.state === 'over') { %><%~ include('icon', { id: 'n-e' }) %><% } %><%= part %></span><% } %><% } %></p>
-      <span class="meter-track"><svg class="meter-bar" viewBox="0 0 <%= it.meter.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><% if (!over) { %><path class="meter-zone" d="M<%= zone %> .5H<%= it.meter.max %>"/><% } %><% if (it.meter.fill > 0) { %><linearGradient id="meter-glow" gradientUnits="userSpaceOnUse" x2="<%= it.meter.fill %>" y2="0"><stop class="meter-g0" offset="0"/><stop class="meter-g1" offset=".8"/><stop class="meter-g2" offset="1"/></linearGradient><path class="meter-fill" stroke="url(#meter-glow)" d="M0 .5H<%= it.meter.fill %>"/><% if (!over && it.meter.fill > zone) { %><path class="meter-amber" d="M<%= zone %> .5H<%= it.meter.fill %>"/><% } %><path class="meter-bloom" d="M<%= it.meter.fill %> 0V1"/><path class="meter-edge" d="M<%= it.meter.fill %> 0V1"/><% } %></svg></span>
+      <span class="meter-track"><svg class="meter-bar" viewBox="0 0 <%= it.meter.max %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="meter-sockets" <%~ socket %> d="M0 .5H<%= it.meter.max %>"/><% if (it.meter.fill > 0) { %><linearGradient id="meter-glow" gradientUnits="userSpaceOnUse" x2="<%= it.meter.fill %>" y2="0"><stop class="meter-g0" offset="0"/><stop class="meter-g1" offset=".8"/><stop class="meter-g2" offset="1"/></linearGradient><path class="meter-fill" stroke="url(#meter-glow)" <%~ socket %> d="M0 .5H<%= it.meter.fill %>"/><path class="meter-edge" <%~ socket %> d="M<%= it.meter.fill - 1 %> .5H<%= it.meter.fill %>"/><% } %></svg></span>
     </div>

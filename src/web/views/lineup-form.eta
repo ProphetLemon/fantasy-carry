@@ -47,6 +47,19 @@
           <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
           <input type="hidden" name="tournamentId" value="<%= it.tournamentId %>">
           <input type="hidden" name="weekLabel" value="<%= it.weekLabel %>">
+<% if (it.staleTier || it.copied || it.flags.length > 0) { %>
+          <div class="stage-notes">
+<% if (it.staleTier) { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('equip.staleTier') }) %>
+<% } %>
+<% if (it.copied) { %>
+<%~ include('notice', { icon: 'n-i', text: it.t('lineup.copied') }) %>
+<% } %>
+<% for (const flag of it.flags) { %>
+<%~ include('notice', { kind: 'warn', icon: 'n-w', text: flag }) %>
+<% } %>
+          </div>
+<% } %>
           <div class="board">
 <% for (const slot of it.slots) { %>
             <fieldset class="slot<% if (slot.invalid) { %> slot-invalid<% } %>" id="<%= slot.id %>"<% if (slot.describedBy) { %> aria-describedby="<%= slot.describedBy %>"<% } %>>
@@ -69,23 +82,10 @@
             </fieldset>
 <% } %>
           </div>
-<% if (it.staleTier || it.copied || it.flags.length > 0) { %>
-          <div class="stage-notes">
-<% if (it.staleTier) { %>
-<%~ include('notice', { icon: 'n-i', text: it.t('equip.staleTier') }) %>
-<% } %>
-<% if (it.copied) { %>
-<%~ include('notice', { icon: 'n-i', text: it.t('lineup.copied') }) %>
-<% } %>
-<% for (const flag of it.flags) { %>
-<%~ include('notice', { kind: 'warn', icon: 'n-w', text: flag }) %>
-<% } %>
-          </div>
-<% } %>
           <div class="save-bar">
             <a class="button button-small stage-link" href="<%= it.resultsHref %>"><%= it.t('lineup.resultsLink') %></a>
             <p class="save-state save-state-<%= it.saveState.kind %>" data-save-state data-dirty-text="<%= it.t('lineup.state.dirty') %>"><%~ include('icon', { id: stateIcon }) %><span><%= it.saveState.text %></span></p>
-            <button class="button button-primary button-save" type="submit" id="save-lineup"><span class="save-go"><%= it.t('lineup.save') %></span><span class="save-rest" aria-hidden="true"><% if (it.saveState.kind === 'saved') { %><%~ include('icon', { id: 'n-ok' }) %><% } %><%= it.saveState.text %></span></button>
+            <button class="button button-primary button-save" type="submit" id="save-lineup"><span class="save-go"><%= it.t('lineup.save') %></span><span class="save-rest" aria-hidden="true"><%~ include('icon', { id: 'lu' }) %><%= it.saveState.text %><% if (it.saveState.kind === 'saved') { %><%~ include('icon', { id: 'n-ok' }) %><% } %></span></button>
           </div>
         </form>
 <% } %>
