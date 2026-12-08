@@ -77,11 +77,24 @@ describe('item view model (E3)', () => {
     // Player kills and team kills are different goals: they do not share a drawing.
     assert.equal(ids.size, PLAYER_ITEM_STATS.length + COACH_ITEM_STATS.length);
     assert.equal(emblems.split('<symbol ').length - 1, ids.size);
-    // Geometry only, drawn by us: no filter, no gradient, no image, nothing from another origin, no script.
-    assert.doesNotMatch(emblems, /<filter|Gradient|<image|<script|href=|url\(|style=/);
+    // Geometry drawn by us, and two gradients of light laid over it (a sheen across metal, a glow inside enamel):
+    // no filter, no image, nothing from another origin, no script.
+    assert.doesNotMatch(emblems, /<filter|<image|<script|href=|style=/);
+    assert.deepEqual([...new Set([...emblems.matchAll(/url\(([^)]*)\)/g)].map((m) => m[1]))].sort(), ['#e-glow', '#e-sheen']);
+    // A browser resolves those two names in the emblem file or in the page, depending on the browser: both have them,
+    // and they are the same.
+    for (const id of ['e-sheen', 'e-glow']) {
+      const [inFile] = emblems.match(new RegExp(`<(linear|radial)Gradient id="${id}".*?</\\1Gradient>`)) ?? [];
+      assert.ok(inFile, `${id} in the emblem file`);
+      assert.ok(sprite.includes(inFile), `${id} in the page sprite, identical`);
+    }
     // The page sprite keeps the small marks only: the emblems are loaded where items are shown.
     assert.match(sprite, /<!-- E3 item emblems -->/);
     assert.doesNotMatch(sprite, /<symbol id="e-|e-relief|<filter/);
+    for (const [, symbol = ''] of emblems.matchAll(/<symbol [^>]*>(.*?)<\/symbol>/g)) {
+      assert.match(symbol, /fill="url\(#e-sheen\) none"/);
+      assert.match(symbol, /fill="url\(#e-glow\) none"/);
+    }
     for (const id of ['ri-top', 'ri-jgl', 'ri-mid', 'ri-adc', 'ri-sup', 'ri-co', 'ri-any', 'i-clock']) {
       assert.equal(sprite.split(`<symbol id="${id}"`).length - 1, 1, `symbol ${id}`);
     }
@@ -146,17 +159,20 @@ describe('item card markup (E3)', () => {
     assert.match(html, /<svg class="item-glyph" viewBox="0 0 60 60"><use href="\/textures\/item-emblems\.svg#e-damage" width="60" height="60"><\/use><\/svg>/);
     // The bonus banner is outside the clipped frame, so it can hang over its edge.
     assert.match(html, /<\/span><span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span><\/span>$/);
-    // The cost is a coin with its number; the word is read and is in the title, not printed.
-    assert.match(html, /<span class="item-cost" title="Cost"><span class="visually-hidden">Cost <\/span><b>4<\/b><\/span>/);
+    // The cost is counted in coins, one per point, so the reward stays the only large figure; the words are read
+    // and are in the title.
+    assert.match(html, /<span class="item-cost" title="Cost 4"><span class="visually-hidden">Cost 4<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><\/span>/);
+    assert.equal(render(itemView(t, 'en', definition({ tier: 'green' }))).split('<i aria-hidden="true"></i>').length - 1, 1);
     // A long name is fitted one step down (never below it); a short one keeps the full size.
     assert.match(html, /<span class="item-name item-name-long"><b>Damage to champions<\/b><\/span>/);
     assert.match(render(itemView(t, 'en', definition({ stat: 'kills' }))), /<span class="item-name"><b>Kills<\/b><\/span>/);
-    // One data plate: its label row (the role, and "per game") and, under it, the only large number.
-    assert.match(html, /<span class="item-goal"><span class="item-label"><span class="item-role">.*<use href="#ri-top">.*Top<\/span><small aria-hidden="true">\/ game<\/small><\/span><span class="item-goal-line" aria-hidden="true"[^>]*><span class="item-op">≥<\/span> <b>23,000<\/b><\/span>/s);
+    // One goal well: the role is a small prefix, then the number to beat and "per game".
+    assert.match(html, /<span class="item-goal"><span class="item-role">.*<use href="#ri-top">.*Top<\/span><span class="item-goal-line" aria-hidden="true"[^>]*><span class="item-op">≥<\/span> <b>23,000<\/b> <small>\/ game<\/small><\/span>/s);
+    assert.doesNotMatch(html, /item-label/);
     // The tier's name is read (and shown in forced colors); the cost, 1 to 4, tells the tier without colour.
     assert.match(html, /<span class="item-tier">Gold item<\/span>/);
     const text = textOf(html);
-    for (const words of ['Damage to champions', 'Gold item', 'Top', '/ game ≥ 23,000', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
+    for (const words of ['Damage to champions', 'Gold item', 'Top', 'Top ≥ 23,000 / game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
       assert.ok(text.includes(words), `${words} in: ${text}`);
     }
     // The stat line is for the eye; assistive technology reads the sentence, once.
@@ -202,6 +218,15 @@ describe('item card markup (E3)', () => {
     assert.match(off, /^<span class="item t2 item-off"/);
     assert.match(off, /<span class="item-why" id="equip-Top-7-why">/);
     assert.ok(textOf(off).includes(en['equip.reason.duplicate']));
+  });
+
+  test('the reveal size: `reveal: true` marks the item as the size and the silhouette of a player card, same content', () => {
+    const view = itemView(t, 'en', definition());
+    const plain = render(view);
+    const reveal = createEta().render('item.eta', { t, item: view, reveal: true });
+    assert.match(reveal, /^<span class="item t5 item-reveal"/);
+    assert.doesNotMatch(plain, /item-reveal/);
+    assert.equal(textOf(reveal), textOf(plain));
   });
 
   test('the name on the card drops a bracketed abbreviation; the sentence keeps it', () => {

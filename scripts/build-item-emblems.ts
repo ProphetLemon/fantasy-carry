@@ -12,7 +12,7 @@
  * has one specular highlight, on the largest facet that faces the light. Its enamel is emissive: it glows around
  * itself and has a hot core. Metal parts take the inherited `fill` and enamel parts take `currentColor`, so one drawing serves every
  * tier (`public/css/items.css` sets both). Around its foot, a faint swollen copy of its outline is the occlusion
- * where it meets the floor. No filters, no gradients, no images: the relief is geometry, so it holds at any size
+ * where it meets the floor. No filters and no images: the relief is geometry (two gradients of light lie over it), so it holds at any size
  * and costs nothing to draw.
  */
 import { writeFileSync } from 'node:fs';
@@ -36,11 +36,11 @@ const LIGHT: Point = [-0.6, -0.8];
 
 /** Facets by how much they face the light: overlay colour and opacity. Side facets are slightly shaded too. */
 const SHADES = {
-  lit: ['#fff', '.66'],
-  half: ['#fff', '.3'],
-  side: ['#000', '.2'],
-  dim: ['#000', '.5'],
-  dark: ['#000', '.74'],
+  lit: ['#fff', '.8'],
+  half: ['#fff', '.38'],
+  side: ['#000', '.26'],
+  dim: ['#000', '.6'],
+  dark: ['#000', '.86'],
 } as const;
 type Shade = keyof typeof SHADES;
 
@@ -177,7 +177,7 @@ function emblem(id: string, parts: Part[]): string {
   const raised = solid.filter((part) => !part.sunk && part.bevel >= 2.3);
   const out = [`<symbol id="${id}" viewBox="-2 -2 60 60">`];
   const figure = solid.map((part) => path(part.points)).join('');
-  out.push(`<path d="${figure}" fill="#02030a" fill-opacity=".8" transform="${SHADOW}"/>`);
+  out.push(`<path d="${figure}" fill="#02030a" fill-opacity=".92" transform="${SHADOW}"/>`);
   // The occlusion where the object meets the floor: its outline again, swollen and faint, under its body.
   out.push(`<path d="${figure}" fill="#02030a" stroke="#02030a" stroke-width="6" stroke-linejoin="round" opacity=".4" transform="${BODY}"/>`);
   for (const material of ['metal', 'enamel'] as const) {
@@ -204,12 +204,14 @@ function emblem(id: string, parts: Part[]): string {
     for (const shade of Object.keys(SHADES) as Shade[]) {
       if (facets[shade].length > 0) out.push(`<path d="${facets[shade].join('')}" fill="${SHADES[shade][0]}" fill-opacity="${SHADES[shade][1]}"/>`);
     }
-    if (ridges && !part.sunk) out.push(`<path d="${ridges}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".8" stroke-linecap="round"/>`);
-    // The hot core of the enamel, and the band of light on the main metal face (a wide one and its thin echo).
-    if (part.material === 'enamel') out.push(`<path d="${path(shrink(face, 0.5))}" fill="#fff" fill-opacity=".5"/>`);
+    if (ridges && !part.sunk) out.push(`<path d="${ridges}" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="1" stroke-linecap="round"/>`);
+    // Light laid over the geometry: enamel glows from inside (bright core, dark edge), raised metal is polished
+    // (lit toward the key light, shaded away from it). Then the band of light on the main metal face.
+    if (part.material === 'enamel') out.push(`<path d="${outline}" fill="url(#e-glow) none"/>`);
+    else if (!part.sunk) out.push(`<path d="${outline}" fill="url(#e-sheen) none"/>`);
     if (part === main) {
       const bands = sweep(face, -2.2, 3.4) + sweep(face, 1.8, 1.1);
-      out.push(`<path data-sweep="" d="${bands}" fill="#fff" fill-opacity=".4"/>`);
+      out.push(`<path data-sweep="" d="${bands}" fill="#fff" fill-opacity=".34"/>`);
     }
     // The rim light of a part is drawn with the part, so the parts laid over it cover it.
     if (rim && part.material === 'metal') {
@@ -312,6 +314,15 @@ const EMBLEMS: Record<string, Part[]> = {
   ],
 };
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg">${Object.entries(EMBLEMS).map(([id, parts]) => emblem(id, parts)).join('')}</svg>\n`;
+/**
+ * The two gradients of light, in the units of the part they are laid over. A browser looks their names up in this
+ * file or in the page that uses an emblem, depending on the browser, so `src/web/views/icons.eta` repeats them
+ * (a test keeps the two copies identical). Without them an emblem is the same object, less polished.
+ */
+export const LIGHT_GRADIENTS =
+  '<linearGradient id="e-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset=".58" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>' +
+  '<radialGradient id="e-glow" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".32" stop-color="#fff" stop-opacity=".2"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>';
+
+const svg = `<svg xmlns="http://www.w3.org/2000/svg"><defs>${LIGHT_GRADIENTS}</defs>${Object.entries(EMBLEMS).map(([id, parts]) => emblem(id, parts)).join('')}</svg>\n`;
 writeFileSync(OUTPUT, svg);
 console.log(`${OUTPUT.pathname}: ${Object.keys(EMBLEMS).length} emblems, ${svg.length} bytes`);
