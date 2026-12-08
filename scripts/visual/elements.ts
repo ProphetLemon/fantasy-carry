@@ -744,6 +744,7 @@ const e8: ElementSpec = {
         { name: 'final-slots', clip: ['.wr-slots'], pad: 16 },
         { name: 'final-rail', clip: ['.wr-rail'], pad: 16 },
         { name: 'final-status', clip: ['.wr-seal'], pad: 12 },
+        { name: 'final-next', clip: ['.wr-next'], pad: 16 },
       ],
     },
     { url: (world) => week(world, 4).resultsPath, lang: 'es', shots: [{ name: 'final-es' }] },

@@ -79,8 +79,8 @@ function slotsOf(html: string) {
   return [...html.matchAll(/<li class="wr-slot([^"]*)">([\s\S]*?)<\/li>/g)].map(([, classes = '', inner = '']) => ({
     classes: classes.trim().split(/\s+/),
     role: /<span class="wr-role">[\s\S]*?<span class="visually-hidden">([^<]*)<\/span>/.exec(inner)?.[1],
-    /** How the points are lettered: 3 the best slot, 2 a strong one, 1 one that scored, 0 nothing. */
-    grade: Number(/\bwr-g(\d)\b/.exec(classes)?.[1] ?? Number.NaN),
+    /** The shade of the points plate: the bar's length in tenths, rounded up (0: nothing scored). */
+    step: Number(/\bwr-v(\d+)\b/.exec(classes)?.[1] ?? Number.NaN),
     mvp: /<span class="wr-mvp">([\s\S]*?)<\/span>/.exec(inner)?.[1] ?? null,
     name: /<b class="wr-name">([^<]*)<\/b>/.exec(inner)?.[1] ?? null,
     points: /<b class="wr-pts">([^<]*)<\/b>/.exec(inner)?.[1],
@@ -233,12 +233,8 @@ describe('week results: the scoreboard', () => {
     assert.ok(best > 0);
     assert.deepEqual(slots.map((slot) => slot.bar), score.slots.map((slot) => Math.round((Math.max(0, slot.points) / best) * 100)));
     assert.deepEqual(slots.map((slot) => slot.classes.includes('wr-slot-best')), score.slots.map((slot) => slot.points === best));
-    // The best slot wears the MVP crest; every well is lettered by how the slot did.
+    // The best slot wears the MVP crest.
     assert.deepEqual(slots.map((slot) => slot.mvp), score.slots.map((slot) => (slot.points === best ? say('results.mvp') : null)));
-    assert.deepEqual(
-      slots.map((slot) => slot.grade),
-      score.slots.map((slot) => (slot.points === best ? 3 : slot.points / best >= 0.6 ? 2 : slot.points > 0 ? 1 : 0)),
-    );
     // The role is an icon; its name stays for assistive technology only.
     assert.doesNotMatch(html, /<span class="wr-role">(?:(?!<\/li>)[\s\S])*?<span>[^<]/);
     for (const empty of [slots[1]!, slots[3]!, slots[4]!]) {
@@ -294,7 +290,7 @@ describe('week results: the rail of weeks', () => {
     ]);
     // The state is told in words too, never by the look alone.
     assert.ok(weeks[0]!.text.includes(say('results.state.final')));
-    assert.ok(weeks[1]!.text.includes(say('results.state.provisional')));
+    assert.ok(weeks[1]!.text.includes(say('results.state.live')));
     assert.ok(weeks[2]!.text.includes(say('results.state.upcoming')));
   });
 
@@ -424,15 +420,21 @@ describe('week results: dates, ticks and the note', () => {
     assert.ok(!weeks[0]!.text.includes(dayOf(WEEK1_LOCK)), weeks[0]!.text);
   });
 
-  test('the sparkline has a tick for every week of the strip', async () => {
+  test('the sparkline marks every week of the strip and labels only the week on screen', async () => {
     const rank = windowOf(await page('ann', seed.week2, WEEK2_FINAL), 'rank');
-    assert.deepEqual([...rank.matchAll(/<text class="wr-tick[^"]*"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]), ['1', '2', '3', '4']);
+    assert.equal(rank.match(/<path class="wr-tick[ "]/g)?.length, 4);
+    assert.deepEqual(
+      [...rank.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]),
+      [points((await scoreOf('ann', seed.week2, WEEK2_FINAL)).total)],
+    );
+    // Its caption stands above the drawing.
+    assert.ok(rank.indexOf(say('results.form')) < rank.indexOf('<svg class="wr-form"'));
   });
 
-  test('the provisional rule is a quiet line after the call to action, out of the total, said once', async () => {
+  test('the provisional rule is a quiet line inside the frame of the next step, out of the total, said once', async () => {
     const html = await page('ann', seed.week1, WEEK2_FINAL);
     assert.ok(!textOf(windowOf(html, 'total')).includes(say('results.rule')));
-    assert.match(html, /<\/aside>\s*<p class="wr-rule">/);
+    assert.match(html, /<aside class="wr-next(?:(?!<\/aside>)[\s\S])*<p class="wr-rule">/);
     assert.equal(html.split(say('results.rule')).length, 2, 'said once');
   });
 });
@@ -473,39 +475,92 @@ describe('week results: the title band, the rail and the slot list', () => {
   /** What a sighted reader sees of a piece of markup. */
   const seen = (html: string) => textOf(html.replace(/<span class="visually-hidden">[\s\S]*?<\/span>/g, ' '));
 
-  test('the season points sit in the title band, not in the rank panel', async () => {
+  /** The season so far of `name` up to week 2. */
+  const seasonOf = async (name: string) =>
+    (await scoreOf(name, seed.week1, WEEK2_FINAL)).total + (await scoreOf(name, seed.week2, WEEK2_FINAL)).total;
+  const statsOf = (html: string) => [...windowOf(html, 'rank').matchAll(/<p class="wr-stat[^"]*">([\s\S]*?)<\/p>/g)].map((m) => textOf(m[1]!));
+
+  test('the rank panel carries the season points and the points to the rank above; the title band carries neither', async () => {
     const html = await page('ann', seed.week2, WEEK2_FINAL);
-    const aside = /<div class="title-aside">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? assert.fail('no title aside');
-    assert.match(textOf(aside), new RegExp(`^${say('results.seasonPoints')} \\d+\\.\\d$`));
-    assert.ok(!windowOf(html, 'rank').includes(say('results.seasonPoints')));
+    assert.doesNotMatch(html, /class="title-aside"/);
+    const [ann, bob] = [await seasonOf('ann'), await seasonOf('bob')];
+    assert.deepEqual(statsOf(html), [
+      `${points(ann)} ${say('results.seasonPoints')}`,
+      `${points(bob - ann)} ${say('results.toRank', { rank: '1st' })}`,
+    ]);
+    // The leader has no rank above: the second stat says so.
+    assert.deepEqual(statsOf(await page('bob', seed.week2, WEEK2_FINAL)), [
+      `${points(bob)} ${say('results.seasonPoints')}`,
+      say('rk.leading'),
+    ]);
     // No rank yet, nothing to put there.
-    assert.doesNotMatch(await page('ann', seed.week3, WEEK2_LIVE), /class="title-aside"/);
+    assert.deepEqual(statsOf(await page('ann', seed.week3, WEEK2_LIVE)), []);
   });
 
-  test('a week tile shows its name and score; the state word and lock date are not repeated on screen', async () => {
+  const tilesOf = (html: string) =>
+    [...(/<nav class="wr-rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? assert.fail('no rail')).matchAll(/<li class="wr-week [\s\S]*?<\/li>/g)].map((m) => m[0]);
+  const lockDay = (at: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(at);
+
+  test('every week tile has a status line in words under its value, and no unexplained mark', async () => {
     const html = await page('ann', seed.week2, WEEK2_LIVE);
-    const rail = /<nav class="wr-rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? assert.fail('no rail');
     const { weeks } = railOf(html);
-    const tiles = [...rail.matchAll(/<li class="wr-week [\s\S]*?<\/li>/g)].map((m) => seen(m[0]));
-    assert.deepEqual(tiles, weeks.map((week) => (week.score === null ? week.name : `${week.name} ${week.score}`)));
+    assert.deepEqual(tilesOf(html).map(seen), [
+      `Week 1 ${weeks[0]!.score} ${say('results.state.final')}`,
+      `Week 2 ${weeks[1]!.score} ${say('results.state.live')}`,
+      `Week 3 ${say('results.locks', { when: lockDay(WEEK3_LOCK) })}`,
+      `Week 4 ${say('results.locks', { when: lockDay(WEEK4_LOCK) })}`,
+    ]);
+    // The only drawing on a tile is the padlock of a week that has not locked.
+    assert.deepEqual(tilesOf(html).map((tile) => tile.match(/<svg\b/g)?.length ?? 0), [0, 0, 1, 1]);
+    // After the week's last match, before its points are final, it is provisional rather than live.
+    const after = await page('ann', seed.week2, new Date(WEEK2_LOCK.getTime() + 3 * HOUR));
+    assert.ok(seen(tilesOf(after)[1]!).endsWith(say('results.state.provisional')), seen(tilesOf(after)[1]!));
+    assert.ok(seen(tilesOf(await page('ann', seed.week2, WEEK2_LIVE, '?lang=es'))[1]!).endsWith(say('results.state.live', {}, es)));
   });
 
-  test('the coach slot is labelled and the best three slots are tinted', async () => {
+  test('the plates are shaded by one rule, in proportion to the best slot, and the rule is written beside them', async () => {
     const html = await page('ann', seed.week1, WEEK2_FINAL);
     const score = await scoreOf('ann', seed.week1, WEEK2_FINAL);
+    const best = Math.max(...score.slots.map((slot) => slot.points));
+    const slots = slotsOf(html);
+    assert.deepEqual(slots.map((slot) => slot.step), score.slots.map((slot) => Math.ceil(Math.round((Math.max(0, slot.points) / best) * 100) / 10)));
+    // No unlabelled tier of colour.
+    assert.ok(slots.every((slot) => !slot.classes.includes('wr-top') && !slot.classes.some((name) => /^wr-g\d/.test(name))));
+    const list = /<section class="wr-slots">([\s\S]*?)<\/section>/.exec(html)?.[1] ?? assert.fail('no slot section');
+    assert.ok(textOf(list).includes(say('results.scale')));
+    // A lineup in which nothing scored has one shade only, and so no rule to explain.
+    assert.ok(!textOf(await page('eve', seed.week1, WEEK2_FINAL)).includes(say('results.scale')));
+    // Without slots there is nothing to explain.
+    assert.ok(!textOf(await page('dee', seed.week1, WEEK2_FINAL)).includes(say('results.scale')));
+  });
+
+  test('the time to the next lock is drawn as segments and said once as a sentence', async () => {
+    const html = await page('ann', seed.week1, WEEK2_FINAL);
+    const time = formatRemaining(WEEK3_LOCK.getTime() - WEEK2_FINAL.getTime());
+    const timer = /<span class="wr-timer" aria-hidden="true">([\s\S]*?)<\/span>\s*<span class="wr-date">/.exec(html)?.[1] ?? assert.fail('no timer');
+    assert.deepEqual(
+      [...timer.matchAll(/<span><b>(\d+)<\/b><small>([dhm])<\/small><\/span>/g)].map((m) => `${m[1]}${m[2]}`),
+      time.split(' '),
+    );
+    assert.ok(textOf(html).includes(say('results.nextTimer', { week: 'Week 3' })));
+    // A week being played has no countdown.
+    assert.doesNotMatch(await page('ann', seed.week1, WEEK2_LIVE), /class="wr-timer"/);
+  });
+
+  test('the coach slot is labelled', async () => {
+    const html = await page('ann', seed.week1, WEEK2_FINAL);
     assert.match(html, new RegExp(`<b class="wr-name">Alpha</b>(?: <span class="wr-mvp">MVP</span>)? <span class="wr-tag">${say('slot.Coach')}</span>`));
     assert.equal(html.split('class="wr-tag"').length, 2, 'one coach label');
-    const third = [...score.slots.map((slot) => slot.points)].sort((a, b) => b - a)[2]!;
-    assert.deepEqual(slotsOf(html).map((slot) => slot.classes.includes('wr-top')), score.slots.map((slot) => slot.points > 0 && slot.points >= third));
   });
 });
 
 describe('week results: what the page already did still holds', () => {
   test('one h1 with the week, the competition tabs, the rule and every card of the lineup by name', async () => {
+    assert.match(await page('ann', seed.week1, WEEK2_FINAL, '?lang=es'), new RegExp(`<h1>${say('results.weekName', { n: '1' }, es)} · LEC <small>`));
     const html = await page('ann', seed.week1, WEEK2_FINAL);
     assert.equal(html.match(/<h1[ >]/g)?.length, 1);
-    // The title band carries the week's dates: the week itself is named once, by the rail.
-    assert.match(html, /<h1>LEC results <small>17 Jan 2027<\/small><\/h1>/);
+    // The title says which week of which competition; its tag, the days.
+    assert.match(html, /<h1>Week 1 · LEC <small>17 Jan 2027<\/small><\/h1>/);
     assert.match(html, /<nav class="tabs"/);
     const text = textOf(html);
     for (const expected of [say('results.final'), say('results.rule'), 'Bravo Top', 'Alpha Mid', say('results.emptySlot')]) {
