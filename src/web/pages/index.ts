@@ -899,6 +899,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         tier: number | null;
       }[] = [];
       let total = '';
+      /** The week's points as a number (0 without a lineup), for the rail and the sparkline. */
+      let weekTotal = 0;
       let incomplete = false;
       /** The slot that scored the most, named under the scoreboard instead of a second total. */
       let best: { label: string; points: string } | null = null;
@@ -942,6 +944,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           };
         });
         total = formatPoints(score.total, lang);
+        weekTotal = score.total;
         incomplete = score.provisional;
       }
 
@@ -954,13 +957,15 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       // The rail: every week with its state and, from its lock on, the viewer's own score (0 without a lineup).
       const rail = [];
       for (const candidate of weeks) {
-        let points: string | null = null;
+        /** The viewer's points of the week; null until it locks. */
+        let value: number | null = null;
         if (candidate === week) {
-          points = locked ? (lineup ? total : zero) : null;
+          value = locked ? weekTotal : null;
         } else if (isLocked(candidate, clock)) {
           const other = await getLineupForWeek(db, user.id, competition.slug, candidate, clock);
-          points = other ? formatPoints((await scoreLineupForWeek(db, other.id)).total, lang) : zero;
+          value = other ? (await scoreLineupForWeek(db, other.id)).total : 0;
         }
+        const points = value === null ? null : formatPoints(value, lang);
         const state = stateOf(candidate);
         rail.push({
           label: candidate.weekLabel,
@@ -969,6 +974,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           state,
           stateLabel: t(`results.state.${state}`),
           points,
+          value,
         });
       }
       // The rank after this week and its change against the week before: the ranking page's own computation and view
@@ -981,8 +987,6 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         const { entries, mine } = standings(request, ranking, user.id, previous);
         if (mine) {
           const count = new Intl.NumberFormat(lang);
-          const own = ranking.find((entry) => entry.userId === user.id);
-          const behind = own ? ranking.filter((entry) => entry.total < own.total).length : 0;
           standing = {
             rank: count.format(mine.rank),
             suffix: mine.suffix,
@@ -992,16 +996,44 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             of: fill(t('results.rankOf'), { count: count.format(ranking.length) }),
             move: entries.find((entry) => entry.you)?.move ?? null,
             versus: earlier ? fill(t('results.versus'), { week: earlier.weekLabel }) : '',
-            /** Lit cells of the 20-cell field meter: the share of the other members who are behind. */
-            on: Math.round((behind / Math.max(1, ranking.length - 1)) * 20),
           };
         }
       }
       const empties = rows.filter((row) => row.empty).length;
+      const zone = timeZoneOf(request);
+      // The week's days in the title band (the rail names the week): "13 Feb – 14 Feb 2027", in the viewer's zone.
+      const dayOf = (at: Date) =>
+        new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+      const days =
+        week.firstMatchAt && week.lastMatchAt ? formatDateRange(dayOf(week.firstMatchAt), dayOf(week.lastMatchAt), lang) : null;
+      const dates = days === null ? week.weekLabel : dayOf(week.firstMatchAt!) === dayOf(week.lastMatchAt!) ? days.end : `${days.start} – ${days.end}`;
+      // What comes next: the week the lineup page shows (the same rule, `currentWeek`), else the ranking.
+      const upNext = await currentWeek(competition.slug);
+      const next =
+        upNext === null
+          ? { href: `/c/${competition.slug}/ranking`, title: t('results.seasonOver'), when: '', cta: t('results.seasonCta'), open: false }
+          : upNext.lockAt !== null && !isLocked(upNext, clock)
+            ? {
+                href: `/c/${competition.slug}/lineup`,
+                title: fill(t('results.nextLocks'), {
+                  week: upNext.weekLabel,
+                  time: formatRemaining(upNext.lockAt.getTime() - clock.getTime()),
+                }),
+                when: formatInstant(upNext.lockAt, lang, zone),
+                cta: t('results.nextCta'),
+                open: true,
+              }
+            : {
+                href: `/c/${competition.slug}/lineup`,
+                title: fill(t('results.nextLive'), { week: upNext.weekLabel }),
+                when: '',
+                cta: t('results.liveCta'),
+                open: false,
+              };
       return reply.header('cache-control', GET_ONLY_NO_STORE).page('results.eta', {
         title: fill(t('results.documentTitle'), { name: competition.name }),
         heading: fill(t('results.heading'), { name: competition.name }),
-        subheading: week.weekLabel,
+        subheading: dates,
         nav: await nav(context, 'results', week),
         final,
         /** `final`, `provisional` (locked, still scoring) or `upcoming` (not locked yet). */
@@ -1016,8 +1048,9 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         best,
         empties: empties === 0 ? '' : fill(t(empties === 1 ? 'results.empties.one' : 'results.empties.other'), { count: String(empties) }),
         /** When an upcoming week locks, in the viewer's time zone; empty once locked. */
-        locks: !locked && week.lockAt ? fill(t('results.locks'), { when: formatInstant(week.lockAt, lang, timeZoneOf(request)) }) : '',
+        locks: !locked && week.lockAt ? fill(t('results.locks'), { when: formatInstant(week.lockAt, lang, zone) }) : '',
         weeks: rail,
+        next,
       });
     },
   );
