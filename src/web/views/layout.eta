@@ -45,7 +45,9 @@
         <a class="shell-switch" href="/competitions"<% if (it.path === '/competitions') { %> aria-current="page"<% } %>><span class="shell-glyph shell-glyph-cup" aria-hidden="true"></span><span class="shell-label"><%= it.t('nav.competitions') %></span></a>
 <% } %>
 <% if (viewer && nav) { %>
-        <a class="shell-wallet<% if (nav.unopened === 0) { %> is-empty<% } %>" href="/c/<%= nav.slug %>/packs"<% if (nav.daily) { %> data-daily<% } %> title="<%= it.t('nav.wallet').replace('{count}', nav.unopened) %>"><span class="shell-socket" aria-hidden="true"><span class="shell-glyph shell-glyph-pack"></span></span><b aria-hidden="true"><%= nav.unopened %></b><span class="visually-hidden"><%= it.t('nav.wallet').replace('{count}', nav.unopened) %></span></a>
+<% /* Everything waiting to be opened (unopened packs and today's card): one count, and none at all when there is nothing. */
+   const waiting = nav.badge > 0 ? nav.waiting : it.t('nav.packs'); %>
+        <a class="shell-wallet" href="/c/<%= nav.slug %>/packs" title="<%= waiting %>"><span class="shell-socket" aria-hidden="true"><span class="shell-glyph shell-glyph-pack"></span></span><% if (nav.badge > 0) { %><b aria-hidden="true"><%= nav.badge %></b><% } %><span class="visually-hidden"><%= waiting %></span></a>
 <% } %>
         <ul class="shell-lang" aria-label="<%= it.t('footer.language') %>">
 <% for (const option of it.languages) { %>
