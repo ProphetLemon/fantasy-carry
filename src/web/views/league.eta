@@ -9,8 +9,9 @@
 <%~ include('notice', { icon: 'n-ok', text: it.notice }) %>
     </div>
 <% } %>
-    <div class="rk-card rk-hero rk-c<%= it.crest.hue %>">
-<%~ include('ranking', { part: 'crest', crest: it.crest, metal: 'm1' }) %>
+    <div class="rk-card rk-hero rk-f<%= it.mine ? it.mine.place : 0 %> rk-c<%= it.crest.hue %>">
+<%~ include('ranking', { part: 'metals' }) %>
+<%~ include('ranking', { part: 'crest', crest: it.crest, metal: ['rk-steel', 'rk-gold', 'rk-silver', 'rk-bronze'][it.mine ? it.mine.place : 0], ornament: true }) %>
 <% if (it.mine) { %>
 <%~ include('ranking', { part: 'stats', stat: it.mine }) %>
 <%~ include('ranking', { part: 'gap' }) %>

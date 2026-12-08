@@ -352,9 +352,9 @@ describe('leagues list: pinned general ranking and gaps (E6)', () => {
       const res = await rookie.browser.get('/c/lec/leagues?lang=en');
       assert.match(firstCard(res.body), new RegExp(`class="rk-medal rk-m\\d"><span>${rank}<sup>`));
       assert.match(res.body, new RegExp(`<small>${en['rk.toFirst']}</small> <b>\\d[\\d.]*</b>`));
-      assert.equal(en['rk.toFirst'], 'Gap to 1st');
-      assert.doesNotMatch(textOf(res.body), /Ahead of 0 of/, 'nobody is told they are ahead of nobody');
-      assert.match(textOf(res.body), /\d+ players in the running/);
+      assert.doesNotMatch(en['rk.toFirst'], /\d/, 'the card face draws a 1 like an I');
+      assert.doesNotMatch(textOf(res.body), /Ahead of 0/, 'nobody is told they are ahead of nobody');
+      assert.ok(textOf(res.body).includes(en['rk.allToPlay']));
     } finally {
       clock.now = BEFORE_W1;
     }
@@ -374,38 +374,37 @@ describe('leagues page: one title and one focal card (E6)', () => {
     }
   });
 
-  test('exactly one league card is featured: the best placed, and never the general one', async () => {
+  test('before anyone scores no card claims to be my best', async () => {
     const kim = await person('Feature Kim');
-    const rival = await person('Feature Rival');
     await league(kim, 'Second seat', []);
-    await league(rival, 'Only guest', [kim]);
+    await league(await person('Feature Rival'), 'Only guest', [kim]);
     const res = await kim.browser.get('/c/lec/leagues?lang=en');
-    const featured = [...res.body.matchAll(/<li class="rk-card [^"]*\brk-featured\b[^"]*">([\s\S]*?)<h3><a [^>]*>([^<]*)<\/a>/g)];
-    assert.equal(featured.length, 1);
-    // Nobody has scored: the league I own is the place to start.
-    assert.equal(featured[0]?.[2], 'Second seat');
-    assert.doesNotMatch(res.body, /rk-pinned[^"]*rk-featured|rk-featured[^"]*rk-pinned/);
+    assert.doesNotMatch(res.body, /rk-featured|class="rk-best"/);
+    assert.ok(!textOf(res.body).includes(en['rk.best']));
   });
 });
 
-describe('leagues list: every card is built the same way (E6)', () => {
+describe('leagues list: one card template (E6)', () => {
   /** The markup of each league card of the row, the general one included. */
   const cards = (html: string) => (html.split('<ul class="rk-grid">')[1] ?? '').split(/(?=<li class="rk-card)/).filter((card) => card.includes('<h3>'));
 
-  test('one role ribbon, one footer shape, and no frame class that follows the rank', async () => {
+  test('one role tag in the colour of the role, and one footer with two counts', async () => {
     const lee = await person('Ribbon Lee');
     await league(lee, 'Lee owns this');
     await league(await person('Ribbon Host'), 'Lee visits this', [lee]);
     const res = await lee.browser.get('/c/lec/leagues?lang=en');
     const list = cards(res.body);
     assert.deepEqual(
-      list.map((card) => textOf(/<span class="rk-ribbon">([\s\S]*?)<\/span><\/span>/.exec(card)?.[1] ?? '').trim()),
-      [en['rk.public'], en['leagues.owner'], en['rk.member']],
+      list.map((card) => {
+        const ribbon = /<span class="rk-ribbon rk-r-(\w+)">([\s\S]*?)<\/span><\/span>/.exec(card);
+        return [ribbon?.[1], textOf(ribbon?.[2] ?? '').trim()];
+      }),
+      [['public', en['rk.public']], ['owner', en['leagues.owner']], ['member', en['rk.member']]],
     );
     for (const card of list) {
-      assert.equal(card.match(/class="rk-ribbon"/g)?.length, 1);
-      assert.match(card, /<div class="rk-seats">[\s\S]*?class="rk-dots"[\s\S]*?<p><b>[^<]+<\/b>/);
-      assert.doesNotMatch(card, /\brk-f\d\b|rk-free/);
+      assert.equal(card.match(/class="rk-ribbon /g)?.length, 1);
+      assert.match(card, /<div class="rk-seats">[\s\S]*?class="rk-dots"[\s\S]*?<p><b>[^<]+<\/b> <small>[^<]+<\/small><\/p>/);
+      assert.doesNotMatch(card, /rk-free/);
     }
   });
 
@@ -416,6 +415,39 @@ describe('leagues list: every card is built the same way (E6)', () => {
     assert.match(aside, /class="rk-total"[\s\S]*?<details class="rk-help">[\s\S]*?<summary class="button button-icon">/);
     assert.ok(textOf(aside).includes(en['leagues.intro']));
     assert.match(res.body, /<div class="rk-page">\s*<div class="rk-head">\s*<nav/);
+  });
+});
+
+describe('leagues list: the standing is read from the card (E6)', () => {
+  test('frames follow my rank, and one league, my best, is marked and says so', async () => {
+    clock.now = BEFORE_W1;
+    const ace = await person('Best Ace');
+    const pal = await person('Best Pal');
+    const lineup = {
+      tournamentId: String(seed.tournamentId),
+      weekLabel: 'Week 1',
+      Top: String(seed.player('Alpha', 'Top')),
+      Jungle: String(seed.player('Alpha', 'Jungle')),
+      Mid: String(seed.player('Bravo', 'Mid')),
+      Bot: String(seed.player('Charlie', 'Bot')),
+      Support: String(seed.player('Delta', 'Support')),
+      coach: String(seed.team.Charlie),
+    };
+    assert.equal((await ace.browser.post('/c/lec/lineup', lineup)).statusCode, 200);
+    await league(pal, 'Hosted by a pal', [ace]);
+    await league(ace, 'Hosted by me', [pal]);
+    try {
+      clock.now = AFTER_W1;
+      const res = await ace.browser.get('/c/lec/leagues?lang=en');
+      const featured = [...res.body.matchAll(/<li class="rk-card rk-f(\d) [^"]*\brk-featured\b[^"]*">([\s\S]*?)<h3><a [^>]*>([^<]*)<\/a>/g)];
+      assert.equal(featured.length, 1);
+      assert.deepEqual([featured[0]?.[1], featured[0]?.[3]], ['1', 'Hosted by me'], 'first in both: the one I own');
+      assert.equal(res.body.match(/class="rk-best"/g)?.length, 1);
+      assert.ok(textOf(featured[0]?.[2] ?? '').includes(en['rk.best']));
+      assert.equal(res.body.match(/<li class="rk-card rk-f1 /g)?.length, 2, 'both leagues I lead have the first-place metal');
+    } finally {
+      clock.now = BEFORE_W1;
+    }
   });
 });
 

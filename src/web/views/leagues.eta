@@ -20,12 +20,14 @@
 <% } %>
     <section class="rk-stage" aria-labelledby="my-leagues-heading">
       <h2 class="visually-hidden" id="my-leagues-heading"><%= it.t('leagues.mine') %></h2>
+<%~ include('ranking', { part: 'metals' }) %>
       <ul class="rk-grid">
 <%/* Pinned first: where I stand among everyone. */%>
-        <li class="rk-card rk-pinned">
+        <li class="rk-card rk-pinned rk-f<%= it.general.place %>">
+          <span class="rk-rim" aria-hidden="true"></span>
+          <span class="rk-ribbon rk-r-public"><span><%= it.t('rk.public') %></span></span>
           <div class="rk-banner">
-            <span class="rk-ribbon"><span><%= it.t('rk.public') %></span></span>
-<%~ include('ranking', { part: 'crest', crest: it.general.crest, metal: 'm1' }) %>
+<%~ include('ranking', { part: 'crest', crest: it.general.crest, metal: ['rk-steel', 'rk-gold', 'rk-silver', 'rk-bronze'][it.general.place], ornament: true }) %>
           </div>
           <h3><a href="/c/<%= it.slug %>/ranking"><%= it.t('rk.general') %></a></h3>
 <% if (it.general.scored) { %>
@@ -38,13 +40,14 @@
 <% } %>
         </li>
 <% for (const league of it.leagues) { %>
-        <li class="rk-card rk-c<%= league.crest.hue %><% if (league.featured) { %> rk-featured<% } %>">
+        <li class="rk-card rk-f<%= league.mine.place %> rk-c<%= league.crest.hue %><% if (league.featured) { %> rk-featured<% } %>">
+          <span class="rk-rim" aria-hidden="true"></span>
+          <span class="rk-ribbon rk-r-<%= league.isOwner ? 'owner' : 'member' %>"><span><%= it.t(league.isOwner ? 'leagues.owner' : 'rk.member') %></span></span>
 <% if (league.featured) { %>
-          <span class="rk-sheen" aria-hidden="true"></span>
+          <span class="rk-best"><span><%= it.t('rk.best') %></span></span>
 <% } %>
           <div class="rk-banner">
-            <span class="rk-ribbon"><span><%= it.t(league.isOwner ? 'leagues.owner' : 'rk.member') %></span></span>
-<%~ include('ranking', { part: 'crest', crest: league.crest, metal: 'm1' }) %>
+<%~ include('ranking', { part: 'crest', crest: league.crest, metal: ['rk-steel', 'rk-gold', 'rk-silver', 'rk-bronze'][league.mine.place], ornament: true }) %>
           </div>
           <h3><a href="<%= league.href %>"><%= league.name %></a></h3>
 <%~ include('ranking', { part: 'tile', tile: league }) %>
@@ -61,12 +64,10 @@
           <details<% if (it.error) { %> open<% } %>>
             <summary>
               <span class="rk-banner">
-<%~ include('ranking', { part: 'crest', crest: { letters: '+', hue: 0, shape: 0, mark: 3 }, metal: 'm1' }) %>
+<%~ include('ranking', { part: 'crest', crest: { letters: '+', hue: 0, shape: 0, mark: 3 }, metal: 'rk-steel' }) %>
               </span>
               <span class="rk-new-title"><%= it.t('leagues.createHeading') %></span>
-<% for (const perk of it.perks) { %>
-              <span class="rk-perk"><%~ include('icon', { id: 'n-ok' }) %><%= perk %></span>
-<% } %>
+              <span class="rk-line"><%= it.createLine %></span>
               <span class="button button-primary" aria-hidden="true"><%= it.t('leagues.createButton') %></span>
             </summary>
             <form class="stack" method="post" action="/c/<%= it.slug %>/leagues">
@@ -82,6 +83,9 @@
 <% } %>
           <form class="rk-code" method="post" action="/leagues/join">
             <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+            <span class="rk-banner">
+<%~ include('ranking', { part: 'crest', crest: { letters: '', hue: 0, shape: 1, mark: 3 }, metal: 'rk-steel' }) %>
+            </span>
             <label for="join-code"><%= it.t('rk.haveInvite') %></label>
             <input class="input" id="join-code" name="code" type="text" required maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="<%= it.t('rk.codePlaceholder') %>">
             <button class="button" type="submit"><%= it.t('rk.joinWithCode') %></button>
