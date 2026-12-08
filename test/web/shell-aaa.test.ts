@@ -187,6 +187,8 @@ describe('header: signed in', () => {
     const wallet = link(bar, 'shell-wallet') ?? assert.fail(bar);
     assert.match(wallet, /^<a class="shell-wallet" href="\/c\/lec\/packs"/);
     assert.match(wallet, /<b aria-hidden="true">1<\/b>/);
+    // The pack sits in the shell's socket, the same one the avatar uses.
+    assert.match(wallet, /<span class="shell-socket" aria-hidden="true"><span class="shell-glyph shell-glyph-pack"><\/span><\/span>/);
     // The same words as a tooltip, for a pointer.
     assert.ok(wallet.includes(` title="${say('nav.wallet', { count: '1' })}"`), wallet);
     // A count and a link to the packs page: packs are never bought, so nothing reads as "get more".
@@ -253,8 +255,10 @@ describe('competition logo in the switch and its credit (ADR 0015)', () => {
     for (const url of ['/c/lec/lineup?lang=en', '/c/lec/ranking?lang=en', '/c/lec/packs?lang=en']) {
       const bar = header((await browser.get(url)).body);
       const competitions = link(bar, 'shell-switch') ?? assert.fail(`${url}: no switch`);
-      assert.match(competitions, /^<a class="shell-switch" href="\/competitions">/, url);
-      assert.ok(competitions.includes(`<span class="visually-hidden">Competitions: </span><span class="shell-logo">${IMG}</span>`), competitions);
+      // The full name is the tooltip and, through the image's alt, the accessible name.
+      assert.match(competitions, /^<a class="shell-switch" href="\/competitions" title="LEC">/, url);
+      // The file as published (ADR 0015): the whole logo, with no text of ours beside it.
+      assert.ok(competitions.includes(`<span class="visually-hidden">Competitions: </span><span class="shell-logo">${IMG}</span><span class="shell-caret" aria-hidden="true"></span></a>`), competitions);
       assert.doesNotMatch(competitions, /shell-comp/, `${url}: the logo replaces the tag`);
       // Only there: never in our brand lockup, and nowhere else in the bar.
       assert.equal(bar.match(/<img\b/g)?.length, 1, url);
@@ -501,11 +505,11 @@ describe('shell stylesheet (base.css as served)', () => {
     assert.doesNotMatch(rule('.shell-logo'), /background:/);
   });
 
-  test('the daily card is a star seated inside the framed badge, not a number that differs from the wallet', () => {
-    // The badge keeps its own frame: only its number goes.
-    assert.match(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge \{[^}]*font-size:\s*0;[^}]*\}/);
-    assert.doesNotMatch(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge \{[^}]*clip-path/);
-    assert.match(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge::before \{[^}]*content:\s*"";[^}]*clip-path:\s*polygon/);
+  test('the daily card is a faceted gem pip in the tab corner, not a number that differs from the wallet', () => {
+    const pip = rule('body:has(.shell-wallet[data-daily]) .tabs .badge');
+    for (const part of [/position:\s*absolute/, /top:\s*[2-4]px/, /right:\s*[2-4]px/, /font-size:\s*0/, /clip-path:\s*polygon/]) assert.match(pip, part);
+    assert.match(rule('body:has(.shell-wallet[data-daily]) .tabs .badge::before'), /conic-gradient/, 'facets');
+    assert.match(rule('body:has(.shell-wallet[data-daily]) .tabs .badge::after'), /#fff/, 'its own specular');
   });
 
   test('the cluster is one bevelled capsule: the tray has the frame, its cells only dividers', () => {
@@ -523,6 +527,57 @@ describe('shell stylesheet (base.css as served)', () => {
   test('the title band has no striped fill', () => {
     const band = /> h1::before \{\s*inset:[^}]*\}/.exec(css)?.[0] ?? assert.fail('no band');
     assert.doesNotMatch(band, /repeating-|11[05]deg/);
+  });
+
+  test('a competition logo is never cropped or recomposed, and stays at least 28 px tall at every width', () => {
+    assert.match(rule('.shell-logo img'), /object-fit:\s*contain/);
+    assert.doesNotMatch(css, /shell-logo-lead|shell-acronym/);
+    const blocks = [...css.matchAll(/\.shell-logo img \{([^}]*)\}/g)].map((m) => m[1] ?? '');
+    for (const block of blocks) {
+      assert.doesNotMatch(block, /object-fit:\s*cover|object-position|aspect-ratio|clip-path/);
+      const height = /(?<![-\w])height:\s*([\d.]+)rem/.exec(block)?.[1];
+      if (height) assert.ok(Number(height) >= 1.75, `height ${height}rem`);
+      // The LES file is 384 x 98: below 6.875rem wide it would be under 28 px tall.
+      const width = /max-width:\s*([\d.]+)rem/.exec(block)?.[1];
+      if (width) assert.ok(Number(width) >= 6.875, `max-width ${width}rem`);
+    }
+  });
+
+  test('the current language is a gold underline, never a blue chip', () => {
+    assert.match(rule('.shell-lang a[aria-current]'), /color:\s*var\(--gold-hi\)/);
+    const mark = rule('.shell-lang a[aria-current]::before');
+    assert.match(mark, /height:\s*[23]px/);
+    assert.match(mark, /background:\s*var\(--gold-plate\)/);
+  });
+
+  test('one gold socket for the brand coin, the pack and the avatar', () => {
+    const socket = rule('.shell-socket,\n.shell-avatar');
+    assert.match(socket, /clip-path:\s*var\(--hex\)/);
+    assert.match(socket, /background:\s*var\(--gold-metal\)/);
+    assert.match(rule('.brand .brand-mark'), /background:\s*var\(--gold-metal\)/);
+  });
+
+  test('the current tab is a bevelled plate casting light into the band; the others are 70% white', () => {
+    assert.match(css, /\.tabs a\[aria-current\] \{[^}]*box-shadow:\s*inset 0 1px 0 #fff/);
+    assert.match(css, /\.tabs li:has\(\[aria-current\]\)::before \{[^}]*radial-gradient/);
+    assert.match(rule('.tabs a'), /color:\s*#ffffffb3/);
+  });
+
+  test('body and meta type are tokens, set in the shell: from tablet up the context line is tracked capitals', () => {
+    assert.match(css, /--font-body:[^;]*Seravek[^;]*sans-serif;/);
+    assert.match(css, /--font-meta:/);
+    const context = rule(':where(body:not(:has(.rk, .stage, .vault, .forge, .own-title)) main) > h1 + .title-context');
+    assert.match(context, /var\(--font-meta\)/);
+    // A phone keeps sentence case: tracked capitals would cut the sentence short there.
+    assert.match(css, /> h1 \+ \.title-context \{[^}]*letter-spacing:\s*var\(--tracking-meta\);[^}]*text-transform:\s*uppercase;/);
+    assert.match(rule('.site-footer'), /font-family:\s*var\(--font-body\)/);
+    assert.match(rule('.shell-profile'), /var\(--font-body\)/);
+  });
+
+  test('the divider after the brand has no stud, and the section emblem sits in a socket', async () => {
+    const divider = await app.inject({ method: 'GET', url: '/textures/brand-rule.svg' });
+    assert.doesNotMatch(divider.body, /<path/);
+    assert.match(css, /> h1::after \{[^}]*url\("\/textures\/shell-socket\.svg"\)/);
   });
 
   test('the shared components other pages consume keep their names', () => {

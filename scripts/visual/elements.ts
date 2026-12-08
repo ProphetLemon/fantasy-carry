@@ -219,6 +219,20 @@ const KIT: Action = {
   })()`,
 };
 
+/** Replaces the logo in the switch with the LES's, when the competitions list shows it. */
+const LES_SWITCH: Action = {
+  do: 'eval',
+  script: `(async () => {
+    const list = new DOMParser().parseFromString(await (await fetch('/competitions')).text(), 'text/html');
+    const shown = document.querySelector('.shell-logo img');
+    // The list's logos are decorative (empty alt): the LES's is the one that is not the LEC's, already shown.
+    const les = [...list.querySelectorAll('main img[src^="/competitions/"]')].find((img) => img.getAttribute('src') !== shown?.getAttribute('src'));
+    if (!les || !shown) throw new Error('no LES logo to preview');
+    for (const name of ['src', 'width', 'height']) shown.setAttribute(name, les.getAttribute(name));
+    await shown.decode();
+  })()`,
+};
+
 const e0: ElementSpec = {
   id: 'E0',
   title: 'Menus and global UI shell: bar, tabs, title band, phone bar, shared components, footer',
@@ -262,6 +276,9 @@ const e0: ElementSpec = {
         },
       ],
     },
+    // Design preview only: the seed has no LES member, so the LES's own file (taken from the competitions list) is put
+    // in the switch to check the widest logo in the bar.
+    { url: lec('packs'), as: 'casual', viewports: ['mobile', 'tablet', 'laptop', 'desktop'], shots: [{ name: 'les-switch-preview', clip: ['#vc-top'], pad: 0, actions: [LES_SWITCH, topStrip(220)] }] },
     // Signed in, outside a competition: the switch is the plain link, there are no tabs and no wallet.
     { url: '/competitions', viewports: ['mobile', 'desktop'], shots: [{ name: 'competitions-top', clip: ['#vc-top'], pad: 0, actions: [topStrip(220)] }] },
     { url: '/account', viewports: ['desktop'], shots: [{ name: 'account-top', clip: ['#vc-top'], pad: 0, actions: [topStrip(220)] }] },
