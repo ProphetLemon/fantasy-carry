@@ -69,6 +69,8 @@ describe('item view model (E3)', () => {
         // crosses the face of the metal.
         assert.match(symbol, /fill="none" stroke="currentColor" stroke-opacity="[.\d]+" stroke-width="[6-9]"/, `${view.emblem}: enamel glow`);
         assert.match(symbol, /data-sweep/, `${view.emblem}: specular sweep`);
+        // A rim highlight along the edges that face the key light: the figure again, nudged up and left, under it.
+        assert.match(symbol, /<path data-rim="" d="[^"]+" [^>]*transform="translate\(-[.\d]+ -[.\d]+\)"/, `${view.emblem}: rim highlight`);
         // Two materials: the metal takes the inherited fill, the enamel takes the current colour.
         assert.match(symbol, /fill="currentColor"/, `${view.emblem}: enamel`);
         ids.add(view.emblem);
@@ -179,7 +181,7 @@ describe('item card markup (E3)', () => {
     assert.match(html, /<span class="item-rank" aria-hidden="true"><svg class="icon"[^>]*><use href="#t5">/);
     assert.match(html, /<span class="item-tier">Gold item<\/span>/);
     // One goal well: the role as a small prefix, then the number to beat and "per game".
-    assert.match(html, /<span class="item-goal"><span class="item-role" title="Top">.*<use href="#ri-top">.*<span>Top<\/span><\/span><span class="item-goal-line" aria-hidden="true"[^>]*><span class="item-op">≥<\/span> <b>23,000<\/b> <small>\/ game<\/small><\/span>/s);
+    assert.match(html, /<span class="item-goal item-goal-long"><span class="item-role" title="Top">.*<use href="#ri-top">.*<span>Top<\/span><\/span><span class="item-goal-line" aria-hidden="true"[^>]*><span class="item-op"><span class="visually-hidden">≥<\/span><\/span> <b>23,000<\/b> <small>\/ game<\/small><\/span>/s);
     assert.doesNotMatch(html, /item-label/);
     const text = textOf(html);
     for (const words of ['Damage to champions', 'Gold item', 'Top', 'Top ≥ 23,000 / game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
@@ -239,6 +241,15 @@ describe('item card markup (E3)', () => {
     assert.equal(textOf(reveal), textOf(plain));
   });
 
+  test('the sign is drawn by us (the card face has no ≥ or ≤) and a long threshold takes the smaller size', () => {
+    const atMost = render(itemView(t, 'en', definition({ stat: 'deaths', op: '<=', threshold: 3.5, role: null })));
+    assert.match(atMost, /<span class="item-op item-op-le"><span class="visually-hidden">≤<\/span><\/span>/);
+    // Four characters or fewer keep the full size; five digits do not crowd the well.
+    assert.doesNotMatch(atMost, /item-goal-long/);
+    assert.doesNotMatch(render(itemView(t, 'en', definition({ stat: 'cs', threshold: 320 }))), /item-goal-long/);
+    assert.match(render(itemView(t, 'en', definition({ threshold: 14000 }))), /<span class="item-goal item-goal-long">/);
+  });
+
   test('the name on the card drops a bracketed abbreviation; the sentence keeps it', () => {
     const cs = itemView(t, 'en', definition({ stat: 'cs', threshold: 320, role: 'Mid' }));
     assert.equal(cs.name, 'Creep score');
@@ -287,6 +298,19 @@ describe('item style (E3; NFR-PERF-3, accessibility)', () => {
     }
     // Our own textures, and the tier metals of the page sprite (the emblems are filled with them).
     for (const [, url = ''] of css.matchAll(/url\(["']?([^"')]*)["']?\)/g)) assert.match(url, /^(\/textures\/[a-z0-9-]+\.(svg|webp)|#m[2-5])$/, url);
+  });
+
+  test('equipped is lit inside the frame (the gutters stay clean), and the two top tiers have a surface of their own', async () => {
+    const css = await readFile(STYLE, 'utf8');
+    // The only shadow an item casts outside itself is the one every item casts: no halo on an equipped one.
+    assert.doesNotMatch(css, /\.is-equipped::(before|after)/);
+    assert.match(css, /\.is-equipped \.item-panel::before/);
+    for (const [name, tier] of [['item-holo', 4], ['item-foil', 5]] as const) {
+      assert.match(css, new RegExp(`\\.item\\.t${tier} \\{[^}]*/textures/${name}\\.svg`), `tier ${tier}`);
+      const texture = await readFile(new URL(`../../public/textures/${name}.svg`, import.meta.url), 'utf8');
+      assert.ok(texture.length < 1_000, `${name} is ${texture.length} bytes`);
+      assert.doesNotMatch(texture, /<script|href=|<image/);
+    }
   });
 
   test('the new strings exist in both catalogs', () => {

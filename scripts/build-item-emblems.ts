@@ -188,6 +188,9 @@ function emblem(id: string, parts: Part[]): string {
   }
   // The band of light crosses the face of the main metal part: the largest one.
   const main = raised.filter((part) => part.material === 'metal').sort((a, b) => Math.abs(signedArea(b.points)) - Math.abs(signedArea(a.points)))[0];
+  // The rim highlight: the figure's outline in light, nudged toward the key light and laid under the figure, so it
+  // shows only along the edges that face the light. It parts the object from whatever is behind it.
+  out.push(`<path data-rim="" d="${figure}" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" opacity=".9" transform="translate(-1.2 -1.5)"/>`);
   let highlight: { quad: Point[]; area: number } | null = null;
   for (const part of parts) {
     if (part.material === 'void') {
