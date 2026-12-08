@@ -29,8 +29,8 @@
     <p class="hero-sub"><%= it.t('home.subhead') %></p>
     <section class="panel sign-in" aria-labelledby="sign-in-heading">
       <div class="gate">
-      <p class="alpha-badge"><%= it.t(it.inviteRequired ? 'home.alphaInviteOnly' : 'home.alpha') %></p>
-      <a class="cta cta-gold play" href="#sign-in-heading"><%= it.t('home.playFree') %></a>
+        <a class="cta cta-gold play" href="#sign-in-heading"><%= it.t('home.playFree') %></a>
+      </div>
 <% if (it.inviteRequired) { %>
       <form class="ways ways-invite" method="get">
         <h2 id="sign-in-heading" tabindex="-1"><%= it.t('home.signInHeading') %></h2>
@@ -65,7 +65,7 @@
         <p class="hero-legal"><a href="/privacy"><%= it.t('home.privacyLink') %></a></p>
       </div>
 <% } %>
-      </div>
+      <p class="alpha-badge"><%= it.t(it.inviteRequired ? 'home.alphaInviteOnly' : 'home.alpha') %></p>
     </section>
 <% } %>
     <ul class="hero-fan" aria-label="<%= it.t('home.fanLabel') %>">

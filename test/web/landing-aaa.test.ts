@@ -120,11 +120,14 @@ describe('the hand of cards', () => {
     }
   });
 
-  test('a hand in three dimensions: yawed in perspective, the gold card 1.15 times its neighbours, then about 5% a step', async () => {
+  test('one arc and one vanishing point: constant angular steps, bases on a curve, the gold card 1.15 times its neighbours, then about 5% a step', async () => {
     const wide = wideOf(await read());
-    assert.match(wide, /li:nth-child\(n\) \{[^}]*perspective\([^)]+\) rotateY\(calc\(var\(--i\) \* var\(--yaw\)\)\)/);
-    assert.match(wide, /--yaw: \d+deg;/);
-    assert.match(wide, /--turn: [\d.]+deg;/);
+    assert.match(wide, /\n {2}\.hero-fan \{[^}]*perspective: \d+rem;[^}]*\}/, 'the hand shares one perspective');
+    const card = /li:nth-child\(n\) \{([^}]*)\}/.exec(wide)?.[1] ?? '';
+    assert.doesNotMatch(card, /perspective\(/, 'no vanishing point of its own');
+    assert.match(card, /var\(--d\) \* var\(--d\) \* /, 'the bases fall as the square of the place: an arc');
+    assert.match(card, /rotate\(calc\(var\(--i\) \* var\(--turn\)\)\)/, 'the same angle at every step');
+    assert.match(card, /transform-origin: 50% 100%;/);
     assert.match(wide, /li:nth-child\(1\) \{ --i: -4;/);
     assert.match(wide, /li:nth-child\(9\) \{ --i: 4;/);
     const scale = (n: number) => Number(new RegExp(`li:nth-child\\(${n}\\) \\{[^}]*--s: ([\\d.]+);`).exec(wide)?.[1]);
@@ -139,9 +142,14 @@ describe('the hand of cards', () => {
     assert.match(await read(), /-webkit-box-reflect: below [^;]*linear-gradient\(rgba\(0, 0, 0, 0\) 7[5-9]%/);
   });
 
-  test('the alpha tag sits on the action, and the privacy link waits with the sign-in options, not in the hero', async () => {
+  test('the alpha is a status line under the action, and the privacy link waits with the sign-in options', async () => {
     const panel = signInOf((await bare.inject({ method: 'GET', url: '/?lang=en' })).body);
-    assert.match(panel, /<div class="gate">\s*<p class="alpha-badge">[^<]+<\/p>\s*<a class="cta cta-gold play"/);
+    assert.match(panel, /<div class="gate">\s*<a class="cta cta-gold play"[^>]*>[^<]*<\/a>\s*<\/div>/, 'nothing on top of the action');
+    assert.ok(panel.indexOf('<p class="alpha-badge">') > panel.indexOf('class="ways"'), 'under the action, and under the options that take its place');
+    const rule = /\n\.alpha-badge \{([^}]*)\}/.exec(await read())?.[1] ?? '';
+    assert.doesNotMatch(rule, /position: absolute/, 'in the flow, not stuck on a corner');
+    assert.match(rule, /var\(--font-meta\)/);
+    assert.match(await read(), /\n\.hero-sub \{[^}]*var\(--font-body\)/, 'the shell\'s type');
     const tray = /<div class="ways">[\s\S]*?<\/div>/.exec(panel)?.[0] ?? '';
     assert.match(tray, /<p class="hero-legal"><a href="\/privacy">/, 'with the options, before anyone signs in');
     assert.equal(panel.match(/href="\/privacy"/g)?.length, 1);
