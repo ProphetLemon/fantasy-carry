@@ -25,6 +25,10 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L23 (2026-12-08, parent):
+  - **Blind results.** E0 r3 **6–4** (`round-3-E0.md`); the competition logo's light plate is now a defect flagged by two reviewers in a row. E6 r6 (eacb178) is under blind review.
+  - **Performance follow-up (V4).** The layout links every element's stylesheet on every page, now about 83 KB gzip of CSS in total. The NFR-PERF-3 test still passes, but the CSS grows every round; consider per-page stylesheets.
+  - **Pack counts.** The PACKS badge counts unopened packs plus the ready daily card, while the wallet counts packs only. Both are correct but read as a mismatch side by side; E0 r4 gives the daily card its own mark.
 - L22 (2026-12-08, parent):
   - **Round 2 blind results.** No reviewer was impressed.
     - E8 results **7–2** (`round-2-E8.md`).
