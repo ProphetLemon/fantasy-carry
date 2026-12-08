@@ -106,7 +106,9 @@ main:has(> .hero-stage) {
   transform-origin: 50% 0;
 }
 
-/* Haze lying on the deck and drifting across the beams. */
+/* Haze lying on the deck, across the beams. It holds still: a drift, even by transform, made the compositor redraw the
+   whole blended, masked and blurred stage on every frame, which a modest machine could not keep up with (measured
+   2026-12-08 at a 6x-throttled CPU: 16 fps drifting, 60 fps still). */
 .hero-stage > .stage-haze {
   inset: auto 0 calc(var(--floor) - 3.5rem);
   height: 15rem;
@@ -115,17 +117,15 @@ main:has(> .hero-stage) {
   opacity: 0.6;
   -webkit-mask: linear-gradient(rgba(0, 0, 0, 0), #000 55%, #000 74%, rgba(0, 0, 0, 0));
   mask: linear-gradient(rgba(0, 0, 0, 0), #000 55%, #000 74%, rgba(0, 0, 0, 0));
-  animation: stage-haze 90s linear infinite;
 }
 
-/* Dust in the beams: two depths, rising at two speeds. */
+/* Dust in the beams: two depths, still for the same reason. */
 .hero-stage > .stage-dust {
   inset: 0 0 var(--floor);
   background: url("/textures/landing-dust.svg") 0 0 / 26rem, url("/textures/landing-dust.svg") 9rem 5rem / 15rem;
   opacity: 0.75;
   -webkit-mask: radial-gradient(ellipse 70% 78% at 50% 40%, #000 20%, rgba(0, 0, 0, 0) 100%);
   mask: radial-gradient(ellipse 70% 78% at 50% 40%, #000 20%, rgba(0, 0, 0, 0) 100%);
-  animation: stage-dust 80s linear infinite;
 }
 
 /* A narrow screen takes a narrower shaft, or it would be a wash over the whole hall. */
@@ -160,18 +160,6 @@ main:has(> .hero-stage) {
   background: url("/textures/grain.svg") 0 0 / 11.25rem;
   mix-blend-mode: overlay;
   opacity: 0.5;
-}
-
-@keyframes stage-haze {
-  to {
-    background-position: -60rem 50%;
-  }
-}
-
-@keyframes stage-dust {
-  to {
-    background-position: 0 -26rem, 9rem -25rem;
-  }
 }
 
 @keyframes stage-parallax {
@@ -422,25 +410,30 @@ main:has(> .hero-fan) > h1 small {
   clip-path: polygon(calc(var(--play-cut) - 3px) 0, calc(100% - var(--play-cut) + 3px) 0, 100% calc(var(--play-cut) - 3px), 100% calc(100% - var(--play-cut) + 3px), calc(100% - var(--play-cut) + 3px) 100%, calc(var(--play-cut) - 3px) 100%, 0 calc(100% - var(--play-cut) + 3px), 0 calc(var(--play-cut) - 3px));
 }
 
+/* The sheen: a band 2.6 times the button's width (clipped by its cut), crossing it by transform so the button is never
+   repainted; three passes after the page opens, then the page holds still and costs nothing. -80% and 18.46% of the
+   band are where `background-position` 130% and -30% used to put it. */
 .play::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(108deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0) 60%) 130% 0 / 260% 100% no-repeat;
+  inset: 0 auto 0 0;
+  width: 260%;
+  background: linear-gradient(108deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0) 60%);
   mix-blend-mode: soft-light;
   pointer-events: none;
-  animation: play-sheen 3.8s ease-in-out infinite;
+  transform: translateX(-80%);
+  animation: play-sheen 3.8s ease-in-out 3 forwards;
 }
 
 @keyframes play-sheen {
   0%,
   35% {
-    background-position: 130% 0;
+    transform: translateX(-80%);
   }
 
   70%,
   100% {
-    background-position: -30% 0;
+    transform: translateX(18.46%);
   }
 }
 
@@ -822,9 +815,11 @@ button.way:hover {
   filter: drop-shadow(0 0 0.28rem rgba(255, 236, 160, 0.95)) drop-shadow(0 0 1.5rem rgba(255, 186, 62, 0.7));
 }
 
+/* Once, as the line is dealt: an endless sweep of an inherited number restyled and repainted the whole card (and its
+   two drop shadows) on every frame, which a modest machine could not keep up with. */
 .hero-fan > li:nth-child(5) .card:not(.is-live) {
   --mx: var(--fan-foil);
-  animation: fan-foil 5.6s ease-in-out infinite;
+  animation: fan-foil 2.4s 0.5s ease-out both;
 }
 
 /* A card under the pointer comes to the front of the line, fully lit. */
@@ -844,19 +839,14 @@ button.way:hover {
   }
 }
 
-/* In from the right, at rest, out to the left. */
+/* In from the right, then at rest. */
 @keyframes fan-foil {
-  0% {
+  from {
     --fan-foil: 2;
   }
 
-  22%,
-  78% {
+  to {
     --fan-foil: 0;
-  }
-
-  100% {
-    --fan-foil: -2;
   }
 }
 
