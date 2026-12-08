@@ -12,7 +12,7 @@
       </div>
 <% } else if (it.part === 'tile') { %>
           <div class="rk-stats">
-            <p><small><%= it.t('ranking.yourRank') %></small> <b class="rk-medal rk-m<%= it.tile.mine.place %><% if (it.tile.mine.long) { %> rk-long<% } %>"><span><%= it.tile.mine.rank %><sup><%= it.tile.mine.suffix %></sup></span></b></p>
+            <p><small><%= it.t('ranking.yourRank') %></small> <b class="rk-medal rk-m<%= it.tile.mine.place %><% if (it.tile.mine.long) { %> rk-long<% } %>"><span><%= it.tile.mine.rank %><sup><%= it.tile.mine.suffix %></sup></span></b><% if (it.tile.featured) { %> <span class="rk-best"><%= it.t('rk.best') %></span><% } %></p>
             <div class="rk-facts">
               <p><small><%= it.tile.gap.label %></small> <b><%= it.tile.gap.value %></b></p>
 <% if (it.tile.move) { %>
@@ -27,7 +27,12 @@
           </ol>
 <% } else if (it.part === 'seats') { %>
       <div class="rk-seats">
-        <span class="rk-dots" aria-hidden="true"><% for (const dot of it.seat.dots) { %><i class="rk-c<%= dot.hue %>"><%= dot.letters %></i><% } %><% if (it.seat.more) { %><i class="rk-more">+<%= it.seat.more %></i><% } %></span>
+        <div class="rk-who-in">
+          <span class="rk-dots" aria-hidden="true"><% for (const dot of it.seat.dots) { %><i class="rk-c<%= dot.hue %>"><%= dot.letters %></i><% } %><% if (it.seat.more) { %><i class="rk-more">+<%= it.seat.more %></i><% } %></span>
+<% if (it.seat.invite) { %>
+          <a class="rk-free" href="<%= it.seat.invite.href %>"><span aria-hidden="true">+</span><span class="visually-hidden"><%= it.seat.invite.label %></span></a>
+<% } %>
+        </div>
         <p><b><%= it.seat.count %></b><% if (it.seat.left) { %> <small><%= it.seat.left %></small><% } %></p>
       </div>
 <% } else if (it.part === 'gap') { %>

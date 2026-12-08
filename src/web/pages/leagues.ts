@@ -104,13 +104,21 @@ function generalCard(request: FastifyRequest, competition: string, ranking: read
   };
 }
 
+/**
+ * The shell's band reads its context line from `nav.context.<tab>`, and both views live under the Ranking tab: a
+ * league view hands the layout a translator that answers that one key with its own line.
+ */
+const bandLine = (request: FastifyRequest, line: MessageKey) => (key: MessageKey) => request.t(key === 'nav.context.ranking' ? line : key);
+
 /** Who sits in a league, as a stack of monograms, and how many seats are left. */
-function seatsOf(request: FastifyRequest, names: readonly string[]) {
+function seatsOf(request: FastifyRequest, names: readonly string[], invite: { href: string; league: string } | null = null) {
   const { t } = request;
   const open = LEAGUE_MAX_MEMBERS - names.length;
   return {
     dots: names.slice(0, 3).map(crestOf),
     more: Math.max(0, names.length - 3),
+    // The free seat: only for whoever holds the invite link, while there is room.
+    invite: invite && open > 0 ? { href: `${invite.href}#league-owner-heading`, label: fill(t('rk.invite'), { name: invite.league }) } : null,
     count: fill(t('leagues.members'), { count: String(names.length), max: String(LEAGUE_MAX_MEMBERS) }),
     left: fill(t(open === 0 ? 'rk.full' : open === 1 ? 'rk.openSeat' : 'rk.openSeats'), { count: String(open) }),
   };
@@ -129,15 +137,16 @@ export function standings(
   const { t, lang } = request;
   const best = ranking[0]?.total ?? 0;
   const before = new Map(previous?.map((entry) => [entry.userId, entry.rank]));
-  const placed = (rank: number) => {
+  // A medal is earned with points: being tied second on none is not silver.
+  const placed = (rank: number, total: number) => {
     const medal = medalOf(request, rank);
-    return best > 0 ? medal : { ...medal, place: 0 };
+    return total > 0 ? medal : { ...medal, place: 0 };
   };
   const entries = ranking.map((entry) => {
     const was = before.get(entry.userId);
     const change = was === undefined ? null : was - entry.rank;
     return {
-      ...placed(entry.rank),
+      ...placed(entry.rank, entry.total),
       name: entry.displayName,
       you: entry.userId === userId,
       points: formatPoints(entry.total, lang),
@@ -159,7 +168,7 @@ export function standings(
   const above = own && ranking.findLast((entry) => entry.total > own.total);
   const mine = own
     ? {
-        ...placed(own.rank),
+        ...placed(own.rank, own.total),
         points: formatPoints(own.total, lang),
         crest: crestOf(own.displayName),
         // How far the viewer is towards the rank above (full at the top).
@@ -259,7 +268,11 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
           mine: scored && mine ? mine : { rank: '–', suffix: '', place: 0 },
           gap: leadGap(request, scored ? table : [], user.id),
           move: scored ? entries.find((entry) => entry.you)?.move : null,
-          seat: seatsOf(request, found.ok ? found.league.members.map((member) => member.displayName) : []),
+          seat: seatsOf(
+            request,
+            found.ok ? found.league.members.map((member) => member.displayName) : [],
+            league.isOwner ? { href: `/c/${competition.slug}/leagues/${league.id}`, league: league.name } : null,
+          ),
           top: scored ? top : top.map((entry) => ({ ...entry, place: 0 })),
         };
       }),
@@ -273,14 +286,22 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
       .header('cache-control', NO_STORE)
       .page('leagues.eta', {
         title: fill(t('leagues.documentTitle'), { name: competition.name }),
-        // A view of the Ranking tab: it carries that tab's heading.
-        heading: fill(t('ranking.heading'), { name: competition.name }),
+        // The band names the section and the view.
+        t: bandLine(request, 'nav.context.leagues'),
+        heading: fill(t('leagues.heading'), { name: competition.name }),
         nav: await kit.nav(context, 'ranking'),
         slug: competition.slug,
         view: 'leagues',
         leagues: tiles.map((tile) => ({ ...tile, featured: tile === featured })),
         general: generalCard(request, competition.name, general, before, user.id),
         total: own ? formatPoints(own.total, request.lang) : '',
+        legend:
+          general.length > 0 && general.some((entry) => entry.total !== 0)
+            ? [1, 2, 3, 4].map((rank) => {
+                const medal = medalOf(request, rank);
+                return { place: medal.place, label: `${rank}${medal.suffix}${rank === 4 ? '+' : ''}` };
+              })
+            : null,
         createLine: fill(t('rk.createLine'), { max: caps.max }),
         atCap: leagues.length >= LEAGUES_PER_USER_PER_COMPETITION,
         capText: fill(t('leagues.capReached'), { max: caps.leagues }),
@@ -374,6 +395,7 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
       .header('cache-control', NO_STORE)
       .page('league.eta', {
         title: fill(t('league.documentTitle'), { league: league.name, name: competition.name }),
+        t: bandLine(request, 'nav.context.league'),
         heading: league.name,
         subheading: competition.name,
         nav: await kit.nav(context, 'ranking'),
@@ -390,7 +412,11 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         ],
         ...table,
         crest: crestOf(league.name),
-        seat: seatsOf(request, league.members.map((member) => member.displayName)),
+        seat: seatsOf(
+          request,
+          league.members.map((member) => member.displayName),
+          league.isOwner ? { href: base, league: league.name } : null,
+        ),
         confirmMissing: refused?.reason === 'CONFIRM',
         memberCount: fill(t('leagues.members'), { count: String(league.members.length), max: caps.max }),
         members: league.members.map((member) => ({
