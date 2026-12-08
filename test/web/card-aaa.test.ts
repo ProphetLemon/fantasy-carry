@@ -203,7 +203,7 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
     assert.match(card, /\n\.card-cost \{[^}]*display: var\(--card-cost, grid\);/);
     assert.match(card, /\.card-orn::after \{[^}]*display: var\(--card-crown, block\);/);
-    assert.match(card, /\.card-body > \.card-club \{\s*display: var\(--card-club, grid\);/);
+    assert.match(card, /\.card-in > \.card-club \{\s*display: var\(--card-club, grid\);/);
   });
 
   test('a page hides the team line, the sockets or the divider visually only: their words stay for assistive technology', async () => {
@@ -262,8 +262,8 @@ describe('card face: cost gem, sockets, tier ornament', () => {
   test('the card hides its club mark, coach logo and outline ornaments by itself, without a class of the lineup', async () => {
     const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
     assert.doesNotMatch(card, /\.slot\b/, 'no lineup class in the card stylesheet');
-    assert.match(card, /\.card-orn,\s*\.card-body > \.card-club,\s*\.card-body > \.card-logo \{\s*display: none;/);
-    assert.match(card, /@container card \([^)]*\) \{[^@]*\.card-body > \.card-club \{\s*display: var\(--card-club, grid\);/, 'drawn inside the card container; a board frees the corner with --card-club: none');
+    assert.match(card, /\.card-orn,\s*\.card-in > \.card-club,\s*\.card-body > \.card-logo \{\s*display: none;/);
+    assert.match(card, /@container card \([^)]*\) \{[^@]*\.card-in > \.card-club \{\s*display: var\(--card-club, grid\);/, 'drawn inside the card container; a board frees the corner with --card-club: none');
     const shown = [...card.matchAll(/\n\.card-body > \.card-(?:club|logo) \{([^}]*)\}/g)].map((m) => m[1] ?? '');
     for (const body of shown) assert.doesNotMatch(body, /\bdisplay:(?!\s*none)/, 'no later rule shows them again outside the container');
   });
@@ -340,6 +340,61 @@ describe('card face: cost gem, sockets, tier ornament', () => {
       if (/card-name-short/.test(selector) && !/:not\(/.test(selector)) continue;
       assert.ok(size <= base, `${selector}: ${size}cqi is larger than the base ${base}cqi`);
     }
+  });
+
+  test('rarity is a change of build: each tier its own graded ground, a raised crest from amethyst up, a larger crown on gold', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const rule = (n: number) => (n === 1 ? /\n\.card \{([^}]*)\}/ : new RegExp(`(?<!,)\\n\\.card\\.t${n} \\{([^}]*)\\}`)).exec(card)?.[1] ?? assert.fail(`t${n}`);
+    const stage = (n: number) => /\n {2}--stage: ([^;]*);/.exec(rule(n))?.[1] ?? assert.fail(`t${n} ground`);
+    assert.equal(new Set([1, 2, 3, 4, 5].map(stage)).size, 5, 'five grounds');
+    assert.ok((stage(3).match(/circle at/g) ?? []).length >= 3, 'sapphire: rings');
+    assert.match(stage(4), /repeating-linear-gradient/, 'amethyst: holo streaks');
+    assert.match(stage(5), /repeating-conic-gradient/, 'gold: radiant foil');
+    for (const n of [1, 2]) assert.doesNotMatch(stage(n), /repeating/, `t${n}: a plain radial`);
+    for (const n of [4, 5]) assert.match(rule(n), /\n {2}--crest-lift: /, `t${n}: a raised crest`);
+    for (const n of [2, 3]) assert.doesNotMatch(rule(n), /--crest-lift/, `t${n}: the crest stays on the band`);
+    assert.match(/\n\.card-orn::before \{([^}]*)\}/.exec(card)?.[1] ?? '', /translate: 0 calc\(-1 \* var\(--crest-lift, 0%\)\);/);
+    const crown = /\n\.card-orn::after \{([^}]*)\}/.exec(card)?.[1] ?? '';
+    assert.ok(Number(/height: ([\d.]+)cqi/.exec(crown)?.[1]) >= 12, 'a larger crown');
+    for (const n of [4, 5]) assert.match(rule(n), /\n {2}--name-foil: /, `t${n}: foil lettering`);
+    assert.match(card, /\n {4}background: var\(--name-foil\), /, 'the foil lies over the lettering');
+  });
+
+  test('badges stay off the face: the club on the frame corner, the role glyph engraved in tier metal, the cost numeral large', async () => {
+    const render = (card: Record<string, unknown>) =>
+      createEta().render('card', {
+        t: (key: MessageKey) => en[key],
+        card: { tier: 3, role: 'Mid', coach: false, name: 'Caps', team: 'G2 Esports', subtitle: '', art: null, note: '', noteId: '', flagged: false, ...card },
+      });
+    const html = render({ teamLogo: { url: '/teams/0123456789abcdef.png', alt: 'G2 Esports', width: 256, height: 256 } });
+    assert.match(html, /<span class="card-club"><img[^>]*><\/span><span class="card-body">/, 'the club mark sits on the frame, outside the window');
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    for (const n of [1, 2, 3, 4, 5]) assert.match(card, new RegExp(`\\.card\\.t${n} \\.card-role \\.icon \\{ fill: url\\("#m${n}"\\)`), `t${n} role glyph`);
+    assert.doesNotMatch(/\n\.card-role \{([^}]*)\}/.exec(card)?.[1] ?? '', /color: (#fff|white|var\(--ink-a\))/, 'no white glyph on the role');
+    const numeral = Number(/\n\.card-cost > b \{[^}]*font-size: clamp\([^,]*, ([\d.]+)cqi/.exec(card)?.[1]);
+    assert.ok(numeral / 26 >= 0.58, `the numeral is ${numeral}cqi on a 26cqi gem`);
+    assert.match(card, /\n\.card\.t5 \.card-cost::after \{\s*display: none;/, 'gold keeps the hex outline of its gem');
+    assert.match(card, /\n\.card-plate \{[^}]*background: repeating-linear-gradient\(90deg/, 'an engraved rail between the picture and the plate');
+  });
+
+  test('a measured portrait is lowered under the header band: the head never rises into the badges', async () => {
+    const render = (art: unknown) =>
+      createEta().render('card', { t: (key: MessageKey) => en[key], card: { tier: 4, role: 'Mid', coach: false, name: 'Caps', team: 'G2', subtitle: '', art, note: '', noteId: '', flagged: false } });
+    for (const [width, height] of [[400, 400], [400, 316], [400, 284]] as const) {
+      for (const eye of [0.2, 0.3, 0.45]) {
+        for (const head of [0.25, 0.4, 0.55]) {
+          for (const top of [0, 0.03, 0.06, 0.12]) {
+            const img = /<img class="card-art card-art-portrait"[^>]*>/.exec(render({ src: '/players/0123456789abcdef.webp', alt: 'Caps', splash: null, portrait: { width, height, frame: { eye, head, top } } }))?.[0] ?? assert.fail('no portrait');
+            const zoom = Number(/data-zoom="(\d+)"/.exec(img)?.[1]) / 100;
+            const lift = Number(/data-lift="(-?\d+)"/.exec(img)?.[1]) / 100;
+            if (top >= 0.05) assert.ok(lift + top * (height / width) * zoom >= 0.09, `head top ${lift + top * (height / width) * zoom} for ${JSON.stringify({ width, height, eye, head, top })}`);
+            else assert.ok(lift <= 0.12, 'a head cut by its photo hides that edge under the band');
+          }
+        }
+      }
+    }
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    assert.match(/\n\.card-body::after \{([^}]*)\}/.exec(card)?.[1] ?? '', /--band/, 'the window has a header band');
   });
 
   test('every tier steps up in material and in ornament: its own inlay, and a crest that grows from jade to gold', async () => {
