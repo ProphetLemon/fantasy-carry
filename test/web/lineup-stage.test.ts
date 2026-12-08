@@ -106,7 +106,8 @@ describe('lineup stage (E2)', () => {
     assert.ok(textOf(ok).includes('Cost 17 / 48') && textOf(ok).includes('31 left'), textOf(ok));
     assert.match(ok, /<svg class="meter-bar" viewBox="0 0 48 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">/);
     assert.doesNotMatch(ok, /meter-ticks|stroke-dasharray/, 'no marks that map to nothing');
-    assert.match(ok, /<path class="meter-free" d="M17 \.5H48"\/>/, 'what is left is a segment of its own');
+    assert.match(ok, /<path class="meter-zone" d="M43\.2 \.5H48"\/>/, 'the last tenth is marked on the empty trough');
+    assert.doesNotMatch(ok, /meter-amber|meter-free/, 'nothing amber is lit far from the cap');
     assert.match(ok, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H17"\/>/);
     assert.match(ok, /<path class="meter-edge" d="M17 0V1"\/>/, 'the leading edge');
     assert.match(ok, /<p class="meter-note"><b>31<\/b><span> left<\/span><\/p>/, 'what is left stands out as a number');
@@ -130,11 +131,11 @@ describe('lineup stage (E2)', () => {
     assert.match(meter(48, 'near', '0 left'), /<div class="meter meter-near meter-tight">/);
     assert.match(meter(46, 'near', '2 left'), /<div class="meter meter-near">/);
     assert.doesNotMatch(over, /meter-tight/);
-    // The remainder is drawn up to the cap, only while there is one: nothing past a full or exceeded budget.
-    assert.match(near, /<path class="meter-free" d="M47 \.5H48"\/>/);
-    assert.doesNotMatch(meter(48, 'near', '0 left'), /meter-free/);
-    assert.doesNotMatch(over, /meter-free/);
-    assert.match(meter(0, 'ok', '48 left'), /<path class="meter-free" d="M0 \.5H48"\/>/);
+    // Inside the last tenth the fill turns amber there, up to the value; over the maximum there is no band at all.
+    assert.match(near, /<path class="meter-amber" d="M43\.2 \.5H47"\/>/);
+    assert.ok(near.indexOf('meter-amber') > near.indexOf('class="meter-fill"'), 'the band lies on the fill');
+    assert.match(meter(48, 'near', '0 left'), /<path class="meter-amber" d="M43\.2 \.5H48"\/>/);
+    assert.doesNotMatch(over, /meter-zone|meter-amber/);
   });
 
   test('lock timer: segmented digits mirror the text countdown and stay out of the accessibility tree', async () => {
