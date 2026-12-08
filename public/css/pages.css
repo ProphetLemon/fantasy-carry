@@ -1,73 +1,177 @@
 /* Landing, signed-in home, competitions and account (E7).
-   The landing is a lit stage that sells the card: our own lockup, a display headline on two weighted lines, one gold
-   console to sign in with (both providers, the same size, each with its own mark) and a fan of real cards rising to
-   one gold card, standing on a floor. The competitions page is the same stage with its cards as metal plates.
+   The landing is an arena that sells the card: a display headline on two weighted lines, one gold action ("Play
+   free") with the two ways to sign in folded behind it, and a line of real cards rising to one blazing gold card,
+   standing on a polished deck. The brand is the shell's and is not repeated. The competitions page is the same stage with its cards as metal plates.
    One key light from the top, a warm bloom behind the gold card, grain and a vignette: no flat ground anywhere. */
 
-/* The two plates the stage's actions are struck from: the gold of the top card and the steel of the first. */
-:root {
-  --gold-plate: linear-gradient(#ffffff73, #ffffff00 46%), url("/textures/brushed.webp") 0 0 / 12rem 4rem, linear-gradient(135deg, #fff4c4 0%, #f3c64a 24%, #b9800f 58%, #8a5a07 78%, #f2cd62 100%);
-  --gold-plate-shadow: inset 0 2px 0 #fffbe0, inset 2px 0 0 rgba(255, 246, 200, 0.7), inset 0 -4px 0 #5d3c03, inset -2px 0 0 rgba(70, 44, 2, 0.7), 0 0 0 1px #05060f, 0 0.2rem 0 #05060f, 0 0.8rem 1.4rem rgba(0, 0, 4, 0.7), 0 0 2.2rem rgba(246, 200, 68, 0.32);
-  --gold-ink: #2a1b00;
-  --gold-ink-shadow: 0 1px 0 rgba(255, 246, 200, 0.8);
-  --steel-plate: linear-gradient(#ffffff80, #ffffff00 46%), url("/textures/brushed.webp") 0 0 / 12rem 4rem, linear-gradient(135deg, #ffffff 0%, #c3c9d6 22%, #747b8a 58%, #4c515d 78%, #b9bfcc 100%);
-  --steel-plate-shadow: inset 0 2px 0 #fff, inset 2px 0 0 rgba(255, 255, 255, 0.7), inset 0 -4px 0 #2b2e37, inset -2px 0 0 rgba(20, 22, 30, 0.7), 0 0 0 1px #05060f, 0 0.2rem 0 #05060f, 0 0.8rem 1.4rem rgba(0, 0, 4, 0.7);
-  --steel-ink: #14161f;
-  --steel-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+/* The two plates the stage's actions are struck from: the gold of the top card and the steel of the first. They
+   belong to the pages that have a stage (the landing, the signed-in home, the competitions) and are declared on
+   those pages' own root, under names of their own: nothing here is global, and nothing redefines a property of the
+   shell or of the tokens. Where they are used, a token is the fallback. */
+main:has(> .hero-stage) {
+  --stage-gold: linear-gradient(#ffffff73, #ffffff00 46%), url("/textures/brushed.webp") 0 0 / 12rem 4rem, linear-gradient(135deg, #fff4c4 0%, #f3c64a 24%, #b9800f 58%, #8a5a07 78%, #f2cd62 100%);
+  --stage-gold-shadow: inset 0 2px 0 #fffbe0, inset 2px 0 0 rgba(255, 246, 200, 0.7), inset 0 -4px 0 #5d3c03, inset -2px 0 0 rgba(70, 44, 2, 0.7), 0 0 0 1px #05060f, 0 0.2rem 0 #05060f, 0 0.8rem 1.4rem rgba(0, 0, 4, 0.7), 0 0 2.2rem rgba(246, 200, 68, 0.32);
+  --stage-gold-ink: #2a1b00;
+  --stage-gold-ink-shadow: 0 1px 0 rgba(255, 246, 200, 0.8);
+  --stage-steel: linear-gradient(#ffffff80, #ffffff00 46%), url("/textures/brushed.webp") 0 0 / 12rem 4rem, linear-gradient(135deg, #ffffff 0%, #c3c9d6 22%, #747b8a 58%, #4c515d 78%, #b9bfcc 100%);
+  --stage-steel-shadow: inset 0 2px 0 #fff, inset 2px 0 0 rgba(255, 255, 255, 0.7), inset 0 -4px 0 #2b2e37, inset -2px 0 0 rgba(20, 22, 30, 0.7), 0 0 0 1px #05060f, 0 0.2rem 0 #05060f, 0 0.8rem 1.4rem rgba(0, 0, 4, 0.7);
+  --stage-steel-ink: #14161f;
+  --stage-steel-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
-/* ---------- The stage ---------- */
+/* The sweep of the key light across the gold card of the lineup: a number of this page's own, handed to the card
+   through `--mx` (the card's contract with the motion script) on that one card only. */
+@property --fan-foil {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* ---------- The arena ---------- */
+/* A dark hall, not a gradient: a rig of lights throwing shafts through haze, dust in the beams, the lights of the
+   stands along the horizon, our six-sided plate as a banner on the back wall, and a polished deck the cards stand
+   on. Every layer is our own art (CSS and four small SVGs); none of it is content. */
 .hero-stage {
-  --floor: 7.5rem;
+  --floor: 8.25rem;
   position: relative;
   z-index: -1;
-  grid-row: 1 / 6;
+  grid-row: 1 / 5;
   justify-self: stretch;
-  min-height: max(calc(100svh - var(--bar)), 38rem);
+  min-height: max(calc(100svh - var(--bar)), 39rem);
   overflow: hidden;
   background:
-    radial-gradient(ellipse 72% 80% at 50% 42%, rgba(3, 3, 12, 0) 38%, rgba(3, 3, 12, 0.55) 74%, rgba(3, 3, 12, 0.94) 100%),
-    linear-gradient(to top, #05060f 0, #0b0c22 calc(var(--floor) * 0.45), rgba(24, 28, 84, 0.92) calc(var(--floor) - 1px), rgba(196, 204, 255, 0.75) var(--floor), rgba(120, 132, 255, 0.28) calc(var(--floor) + 1px), rgba(120, 132, 255, 0) calc(var(--floor) + 5rem)),
-    radial-gradient(ellipse 30% 13rem at 50% calc(100% - var(--floor) - 6rem), rgba(255, 214, 110, 0.5), rgba(246, 170, 60, 0.16) 55%, rgba(246, 200, 68, 0) 100%),
-    conic-gradient(from 132deg at 50% -14%, rgba(150, 160, 255, 0) 0deg, rgba(150, 160, 255, 0.16) 12deg, rgba(150, 160, 255, 0) 22deg, rgba(150, 160, 255, 0.09) 34deg, rgba(200, 206, 255, 0.24) 48deg, rgba(150, 160, 255, 0.09) 62deg, rgba(150, 160, 255, 0) 74deg, rgba(150, 160, 255, 0.16) 84deg, rgba(150, 160, 255, 0) 96deg, rgba(150, 160, 255, 0) 360deg),
-    radial-gradient(ellipse 58% 64% at 50% -6%, rgba(126, 138, 255, 0.72), rgba(74, 82, 200, 0.24) 50%, rgba(20, 22, 47, 0) 100%),
-    linear-gradient(#090a1e, #15184a 56%, #090a1a);
-  /* The front edge of the stage: a lit lip, then the drop. */
+    linear-gradient(to top, rgba(0, 0, 0, 0) calc(var(--floor) - 1px), rgba(206, 214, 255, 0.62) var(--floor), rgba(112, 124, 255, 0.34) calc(var(--floor) + 2px), rgba(112, 124, 255, 0.1) calc(var(--floor) + 3rem), rgba(112, 124, 255, 0) calc(var(--floor) + 9rem)),
+    radial-gradient(ellipse 64% 58% at 50% 0, rgba(98, 110, 246, 0.5), rgba(44, 50, 150, 0.2) 55%, rgba(0, 0, 0, 0) 100%),
+    linear-gradient(#04051a, #0d0f3c 42%, #181c62 calc(100% - var(--floor)), #05060f calc(100% - var(--floor)));
+  /* The front edge of the deck: a lit lip, then the drop. */
   box-shadow: inset 0 -1px 0 #05060f, inset 0 -2px 0 rgba(200, 208, 255, 0.5), inset 0 -7px 0 #1b1e4a;
 }
 
-/* The floor: a polished deck whose seams run to the horizon, lit warm where the gold card stands. */
-.hero-stage::before {
-  content: "";
+.hero-stage > i {
   position: absolute;
-  inset: auto -30% 0;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The banner on the back wall: it moves less than the page when the page scrolls. */
+.stage-motif {
+  inset: -4rem 0 var(--floor);
+  background: url("/textures/landing-motif.svg") 50% 34% / auto 132% no-repeat;
+  opacity: 0.13;
+  -webkit-mask: radial-gradient(ellipse 60% 62% at 50% 42%, #000 30%, rgba(0, 0, 0, 0) 100%);
+  mask: radial-gradient(ellipse 60% 62% at 50% 42%, #000 30%, rgba(0, 0, 0, 0) 100%);
+}
+
+.hero-stage > .stage-shafts {
+  inset: 0 0 calc(var(--floor) * 0.3);
+  background: url("/textures/landing-shafts.svg") 50% 0 / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.62;
+}
+
+/* The lights of the stands, out of focus, just above the horizon. */
+.hero-stage > .stage-crowd {
+  inset: auto 0 var(--floor);
+  height: 4.5rem;
+  background: url("/textures/landing-dust.svg") 3rem 100% / 13rem, url("/textures/landing-dust.svg") 0 60% / 8rem;
+  opacity: 0.5;
+  -webkit-mask: linear-gradient(to top, #000, rgba(0, 0, 0, 0));
+  mask: linear-gradient(to top, #000, rgba(0, 0, 0, 0));
+}
+
+/* The deck: seams running to the horizon, a warm pool where the gold card stands and a cool one under each side
+   shaft. */
+.hero-stage > .stage-floor {
+  inset: auto -35% 0;
   height: var(--floor);
   background:
-    radial-gradient(ellipse 26% 90% at 50% 20%, rgba(255, 210, 110, 0.4), rgba(255, 210, 110, 0)),
-    repeating-linear-gradient(90deg, rgba(170, 180, 255, 0.2) 0 1px, rgba(0, 0, 0, 0) 1px 6.5rem),
-    repeating-linear-gradient(0deg, rgba(170, 180, 255, 0.13) 0 1px, rgba(0, 0, 0, 0) 1px 1.9rem);
-  -webkit-mask: linear-gradient(to bottom, rgba(0, 0, 0, 0.1), #000 55%);
-  mask: linear-gradient(to bottom, rgba(0, 0, 0, 0.1), #000 55%);
+    radial-gradient(ellipse 20% 95% at 50% 30%, rgba(255, 206, 104, 0.6), rgba(255, 206, 104, 0)),
+    radial-gradient(ellipse 15% 80% at 36% 34%, rgba(150, 164, 255, 0.34), rgba(150, 164, 255, 0)),
+    radial-gradient(ellipse 15% 80% at 64% 34%, rgba(150, 164, 255, 0.34), rgba(150, 164, 255, 0)),
+    repeating-linear-gradient(90deg, rgba(176, 186, 255, 0.24) 0 1px, rgba(0, 0, 0, 0) 1px 6.5rem),
+    repeating-linear-gradient(0deg, rgba(176, 186, 255, 0.16) 0 1px, rgba(0, 0, 0, 0) 1px 1.9rem),
+    linear-gradient(#141750, #070818 70%);
+  -webkit-mask: linear-gradient(to bottom, #000 30%, rgba(0, 0, 0, 0.55));
+  mask: linear-gradient(to bottom, #000 30%, rgba(0, 0, 0, 0.55));
   transform: perspective(26rem) rotateX(58deg);
   transform-origin: 50% 0;
 }
 
+/* Haze lying on the deck and drifting across the beams. */
+.hero-stage > .stage-haze {
+  inset: auto 0 calc(var(--floor) - 3.5rem);
+  height: 15rem;
+  background: url("/textures/landing-haze.svg") 0 50% / 60rem 100% repeat-x;
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  -webkit-mask: linear-gradient(rgba(0, 0, 0, 0), #000 55%, #000 74%, rgba(0, 0, 0, 0));
+  mask: linear-gradient(rgba(0, 0, 0, 0), #000 55%, #000 74%, rgba(0, 0, 0, 0));
+  animation: stage-haze 90s linear infinite;
+}
+
+/* Dust in the beams: two depths, rising at two speeds. */
+.hero-stage > .stage-dust {
+  inset: 0 0 var(--floor);
+  background: url("/textures/landing-dust.svg") 0 0 / 26rem, url("/textures/landing-dust.svg") 9rem 5rem / 15rem;
+  opacity: 0.75;
+  -webkit-mask: radial-gradient(ellipse 70% 78% at 50% 40%, #000 20%, rgba(0, 0, 0, 0) 100%);
+  mask: radial-gradient(ellipse 70% 78% at 50% 40%, #000 20%, rgba(0, 0, 0, 0) 100%);
+  animation: stage-dust 80s linear infinite;
+}
+
+/* The dark of the hall round the light, and film grain over everything. */
+.hero-stage::before,
 .hero-stage::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("/textures/grain.svg") 0 0 / 11.25rem;
-  mix-blend-mode: overlay;
-  opacity: 0.55;
+  z-index: 1;
+  pointer-events: none;
 }
 
-/* The page that carries the stage: the layout's h1 sits between the lockup and the subhead. Rows: lockup, headline,
-   subhead, call to action, cards (the row that takes what is left of the first screen), then what is below the fold. */
+.hero-stage::before {
+  background: radial-gradient(ellipse 74% 84% at 50% 44%, rgba(2, 2, 10, 0) 36%, rgba(2, 2, 10, 0.58) 74%, rgba(2, 2, 10, 0.95) 100%);
+}
+
+.hero-stage::after {
+  background: url("/textures/grain.svg") 0 0 / 11.25rem;
+  mix-blend-mode: overlay;
+  opacity: 0.5;
+}
+
+@keyframes stage-haze {
+  to {
+    background-position: -60rem 50%;
+  }
+}
+
+@keyframes stage-dust {
+  to {
+    background-position: 0 -26rem, 9rem -25rem;
+  }
+}
+
+@keyframes stage-parallax {
+  to {
+    transform: translateY(5rem);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .hero-stage > .stage-motif {
+    animation: stage-parallax linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+}
+
+/* The page that carries the stage: the layout's h1 is the headline. Rows: headline, subhead, call to action, the
+   cards (the row that takes what is left of the first screen), then what is below the fold. */
 main:has(> .hero-fan) {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: auto auto auto auto 1fr auto;
+  grid-template-rows: auto auto auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 0;
@@ -82,293 +186,85 @@ main:has(> .hero-fan) > * {
   max-width: none;
 }
 
-/* ---------- Our lockup ---------- */
-.hero-lockup {
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.28em;
-  margin-top: clamp(0.9rem, 2.6svh, 1.9rem);
-  padding-inline: var(--space-4);
-  font: 900 clamp(2.05rem, 3.7vw, 3.1rem) / 0.9 var(--font-card);
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-/* The FC emblem: a gold shield with a struck groove, lit from the top left like every card. */
-.hero-mark {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.6em;
-  height: 1.8em;
-  clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%);
-  background: linear-gradient(135deg, #fffbe0 0%, #f6cf5a 22%, #b57c10 55%, #6f4a06 78%, #e9bb45 100%);
-  color: #2a1b00;
-  font-size: 1em;
-  letter-spacing: 0;
-  text-shadow: 0 1px 0 rgba(255, 246, 200, 0.75);
-}
-
-.hero-mark::before,
-.hero-mark::after {
-  content: "";
-  position: absolute;
-  clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%);
-}
-
-.hero-mark::before {
-  inset: 5.5%;
-  z-index: -2;
-  background: linear-gradient(135deg, #4a3003, #1d1200);
-}
-
-.hero-mark::after {
-  inset: 8.5%;
-  z-index: -1;
-  background: linear-gradient(104deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.85) 46%, rgba(255, 255, 255, 0) 58%), url("/textures/brushed.webp") 0 0 / 9rem 3rem, linear-gradient(135deg, #fff6c8, #f0c040 34%, #a66f0c 70%, #ffe27a);
-  background-blend-mode: normal, overlay, normal;
-}
-
-.hero-lockup {
-  filter: drop-shadow(0 0.22rem 0 #05060f) drop-shadow(0 0.6rem 1.1rem rgba(0, 0, 4, 0.75));
-}
-
-.hero-word {
-  color: var(--chalk);
-}
-
 /* ---------- Headline ---------- */
+/* Two weighted lines: the task in struck silver, the promise 1.6 times its size in the gold of the top card. */
 main:has(> .hero-fan) > h1 {
-  grid-row: 2;
-  margin-top: clamp(0.5rem, 1.6svh, 1rem);
+  grid-row: 1;
+  margin-top: clamp(1.2rem, 4.2svh, 2.6rem);
   padding-inline: var(--space-4);
-  color: #eef0ff;
-  font: 700 clamp(1.55rem, 6.5vw, 3.3rem) / 0.96 var(--font-card);
+  color: #e8ebff;
+  font: 700 clamp(1.75rem, min(4.5vw, 7.4svh), 4.25rem) / 1 var(--font-card);
   font-stretch: 100%;
-  letter-spacing: 0.02em;
-  text-shadow: 0 0.14rem 0 #05060f, 0 0.5rem 1.2rem rgba(0, 0, 4, 0.8);
+  letter-spacing: 0.03em;
+  text-shadow: 0 0.06em 0 #05060f, 0 0.3em 0.7em rgba(0, 0, 4, 0.85);
   text-transform: uppercase;
 }
 
 main:has(> .hero-fan) > h1 small {
-  margin: 0.04em 0 0;
+  display: block;
+  margin: 0.05em 0 0;
   color: var(--tier-5);
-  font: 900 1.34em / 0.92 var(--font-card);
+  font: 900 1.6em / 0.92 var(--font-card);
   letter-spacing: 0.02em;
   text-shadow: none;
-  filter: drop-shadow(0 0.14rem 0 #2b1a00) drop-shadow(0 0 1.4rem rgba(246, 200, 68, 0.4));
+  filter: drop-shadow(0 0.028em 0 #6b4605) drop-shadow(0 0.05em 0 #2b1a00) drop-shadow(0 0.1em 0.12em rgba(0, 0, 4, 0.7)) drop-shadow(0 0 0.5em rgba(246, 190, 60, 0.42));
 }
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .hero-word {
-    background: linear-gradient(#ffffff 8%, #dfe3ff 40%, #8f98cf 53%, #f1f3ff 62%, #aab2e2 96%);
+  main:has(> .hero-fan) > h1 {
+    background: linear-gradient(#ffffff 12%, #dfe3ff 44%, #98a1d6 56%, #eef0ff 66%, #b4bbe6 96%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0.06em 0 #05060f) drop-shadow(0 0.25em 0.4em rgba(0, 0, 4, 0.8));
   }
 
+  /* Polished gold: a bright sky, a hard horizon, the warm floor reflected below it, and one streak of the key light. */
   main:has(> .hero-fan) > h1 small {
-    background: linear-gradient(#fffbe0 6%, #ffe07a 36%, #c98a12 54%, #ffd95e 64%, #b97c0c 98%);
+    background: linear-gradient(103deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.9) 36.5%, rgba(255, 255, 255, 0) 43%), linear-gradient(#fffdf0 4%, #ffe68c 26%, #f5c043 46%, #9a6408 52%, #ffd964 60%, #eeb02c 80%, #99650a 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
 }
 
+/* Above the headline's own shadow, which would otherwise fall on these words and grey them. */
 .hero-sub {
-  grid-row: 3;
-  margin-top: 0.55rem;
+  position: relative;
+  z-index: 1;
+  grid-row: 2;
+  max-width: 44rem;
+  margin-top: clamp(0.6rem, 1.6svh, 0.9rem);
   padding-inline: var(--space-4);
-  color: #d3d6f4;
-  font-size: 1.0625rem;
+  color: #f3f4ff;
+  font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
+  font-weight: 500;
   line-height: 1.35;
-  text-shadow: 0 1px 0 #05060f;
+  text-shadow: 0 1px 0 #05060f, 0 0 1rem rgba(0, 0, 4, 0.9);
   text-wrap: balance;
 }
 
 /* ---------- The call to action ---------- */
-/* One object: a plate of the gold of the top card, with "Play free" struck into it and the two ways in set into it
-   like stones, the same size. No box round it. */
+/* One gold plate: "Play free". The two ways to sign in are secondary and house-styled, and they wait folded behind
+   it (see the :target rules below). No box round any of it. */
 .panel.sign-in,
 .hero-dock {
-  grid-row: 4;
+  position: relative;
+  grid-row: 3;
   display: grid;
   grid-template-columns: auto auto;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem var(--space-4);
-  margin-top: clamp(0.8rem, 2svh, 1.25rem);
+  gap: 0.7rem var(--space-4);
+  margin-top: clamp(0.9rem, 2.4svh, 1.5rem);
   padding: 0 var(--space-4);
   background: none;
   border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.console {
-  --gold: linear-gradient(#ffffff73, #ffffff00 44%), url("/textures/brushed.webp") 0 0 / 12rem 4rem, linear-gradient(135deg, #fff4c4 0%, #f3c64a 24%, #b9800f 58%, #8a5a07 78%, #f2cd62 100%);
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 0.5rem;
-  width: min(100%, 22rem);
-  padding: 0.5rem;
-  background: var(--gold);
-  background-blend-mode: normal, overlay, normal;
-  border-radius: 0.95rem;
-  box-shadow: inset 0 2px 0 #fffbe0, inset 2px 0 0 rgba(255, 246, 200, 0.7), inset 0 -3px 0 #5d3c03, inset -2px 0 0 rgba(70, 44, 2, 0.7), 0 0 0 1px #05060f, 0 0.2rem 0 #05060f, 0 0.9rem 1.6rem rgba(0, 0, 4, 0.75), 0 0 2.6rem rgba(246, 200, 68, 0.34);
-}
-
-.console h2 {
-  display: grid;
-  place-items: center;
-  min-height: 2.1rem;
-  padding: 0 0.9rem;
-  color: #2a1b00;
-  font: 900 1.75rem / 1 var(--font-card);
-  font-stretch: 100%;
-  letter-spacing: 0.05em;
-  text-shadow: 0 1px 0 rgba(255, 246, 200, 0.8);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.console-actions {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.provider {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.7rem;
-  width: 100%;
-  min-height: 3.5rem;
-  padding: 0 1.15rem 0 0.95rem;
-  border: 0;
-  border-radius: 0.55rem;
-  /* Set into the plate: the rim's shadow above, its lit lip below. */
-  box-shadow: inset 0 0.16rem 0.3rem rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 246, 200, 0.85), 0 -1px 0 rgba(70, 44, 2, 0.8);
-  cursor: pointer;
-  /* Large bold text: white on Discord's blurple is 4.4:1, enough for this size and weight (WCAG 1.4.3). */
-  font: 700 1.1875rem / 1.15 var(--font-text);
-  text-align: left;
-  text-decoration: none;
-  transition: filter 0.15s, box-shadow 0.15s;
-}
-
-.provider-mark {
-  flex: none;
-  order: -1;
-  width: 1.75rem;
-  height: 1.75rem;
-}
-
-/* Discord: its mark in white on its blurple. */
-.provider-discord {
-  background: #5865f2;
-  color: #fff;
-}
-
-.provider-discord .provider-mark {
-  fill: #fff;
-}
-
-/* Google: its mark in its own colours on white, dark text. */
-.provider-google {
-  background: #fff;
-  color: #1f1f1f;
-}
-
-a.provider:hover,
-button.provider:hover {
-  filter: brightness(1.08);
-  box-shadow: inset 0 0.16rem 0.3rem rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 246, 200, 0.85), 0 0 1.1rem rgba(255, 255, 255, 0.75);
-}
-
-.provider:active {
-  filter: brightness(0.94);
-}
-
-/* On gold a white ring disappears: the focus ring is the stage's ink, with a light halo. */
-.provider:focus-visible,
-.console .input:focus-visible {
-  outline: 3px solid #05060f;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 7px #fff;
-}
-
-.provider[aria-disabled="true"] {
-  background: rgba(42, 27, 0, 0.28);
-  box-shadow: inset 0 0 0 2px rgba(42, 27, 0, 0.6);
-  color: #2a1b00;
-  cursor: default;
-  white-space: normal;
-}
-
-.console .field {
-  display: grid;
-  gap: 0.2rem;
-  text-align: left;
-}
-
-.console .field label {
-  margin: 0;
-  color: #2a1b00;
-  font: 800 1rem / 1.1 var(--font-card);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.console .input {
-  min-height: 3rem;
-  border: 0;
-  border-radius: 0.55rem;
-  background: #0b0c22;
-  box-shadow: inset 0 0.16rem 0.3rem #000, 0 1px 0 rgba(255, 246, 200, 0.85);
-}
-
-.console .hint {
-  color: #2a1b00;
-  font-size: var(--text-meta);
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: left;
-}
-
-/* The alpha, as it is: a small struck tag, not a paragraph. */
-.alpha-badge {
-  justify-self: end;
-  padding: 0.28rem 0.7rem 0.22rem;
-  background: linear-gradient(#444a86, #23264f);
-  border-radius: 0.4rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.45), 0 0 0 1px #05060f;
-  color: #f4f1e8;
-  font: 800 0.9375rem / 1 var(--font-card);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.hero-legal {
-  justify-self: start;
-  font-size: var(--text-meta);
-}
-
-.hero-legal a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  /* A full-size target on a short line of small text. */
-  margin-block: -0.5rem;
-  color: #c9cdf2;
-  font-weight: 400;
-}
-
-/* ---------- Buttons of the stage: one material each ---------- */
 .cta {
   display: inline-flex;
   align-items: center;
@@ -397,17 +293,17 @@ button.provider:hover {
 }
 
 .cta-gold {
-  background: var(--gold-plate);
-  box-shadow: var(--gold-plate-shadow);
-  color: var(--gold-ink);
-  text-shadow: var(--gold-ink-shadow);
+  background: var(--stage-gold, var(--gold));
+  box-shadow: var(--stage-gold-shadow);
+  color: var(--stage-gold-ink, var(--stage));
+  text-shadow: var(--stage-gold-ink-shadow);
 }
 
 .cta-steel {
-  background: var(--steel-plate);
-  box-shadow: var(--steel-plate-shadow);
-  color: var(--steel-ink);
-  text-shadow: var(--steel-ink-shadow);
+  background: var(--stage-steel, var(--chalk));
+  box-shadow: var(--stage-steel-shadow);
+  color: var(--stage-steel-ink, var(--stage));
+  text-shadow: var(--stage-steel-ink-shadow);
 }
 
 .cta-quiet {
@@ -421,12 +317,210 @@ button.provider:hover {
 }
 
 .cta-gold:hover {
-  box-shadow: inset 0 2px 0 #fffbe0, inset 2px 0 0 rgba(255, 246, 200, 0.7), inset 0 -4px 0 #5d3c03, inset -2px 0 0 rgba(70, 44, 2, 0.7), 0 0 0 1px #05060f, 0 0.2rem 0 #05060f, 0 0.8rem 1.4rem rgba(0, 0, 4, 0.7), 0 0 3.2rem rgba(255, 214, 110, 0.7);
+  box-shadow: var(--stage-gold-shadow), 0 0 3.4rem rgba(255, 214, 110, 0.75);
 }
 
 .cta:active {
   filter: brightness(0.95);
   transform: translateY(2px);
+}
+
+/* The primary action: the largest object on the stage after the cards, with a bevelled edge and its own light. */
+.play {
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-width: min(100%, 21rem);
+  min-height: 4.75rem;
+  padding-inline: 3.25rem;
+  border-radius: 0.9rem;
+  box-shadow: var(--stage-gold-shadow), inset 0 0 0 3px rgba(255, 246, 200, 0.28), 0 0 0 4px rgba(5, 6, 15, 0.7), 0 0 0 5px rgba(255, 214, 110, 0.55), 0 0 3.6rem rgba(246, 200, 68, 0.5);
+  font-size: 2.5rem;
+  letter-spacing: 0.07em;
+}
+
+.play:hover {
+  box-shadow: var(--stage-gold-shadow), inset 0 0 0 3px rgba(255, 246, 200, 0.4), 0 0 0 4px rgba(5, 6, 15, 0.7), 0 0 0 5px #ffe9a3, 0 0 4.6rem rgba(255, 220, 120, 0.85);
+}
+
+/* The sign-in options: a tray of dark glass under a gold hairline. */
+.ways {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: grid;
+  gap: 0.6rem;
+  width: min(100%, 22rem);
+  padding: 0.7rem 0.8rem 0.8rem;
+  background: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 2.4rem), rgba(6, 7, 22, 0.8);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+  border-radius: 1rem;
+  box-shadow: inset 0 2px 0 var(--gold), inset 0 0 0 1px rgba(170, 180, 255, 0.34), 0 0 0 1px #05060f, 0 1rem 2.2rem rgba(0, 0, 4, 0.75), 0 0 2.6rem rgba(246, 200, 68, 0.2);
+}
+
+.ways h2 {
+  color: var(--gold-hi);
+  font: 900 1.5rem / 1.1 var(--font-card);
+  font-stretch: 100%;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The heading is only a place to land on: it shows no ring of its own. */
+.ways h2:focus {
+  outline: 0;
+}
+
+.ways-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* Both ways in are the same object: Google's dark theme (fill #131314, 1 px #8E918F), which also suits Discord's
+   white mark. Same size, same weight. */
+.way {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 1.1rem;
+  background: #131314;
+  border: 1px solid #8e918f;
+  border-radius: 0.6rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 6px rgba(0, 0, 0, 0.55);
+  color: #e3e3e3;
+  cursor: pointer;
+  font: 600 1rem / 1.2 var(--font-text);
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.way-mark {
+  flex: none;
+  order: -1;
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.way-discord .way-mark {
+  fill: #fff;
+}
+
+a.way:hover,
+button.way:hover {
+  border-color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 6px rgba(0, 0, 0, 0.55), 0 0 1.1rem rgba(170, 180, 255, 0.55);
+}
+
+.way[aria-disabled="true"] {
+  background: none;
+  border-style: dashed;
+  box-shadow: none;
+  color: var(--muted);
+  cursor: default;
+}
+
+.ways .field {
+  display: grid;
+  gap: 0.25rem;
+  text-align: left;
+}
+
+.ways .field label {
+  margin: 0;
+  color: var(--chalk);
+  font: 800 1rem / 1.1 var(--font-card);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ways .input {
+  border-radius: 0.6rem;
+}
+
+.ways .hint {
+  line-height: 1.3;
+  text-align: left;
+}
+
+/* Folded until "Play free" (or the shell's "Sign in") makes them the target of the page; then they take the place
+   of the action. Only where :has() exists: elsewhere they are simply always there, under the action. */
+@supports selector(:has(*)) {
+  .sign-in:not(:has(:target)) .ways {
+    position: absolute;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sign-in:has(:target) .play {
+    display: none;
+  }
+
+  .sign-in:has(:target) .ways {
+    animation: ways-in 0.24s ease-out;
+  }
+}
+
+@keyframes ways-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4rem) scale(0.97);
+  }
+}
+
+/* The alpha, as it is: a seal with a lit lamp, the shell's own way of marking a state. */
+.alpha-badge {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem 0.42rem;
+  background: linear-gradient(#04050d, #0f1130);
+  border-radius: 6px;
+  box-shadow: inset 0 2px 4px #000, inset 0 0 0 1px #ffd66e99, 0 1px 0 #ffffff29;
+  color: #ffe9a3;
+  font: 800 1.0625rem / 1 var(--font-card);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.alpha-badge::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: -0.08em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--gold) 45%, #b9800f);
+  box-shadow: 0 0 0.5rem var(--gold);
+}
+
+.hero-legal {
+  justify-self: start;
+  font-size: 0.9375rem;
+}
+
+.hero-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  /* A full-size target on a short line of small text. */
+  margin-block: -0.4rem;
+  color: #e4e6ff;
+  font-weight: 400;
+  text-shadow: 0 1px 0 #05060f;
+}
+
+/* The longer badge of the invite-only alpha takes a line of its own on a narrow screen. */
+@media (max-width: 44.99rem) {
+  .sign-in:has(.ways-invite) .alpha-badge,
+  .sign-in:has(.ways-invite) .hero-legal {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
 }
 
 /* The signed-in home: who you are, where to go, and the two quiet ways out. */
@@ -437,8 +531,8 @@ button.provider:hover {
 }
 
 .hero-dock h2 {
-  color: #d3d6f4;
-  font: 400 1.0625rem / 1.3 var(--font-text);
+  color: #f3f4ff;
+  font: 400 1.1875rem / 1.3 var(--font-text);
   font-stretch: 100%;
   text-shadow: 0 1px 0 #05060f;
 }
@@ -458,99 +552,191 @@ button.provider:hover {
   gap: var(--space-3);
 }
 
-/* ---------- The fan ---------- */
-/* Real cards (the card component, untouched), left to right gray, green, blue, purple, gold, purple, blue, green,
-   gray. Each sits a step further back from the middle: lower, smaller, turned away and dimmer. `--i` is the place
-   (-4 to 4), `--d` its distance from the middle. */
+/* ---------- The lineup ---------- */
+/* Real cards (the card component, untouched) standing on the deck in a wedge: the gold card at the point, in front
+   and largest, each place behind it smaller, further up the floor, dimmer and turned along its wing. `--i` is the
+   place (negative to the left), `--d` its distance from the middle, `--places` the places on each side.
+   On a phone five of the nine stand: purple, gold, purple in front, every name whole, and a blue card behind each
+   shoulder of the gold one, showing its head and its frame only (its plate is behind the front row, never a
+   fragment of a name). */
 .hero-fan {
-  --w: clamp(5.6rem, 25.5vw, 7.4rem);
-  --lap: -0.335;
-  --turn: 3.4deg;
-  --rise: 0.16rem;
-  --grow: 0.085;
-  grid-row: 5;
+  --places: 1;
+  --w: 28.6vw;
+  --grow: 0.33;
+  --lap: -0.012;
+  --yaw: 15deg;
+  --back: 0.5rem;
+  --feet: 5.25rem;
+  grid-row: 4;
   align-self: end;
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  position: relative;
-  isolation: isolate;
   width: 100%;
-  margin-top: 0.4rem;
-  padding: calc(var(--w) * 0.52 + 1.6rem) 0 2.1rem;
-}
-
-/* The bloom of the gold card on the air behind the hand. */
-.hero-fan::before {
-  content: "";
-  position: absolute;
-  bottom: 6%;
-  left: 50%;
-  z-index: -1;
-  width: min(96%, 62rem);
-  height: 118%;
-  background: radial-gradient(ellipse closest-side, rgba(255, 220, 130, 0.5), rgba(246, 170, 60, 0.17) 42%, rgba(246, 170, 60, 0) 78%);
-  transform: translateX(-50%);
-  pointer-events: none;
+  margin-top: 0.5rem;
+  padding: calc(var(--w) * 0.3 + 1.4rem) 0 var(--feet);
+  /* The deck ends at its lip: no reflection or light falls past it onto the page below. */
+  clip-path: inset(-60rem -20rem 0);
 }
 
 .hero-fan > li {
   --i: 0;
   --d: 0;
+  --s: calc(1 + (var(--places) - var(--d)) * var(--grow));
   position: relative;
   z-index: calc(10 - var(--d));
   flex: none;
-  width: var(--w);
+  /* Its real width, never a scaled picture of a smaller card: the card lays itself out sharp at any size. */
+  width: calc(var(--w) * var(--s));
   margin-inline: calc(var(--w) * var(--lap));
-  transform: translateY(calc((var(--d) * var(--d) - 16) * var(--rise))) rotate(calc(var(--i) * var(--turn))) scale(calc(1 + (4 - var(--d)) * var(--grow)));
+  transform: translateY(calc(var(--d) * var(--d) * var(--back) * -1)) perspective(64rem) rotateY(calc(var(--i) * var(--yaw)));
   transform-origin: 50% 100%;
-  filter: brightness(calc(1 - var(--d) * 0.055));
+  filter: brightness(calc(1 - var(--d) * 0.07));
   animation: fan-deal 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
-  animation-delay: calc(var(--d) * 60ms);
+  animation-delay: calc(var(--d) * 70ms);
 }
 
-.hero-fan > li:nth-child(1) { --i: -4; --d: 4; }
-.hero-fan > li:nth-child(2) { --i: -3; --d: 3; }
-.hero-fan > li:nth-child(3) { --i: -2; --d: 2; }
-.hero-fan > li:nth-child(4) { --i: -1; --d: 1; }
-.hero-fan > li:nth-child(6) { --i: 1; --d: 1; }
-.hero-fan > li:nth-child(7) { --i: 2; --d: 2; }
-.hero-fan > li:nth-child(8) { --i: 3; --d: 3; }
-.hero-fan > li:nth-child(9) { --i: 4; --d: 4; }
+/* Not `display: none`: a card that comes back when the screen widens must not be dealt again. */
+.hero-fan > li:nth-child(-n + 2),
+.hero-fan > li:nth-child(n + 8) {
+  position: absolute;
+  visibility: hidden;
+}
 
-/* Where the card meets the floor. */
+.hero-fan > li:nth-child(4) { --i: -1; --d: 1; order: 1; }
+.hero-fan > li:nth-child(3) { order: 2; }
+.hero-fan > li:nth-child(5) { order: 3; }
+.hero-fan > li:nth-child(7) { order: 4; }
+.hero-fan > li:nth-child(6) { --i: 1; --d: 1; order: 5; }
+
+/* The two behind: no room of their own in the row, further up the deck, smaller and in the shade. */
+.hero-fan > li:nth-child(3),
+.hero-fan > li:nth-child(7) {
+  z-index: 1;
+  width: calc(var(--w) * 0.88);
+  margin-inline: calc(var(--w) * -0.44);
+  transform: translateY(calc(var(--w) * -0.9));
+  filter: brightness(0.7);
+}
+
+/* Where the card meets the deck. */
 .hero-fan > li::after {
   content: "";
   position: absolute;
-  inset: auto -4% -0.85rem;
+  inset: auto -7% -0.7rem;
   z-index: -1;
-  height: 1.7rem;
-  background: radial-gradient(ellipse closest-side, rgba(0, 0, 4, 0.92), rgba(0, 0, 4, 0.5) 55%, rgba(0, 0, 4, 0));
+  height: 1.5rem;
+  background: radial-gradient(ellipse closest-side, rgba(0, 0, 4, 0.95), rgba(0, 0, 4, 0.55) 55%, rgba(0, 0, 4, 0));
 }
 
-/* The card keeps its own type, and the polished floor returns a little of it. */
+/* The polished deck returns the card, and the brushing of the deck blurs what it returns. */
 .hero-fan .card {
   text-align: left;
-  -webkit-box-reflect: below 0.3rem linear-gradient(rgba(0, 0, 0, 0) 80%, rgba(0, 0, 0, 0.3));
+  -webkit-box-reflect: below 0.2rem linear-gradient(rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.55));
 }
 
-/* A card under the pointer comes to the front of the hand, fully lit. */
+.hero-fan > li::before {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 0.2rem) -6% auto;
+  z-index: 2;
+  height: 52%;
+  -webkit-backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(2.5px);
+  -webkit-mask: linear-gradient(#000 30%, rgba(0, 0, 0, 0));
+  mask: linear-gradient(#000 30%, rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+/* The shadow the whole formation throws on the deck, and the gold card's light on it. */
+.hero-fan::after {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--feet) - 2rem);
+  left: 50%;
+  z-index: -1;
+  width: min(98%, 86rem);
+  height: 4rem;
+  background: radial-gradient(ellipse 16% 60% at 50% 46%, rgba(255, 208, 104, 0.6), rgba(255, 208, 104, 0)), radial-gradient(ellipse closest-side, rgba(0, 0, 4, 0.9), rgba(0, 0, 4, 0.5) 60%, rgba(0, 0, 4, 0));
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+/* The blaze behind the gold card: a hot core and rays that turn slowly. */
+.hero-fan::before {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--feet) + var(--w) * (1 + var(--places) * var(--grow)) * 0.9);
+  left: 50%;
+  z-index: -1;
+  width: calc(var(--w) * (1 + var(--places) * var(--grow)) * 5.4);
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle closest-side, rgba(255, 240, 186, 0.8), rgba(255, 204, 96, 0.34) 20%, rgba(255, 190, 70, 0) 56%),
+    repeating-conic-gradient(from 0deg, rgba(255, 216, 124, 0) 0deg, rgba(255, 216, 124, 0.4) 3.5deg, rgba(255, 216, 124, 0) 8deg, rgba(255, 216, 124, 0) 15deg),
+    repeating-conic-gradient(from 7deg, rgba(255, 238, 190, 0) 0deg, rgba(255, 238, 190, 0.26) 2deg, rgba(255, 238, 190, 0) 5deg, rgba(255, 238, 190, 0) 24deg);
+  -webkit-mask: radial-gradient(circle closest-side, #000 16%, rgba(0, 0, 0, 0.45) 46%, rgba(0, 0, 0, 0) 100%);
+  mask: radial-gradient(circle closest-side, #000 16%, rgba(0, 0, 0, 0.45) 46%, rgba(0, 0, 0, 0) 100%);
+  translate: -50% 50%;
+  animation: fan-rays 140s linear infinite;
+  pointer-events: none;
+}
+
+/* The gold card: a rim of its own light, and the key light sweeping its foil (the card's own highlight, moved through
+   `--mx`, which takes this page's `--fan-foil`; never over the face). Under the pointer the card answers the pointer instead. */
+.hero-fan > li:nth-child(5) {
+  filter: drop-shadow(0 0 0.28rem rgba(255, 236, 160, 0.95)) drop-shadow(0 0 1.5rem rgba(255, 186, 62, 0.7));
+}
+
+.hero-fan > li:nth-child(5) .card:not(.is-live) {
+  --mx: var(--fan-foil);
+  animation: fan-foil 5.6s ease-in-out infinite;
+}
+
+/* A card under the pointer comes to the front of the line, fully lit. */
 .hero-fan > li:hover {
   z-index: 20;
+}
+
+.hero-fan > li:not(:nth-child(5)):hover {
   filter: none;
 }
 
-/* The one deal of the page: the hand opens from the middle. */
+/* The one deal of the page: the line opens from the middle. */
 @keyframes fan-deal {
   from {
     opacity: 0;
-    transform: translateY(1.5rem) rotate(0deg) scale(0.9);
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes fan-rays {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* In from the right, at rest, out to the left. */
+@keyframes fan-foil {
+  0% {
+    --fan-foil: 2;
+  }
+
+  22%,
+  78% {
+    --fan-foil: 0;
+  }
+
+  100% {
+    --fan-foil: -2;
   }
 }
 
 /* ---------- Below the fold: how it works ---------- */
 .how {
-  grid-row: 6;
+  grid-row: 5;
   display: grid;
   gap: var(--space-5);
   width: min(100%, var(--page));
@@ -652,14 +838,6 @@ main:has(> .hero-stage-page) {
   text-shadow: 0 1px 0 #05060f;
 }
 
-main:has(> .hero-stage-page) > h1 {
-  font: 900 clamp(2.4rem, 6vw, 3.4rem) / 0.95 var(--font-card);
-  font-stretch: 100%;
-  letter-spacing: 0.03em;
-  text-shadow: 0 0.14rem 0 #05060f, 0 0.5rem 1.2rem rgba(0, 0, 4, 0.8);
-  text-transform: uppercase;
-}
-
 .lock-line {
   display: flex;
   align-items: center;
@@ -742,24 +920,24 @@ main:has(> .hero-stage-page) > h1 {
   width: 100%;
   min-height: 3.75rem;
   padding-top: 0.1em;
-  background: var(--steel-plate);
+  background: var(--stage-steel, var(--chalk));
   background-blend-mode: normal, overlay, normal;
   border: 0;
   border-radius: 0.7rem;
-  box-shadow: var(--steel-plate-shadow);
-  color: var(--steel-ink);
+  box-shadow: var(--stage-steel-shadow);
+  color: var(--stage-steel-ink, var(--stage));
   font: 900 1.5rem / 1 var(--font-card);
   letter-spacing: 0.05em;
-  text-shadow: var(--steel-ink-shadow);
+  text-shadow: var(--stage-steel-ink-shadow);
   text-transform: uppercase;
   transition: filter 0.15s;
 }
 
 .competition .button-primary {
-  background: var(--gold-plate);
-  box-shadow: var(--gold-plate-shadow);
-  color: var(--gold-ink);
-  text-shadow: var(--gold-ink-shadow);
+  background: var(--stage-gold, var(--gold));
+  box-shadow: var(--stage-gold-shadow);
+  color: var(--stage-gold-ink, var(--stage));
+  text-shadow: var(--stage-gold-ink-shadow);
 }
 
 .competition .button:hover {
@@ -817,7 +995,7 @@ main:has(> .hero-stage-page) > h1 {
   background: var(--tag-gold);
   border-radius: 0.4rem;
   box-shadow: var(--tag-gold-shadow);
-  color: var(--gold-ink);
+  color: var(--stage-gold-ink, var(--stage));
   font: 800 0.9375rem / 1 var(--font-card);
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -832,7 +1010,7 @@ main:has(> .hero-stage-page) > h1 {
 /* Our own emblem, never a league logo: the acronym in the display face on a cut-corner plate with a keyline.
    Decorative: the name next to it is the real text. */
 .emblem {
-  --plate: polygon(var(--emblem-tl, 0px) 0, calc(100% - var(--emblem-tr, 0px)) 0, 100% var(--emblem-tr, 0px), 100% calc(100% - var(--emblem-br, 0px)), calc(100% - var(--emblem-br, 0px)) 100%, var(--emblem-bl, 0px) 100%, 0 calc(100% - var(--emblem-bl, 0px)), 0 var(--emblem-tl, 0px));
+  --emblem-shape: polygon(var(--emblem-tl, 0px) 0, calc(100% - var(--emblem-tr, 0px)) 0, 100% var(--emblem-tr, 0px), 100% calc(100% - var(--emblem-br, 0px)), calc(100% - var(--emblem-br, 0px)) 100%, var(--emblem-bl, 0px) 100%, 0 calc(100% - var(--emblem-bl, 0px)), 0 var(--emblem-tl, 0px));
   position: relative;
   isolation: isolate;
   display: grid;
@@ -841,7 +1019,7 @@ main:has(> .hero-stage-page) > h1 {
   width: 4.25rem;
   height: 4.25rem;
   background: var(--accent);
-  clip-path: var(--plate);
+  clip-path: var(--emblem-shape);
   color: var(--stage);
   font: 700 1.5rem / 1 var(--font-display);
   font-stretch: 75%;
@@ -852,7 +1030,7 @@ main:has(> .hero-stage-page) > h1 {
 .emblem::after {
   content: "";
   position: absolute;
-  clip-path: var(--plate);
+  clip-path: var(--emblem-shape);
 }
 
 .emblem::before {
@@ -921,42 +1099,46 @@ main:has(> .hero-stage-page) > h1 {
 /* ---------- Wider screens ---------- */
 @media (min-width: 45rem) {
   .hero-stage {
-    --floor: 9.5rem;
+    --floor: 8.75rem;
   }
 
-  .console {
-    grid-template-columns: auto minmax(0, 1fr);
+  /* One row, the height of the action it replaces: nothing below it moves when it unfolds. */
+  .ways {
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0.6rem 1.1rem;
     width: auto;
-    padding: 0.55rem;
+    max-width: 100%;
+    padding: 0.7rem 0.8rem 0.7rem 1.3rem;
   }
 
-  .console-invite {
-    grid-template-columns: auto minmax(11rem, 14rem) auto;
-    align-items: end;
+  .ways h2 {
+    font-size: 1.75rem;
   }
 
-  .console-invite h2 {
-    align-self: stretch;
-  }
-
-  .console-invite .hint {
-    grid-column: 1 / -1;
-  }
-
-  .console h2 {
-    padding: 0.06em 1.2rem 0 1rem;
-    font-size: 2.1rem;
-  }
-
-  .console-actions {
+  .ways-list {
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
   }
 
-  .provider {
-    min-height: 3.75rem;
+  .way {
     min-width: 15rem;
+    min-height: 3.5rem;
+    font-size: 1.0625rem;
     white-space: nowrap;
+  }
+
+  .ways-invite {
+    grid-template-columns: auto minmax(10rem, 13rem) auto;
+    align-items: end;
+  }
+
+  .ways-invite h2 {
+    align-self: center;
+  }
+
+  .ways-invite .hint {
+    grid-column: 1 / -1;
   }
 
   /* One line: the way in, and the two quiet ways out beside it. */
@@ -969,13 +1151,45 @@ main:has(> .hero-stage-page) > h1 {
     grid-column: 1 / -1;
   }
 
+  /* All nine stand: gray, green, blue, purple, gold, purple, blue, green, gray. They overlap by no more than the
+     width of a frame, so every name plate is whole. */
   .hero-fan {
-    --w: min(11.2vw, 16.5svh, 13rem);
-    --lap: -0.07;
-    --turn: 3deg;
-    --rise: 0.1rem;
-    --grow: 0.055;
-    padding: calc(var(--w) * 0.42 + 2.4rem) 0 2.9rem;
+    --places: 4;
+    --w: clamp(4.4rem, min(9.85vw, (100svh - 35.5rem) / 2.32), 10.5rem);
+    --grow: 0.075;
+    --lap: -0.028;
+      --yaw: 5.5deg;
+    --back: 0.14rem;
+    --feet: 4.5rem;
+    padding-top: calc(var(--w) * 0.3 + 1.2rem);
+  }
+
+  .hero-fan > li:nth-child(n) {
+    position: relative;
+    visibility: visible;
+    order: 0;
+    z-index: calc(10 - var(--d));
+    width: calc(var(--w) * var(--s));
+    margin-inline: calc(var(--w) * var(--lap));
+    transform: translateY(calc(var(--d) * var(--d) * var(--back) * -1)) perspective(64rem) rotateY(calc(var(--i) * var(--yaw)));
+    filter: brightness(calc(1 - var(--d) * 0.07));
+  }
+
+  .hero-fan > li:nth-child(1) { --i: -4; --d: 4; }
+  .hero-fan > li:nth-child(2) { --i: -3; --d: 3; }
+  .hero-fan > li:nth-child(3) { --i: -2; --d: 2; }
+  .hero-fan > li:nth-child(4) { --i: -1; --d: 1; }
+  .hero-fan > li:nth-child(6) { --i: 1; --d: 1; }
+  .hero-fan > li:nth-child(7) { --i: 2; --d: 2; }
+  .hero-fan > li:nth-child(8) { --i: 3; --d: 3; }
+  .hero-fan > li:nth-child(9) { --i: 4; --d: 4; }
+
+  .hero-fan > li:nth-child(5) {
+    filter: drop-shadow(0 0 0.28rem rgba(255, 236, 160, 0.95)) drop-shadow(0 0 1.5rem rgba(255, 186, 62, 0.7));
+  }
+
+  .hero-fan > li:not(:nth-child(5)):hover {
+    filter: none;
   }
 }
 
@@ -988,7 +1202,17 @@ main:has(> .hero-stage-page) > h1 {
 
 /* ---------- User preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .hero-fan > li {
+  .hero-fan > li,
+  .hero-fan::before,
+  .hero-fan > li:nth-child(5) .card:not(.is-live) {
+    animation: none;
+  }
+
+  .hero-stage > i {
+    animation: none;
+  }
+
+  .sign-in:has(:target) .ways {
     animation: none;
   }
 }
@@ -999,11 +1223,13 @@ main:has(> .hero-stage-page) > h1 {
     color: CanvasText;
   }
 
-  .hero-stage {
+  .hero-stage,
+  .hero-fan::before,
+  .hero-fan::after {
     display: none;
   }
 
-  .console,
+  .ways,
   .competition,
   .how-steps li,
   .competition-plate,
@@ -1011,18 +1237,13 @@ main:has(> .hero-stage-page) > h1 {
     border: 1px solid CanvasText;
   }
 
-  .provider,
+  .way,
   .cta,
   .competition .button {
     border: 2px solid ButtonText;
   }
 
-  .hero-mark {
-    border: 2px solid CanvasText;
-    clip-path: none;
-  }
-
-  .hero-word,
+  main:has(> .hero-fan) > h1,
   main:has(> .hero-fan) > h1 small {
     background: none;
     -webkit-text-fill-color: currentColor;

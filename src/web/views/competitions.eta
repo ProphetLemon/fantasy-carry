@@ -1,4 +1,4 @@
-    <div class="hero-stage hero-stage-page" aria-hidden="true"></div>
+    <div class="hero-stage hero-stage-page" aria-hidden="true"><i class="stage-shafts"></i><i class="stage-floor"></i><i class="stage-haze"></i><i class="stage-dust"></i></div>
     <p class="stage-intro"><%= it.t('competitions.intro') %></p>
     <ul class="competitions">
 <% for (const competition of it.competitions) { %>
