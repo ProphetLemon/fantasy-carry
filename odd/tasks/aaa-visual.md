@@ -25,6 +25,22 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L30 (2026-12-08, user: "paremos ya de dar tantas vueltas. con lo que tenemos sirve para una alfa"; then chose "Verificar y avanzar main"):
+  - **Verification.** An independent final verification (`gentle-ai-verify`, opus) returned **PASS WITH FOLLOW-UPS, no blockers**.
+    - Security: `private, no-store` on all 12 signed-in pages probed, CSP unchanged, `POST /leagues/join` protected, the `magick` call through `execFile`.
+    - Delivery: every asset pipeline falls back and never fails the build.
+    - Contracts: en/es have 543 keys each; the 6 new env vars are in the README.
+    - Rules: none broken. Budgets: landing 172,004 B, lineup 183,797 B (limit 200,000).
+    - Tests: 1190/1190, typecheck clean.
+  - **`main` fast-forwarded locally** to this branch for the closed alpha. The push is the maintainer's.
+  - **Follow-ups:**
+    1. Confirm in the Render build log that portraits and team and competition logos were downloaded (lines such as "Player portraits ready: N of M"). The fallbacks hide a failure.
+    2. Add the six new env vars (and `PRIVACY_CONTACT_EMAIL`) to `.env.example`; agents cannot edit `.env*` files.
+    3. CSS is ~98 KB gzip on every page and budget headroom is 16–28 KB: load stylesheets per page.
+    4. The portrait and team-logo credits show even with their switches off.
+    5. Leaguepedia requests have no explicit timeout at build time.
+  - The verifier's probe test is kept at `~/lol-fantasy-aaa/verify/release-verify.test.ts`, a candidate regression test.
+  - E2 r10, E3 r11 and E5 r9 were stopped mid-round. Their uncommitted edits stay in their worktrees and are not integrated.
 - L29 (2026-12-08, user: "/goal clear"): the AAA loop is stopped; no new rounds or reviews are launched.
   - **State.** `feat/aaa-visual` a41292e (+ docs 1544447): 1190/1190 tests, typecheck clean, unpushed.
   - **Merged since L28:** E8 r6, E1 r17. **Not merged:** E4 r4 (`aaa/e4`; r5 would start from r3).
