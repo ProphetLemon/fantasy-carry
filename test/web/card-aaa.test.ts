@@ -19,6 +19,7 @@ import { createTestDb } from '../helpers/db.ts';
 import type { TestDb } from '../helpers/db.ts';
 import { seedLec } from '../lineups/seed.ts';
 import type { Seed } from '../lineups/seed.ts';
+import { STYLESHEETS, stylesFor } from '../../src/web/styles.ts';
 import { readStyles, scriptPaths, stylesheetPaths } from './helpers.ts';
 import { pickerOptions, signIn, startApp, textOf } from './pages/helpers.ts';
 import type { Browser, Clock } from './pages/helpers.ts';
@@ -524,18 +525,29 @@ describe('card face: cost gem, sockets, tier ornament', () => {
 describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
   const ORDER = ['tokens', 'base', 'card', 'board', 'items', 'packs', 'collection', 'ranking', 'pages'].map((name) => `/css/${name}.css`);
 
-  test('the layout links one stylesheet per element in a fixed order, and every one is served as CSS', async () => {
+  test('one stylesheet per element in a fixed cascade order; the landing links only the shell, the card and its own page sheet; every one is served as CSS', async () => {
     assert.deepEqual(await stylesheetPaths(), ORDER);
     const app = await appWith('styles', null);
     const html = (await app.inject({ method: 'GET', url: '/' })).body;
     const linked = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
-    assert.deepEqual(linked, ORDER);
+    assert.deepEqual(linked, ['tokens', 'base', 'card', 'pages'].map((name) => `/css/${name}.css`));
+    // The 404 draws an empty card slot, so it links the card's sheet too.
+    const missing = (await app.inject({ method: 'GET', url: '/no-such-page' })).body;
+    assert.deepEqual(
+      [...missing.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]),
+      ['tokens', 'base', 'card', 'pages'].map((name) => `/css/${name}.css`),
+    );
     for (const url of ORDER) {
       const res = await app.inject({ method: 'GET', url });
       assert.equal(res.statusCode, 200, url);
       assert.match(String(res.headers['content-type']), /^text\/css/, url);
       assert.ok(res.body.trim().length > 0, `${url} is not empty`);
     }
+  });
+
+  test('a template without a list of its own links every stylesheet, in cascade order, so no page is left unstyled', () => {
+    assert.deepEqual(stylesFor('no-such-template.eta'), [...STYLESHEETS]);
+    assert.deepEqual(STYLESHEETS.map((name) => `/css/${name}.css`), ORDER);
   });
 
   test('the stylesheets only request our own font and textures', async () => {

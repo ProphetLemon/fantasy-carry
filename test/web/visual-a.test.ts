@@ -22,7 +22,7 @@ import type { TestDb } from '../helpers/db.ts';
 import { addRosterCoaches, setHeadCoachEvents } from '../game/staff/staff-seed.ts';
 import { seedLec, WEEK1_LOCK, WEEK2_LOCK } from '../lineups/seed.ts';
 import type { Seed } from '../lineups/seed.ts';
-import { readStyles, scriptPaths, stylesheetPaths } from './helpers.ts';
+import { linkedStylesheets, readStyles, scriptPaths } from './helpers.ts';
 import { elementById, pickerOptions, signIn, startApp, textOf } from './pages/helpers.ts';
 import type { Browser, Clock } from './pages/helpers.ts';
 
@@ -523,6 +523,25 @@ describe('constraints (S5)', () => {
     }
   });
 
+  test('each page links tokens and base, then only the element stylesheets its template draws with, in the cascade order', async () => {
+    clock.now = WEEK2_OPEN;
+    const { browser } = await member();
+    const linked = async (url: string) => {
+      const res = await browser.get(url);
+      assert.equal(res.statusCode, 200, url);
+      return [...res.body.matchAll(/<link rel="stylesheet" href="\/css\/([a-z]+)\.css">/g)].map((m) => m[1]);
+    };
+    const shell = ['tokens', 'base'];
+    assert.deepEqual(await linked('/c/lec/lineup'), [...shell, 'card', 'board', 'items']);
+    assert.deepEqual(await linked('/c/lec/packs'), [...shell, 'card', 'items', 'packs']);
+    assert.deepEqual(await linked('/c/lec/cards'), [...shell, 'card', 'items', 'collection']);
+    assert.deepEqual(await linked('/c/lec/ranking'), [...shell, 'ranking']);
+    assert.deepEqual(await linked('/c/lec/leagues'), [...shell, 'ranking']);
+    assert.deepEqual(await linked(weekPath(seed.week1)), [...shell, 'card', 'ranking']);
+    assert.deepEqual(await linked('/competitions'), [...shell, 'pages']);
+    assert.deepEqual(await linked('/account'), [...shell, 'pages']);
+  });
+
   test('first visit weight (NFR-PERF-3): the landing and the lineup page transfer at most 200 KB compressed (card art excluded), JavaScript at most 40 KB compressed', async () => {
     clock.now = WEEK2_OPEN;
     const { browser, userId } = await member();
@@ -537,20 +556,14 @@ describe('constraints (S5)', () => {
     await addInventoryItems(testDb.sql, { userId, competitionSlug: 'lec', now: clock.now }, [
       { definitionId: definition?.id ?? assert.fail('no item definition'), source: 'weekly', expiresAt: new Date('2027-03-01T00:00:00Z') },
     ]);
-    // What a first visit downloads besides the page: every stylesheet and script of the layout, and the font and
-    // textures those stylesheets name.
-    const linked = [...(await readStyles()).matchAll(/url\(["']?([^"')]*)["']?\)/g)].map((m) => m[1] ?? '').filter((url) => !url.startsWith('#'));
-    const assets: Record<string, Buffer> = {};
-    for (const url of new Set([...(await stylesheetPaths()), ...(await scriptPaths()), ...linked])) {
+    // Every page loads the same scripts.
+    const scripts: Record<string, Buffer> = {};
+    for (const url of await scriptPaths()) {
       const res = await app.inject({ method: 'GET', url });
       assert.equal(res.statusCode, 200, url);
-      assets[url] = res.rawPayload;
+      scripts[url] = res.rawPayload;
     }
-    for (const url of ['/css/tokens.css', '/css/card.css', '/js/app.js', '/js/motion.js', '/vendor/htmx.min.js', '/fonts/big-shoulders-display.woff2']) {
-      assert.ok(url in assets, `${url} is counted`);
-    }
-    const script = Object.entries(assets).filter(([url]) => url.endsWith('.js'));
-    const scriptGzip = script.reduce((sum, [, body]) => sum + gzipSync(body).length, 0);
+    const scriptGzip = Object.values(scripts).reduce((sum, body) => sum + gzipSync(body).length, 0);
     assert.ok(scriptGzip <= 40_000, `JavaScript is ${scriptGzip} bytes gzipped`);
 
     const weights: Record<string, number> = {};
@@ -559,6 +572,19 @@ describe('constraints (S5)', () => {
       ['lineup', await browser.get('/c/lec/lineup')],
     ] as const) {
       assert.equal(res.statusCode, 200);
+      // What this first visit downloads besides the page: the scripts, the stylesheets the page links, and the font
+      // and textures those stylesheets name.
+      const sheets = linkedStylesheets(res.body);
+      const named = [...(await readStyles(sheets)).matchAll(/url\(["']?([^"')]*)["']?\)/g)].map((m) => m[1] ?? '').filter((url) => !url.startsWith('#'));
+      const assets: Record<string, Buffer> = { ...scripts };
+      for (const url of new Set([...sheets, ...named])) {
+        const asset = await app.inject({ method: 'GET', url });
+        assert.equal(asset.statusCode, 200, url);
+        assets[url] = asset.rawPayload;
+      }
+      for (const url of ['/css/tokens.css', '/css/card.css', '/js/app.js', '/js/motion.js', '/vendor/htmx.min.js', '/fonts/big-shoulders-display.woff2']) {
+        assert.ok(url in assets, `${label}: ${url} is counted`);
+      }
       // Every same-origin file the page requests, other than card art (champion art, player portraits, ADR 0013,
       // team logos, ADR 0014, and competition logos, ADR 0015),
       // must be one of the counted assets.

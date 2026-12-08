@@ -5,15 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= it.title %></title>
   <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"409|422|429","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
-  <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/card.css">
-  <link rel="stylesheet" href="/css/board.css">
-  <link rel="stylesheet" href="/css/items.css">
-  <link rel="stylesheet" href="/css/packs.css">
-  <link rel="stylesheet" href="/css/collection.css">
-  <link rel="stylesheet" href="/css/ranking.css">
-  <link rel="stylesheet" href="/css/pages.css">
+<% for (const sheet of it.styles) { %>
+  <link rel="stylesheet" href="/css/<%= sheet %>.css">
+<% } %>
   <script src="/vendor/htmx.min.js" defer></script>
   <script src="/js/app.js" defer></script>
   <script src="/js/motion.js" defer></script>

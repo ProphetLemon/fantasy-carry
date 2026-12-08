@@ -14,6 +14,7 @@ import {
   translator,
 } from './i18n/index.ts';
 import type { Language, Translate } from './i18n/index.ts';
+import { stylesFor } from './styles.ts';
 import { createEta, VIEWS_DIR } from './view.ts';
 import { authPlugin, DEFAULT_ENDPOINTS, RATE_LIMITS, rateLimitKey, SAFE_METHODS, SESSION_MAX_AGE_SECONDS } from './auth/index.ts';
 import { accountExportRoutes } from './account/export.ts';
@@ -301,6 +302,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       })),
       riotNotice: RIOT_NOTICE,
       sourceUrl,
+      // Only the stylesheets this template draws with (NFR-PERF-3).
+      styles: stylesFor(template),
       ...data,
       // Last, so no route can name someone other than the session's user.
       viewer: user ? { name: user.displayName } : null,

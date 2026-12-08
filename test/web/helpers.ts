@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { DEFAULT_ENDPOINTS, loadAuthConfig } from '../../src/web/auth/index.ts';
 import type { AuthConfig } from '../../src/web/auth/index.ts';
+import { STYLESHEETS } from '../../src/web/styles.ts';
 
 /** A fixed 48-byte test secret; never used outside tests. */
 export const TEST_SESSION_SECRET = 'test-session-secret-0123456789abcdefghijklmnopqrstuv';
@@ -154,11 +155,21 @@ export async function accountCsrf(app: FastifyInstance, jar: Jar): Promise<strin
 const PUBLIC_DIR = new URL('../../public/', import.meta.url);
 const LAYOUT = new URL('../../src/web/views/layout.eta', import.meta.url);
 
-/** Paths of the stylesheets the layout links, in page order (`/css/tokens.css`, ...). */
+/** Paths of every stylesheet a page can link, in cascade order (`/css/tokens.css`, ...); a page links a subset. */
 export async function stylesheetPaths(): Promise<string[]> {
+  return STYLESHEETS.map((sheet) => `/css/${sheet}.css`);
+}
+
+/** Paths of the stylesheets a rendered page links, in page order. */
+export function linkedStylesheets(html: string): string[] {
+  return [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1] ?? '');
+}
+
+/** The text of the given stylesheets (default: every one), concatenated in the order given. */
+export async function readStyles(paths?: readonly string[]): Promise<string> {
   const { readFile } = await import('node:fs/promises');
-  const layout = await readFile(LAYOUT, 'utf8');
-  return [...layout.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1] ?? '');
+  const files = await Promise.all((paths ?? (await stylesheetPaths())).map((path) => readFile(new URL(`.${path}`, PUBLIC_DIR), 'utf8')));
+  return files.join('\n');
 }
 
 /** Paths of the scripts the layout loads, in page order. */
@@ -168,9 +179,3 @@ export async function scriptPaths(): Promise<string[]> {
   return [...layout.matchAll(/<script src="([^"]+)" defer><\/script>/g)].map((m) => m[1] ?? '');
 }
 
-/** The whole style of a page: every linked stylesheet, concatenated in page order. */
-export async function readStyles(): Promise<string> {
-  const { readFile } = await import('node:fs/promises');
-  const files = await Promise.all((await stylesheetPaths()).map((path) => readFile(new URL(`.${path}`, PUBLIC_DIR), 'utf8')));
-  return files.join('\n');
-}

@@ -25,6 +25,14 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L31 (2026-12-08, user: "sí", to loading CSS per page; branch `perf/css-per-page`): follow-up 3 of L30 is done.
+  - **What changed.** `src/web/styles.ts` maps each page template to the element sheets it draws with. The layout links `tokens` and `base` plus those sheets, in the same cascade order. An unlisted template (privacy, error, auth error, account deleted) links every sheet.
+  - **CSS gzip per page** (it was ~99 KB everywhere): landing ~43 KB, lineup ~51 KB, ranking and leagues ~31 KB.
+  - **Tests.**
+    - RED first: the landing, the lineup and the 404 linked every sheet.
+    - The page-weight test now counts what each page links.
+    - Full suite 1192/1192, typecheck clean.
+  - **Differential check.** Full captures before (`~/lol-fantasy-aaa/shots/CSSPP-before`, at 9f694c8) and after are pixel-identical for all 290 images. The only difference found, the 404 at 390 px (it needs `card.css` for `.empty-slot`), was fixed and re-captured identical. E1 `tilt-*` time out in both runs, unrelated.
 - L30 (2026-12-08, user: "paremos ya de dar tantas vueltas. con lo que tenemos sirve para una alfa"; then chose "Verificar y avanzar main"):
   - **Verification.** An independent final verification (`gentle-ai-verify`, opus) returned **PASS WITH FOLLOW-UPS, no blockers**.
     - Security: `private, no-store` on all 12 signed-in pages probed, CSP unchanged, `POST /leagues/join` protected, the `magick` call through `execFile`.
