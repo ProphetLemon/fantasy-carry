@@ -7,7 +7,7 @@
       <section class="stage<% if (it.locked) { %> stage-shut<% } %>" aria-labelledby="your-lineup">
         <h2 class="visually-hidden" id="your-lineup"><%= it.t('lineup.yourLineup') %></h2>
         <div class="stage-head">
-          <p class="stage-title" aria-hidden="true"><b><%= it.t('lineup.headingNoWeek').replace('{name}', it.competitionName) %></b><small><%= it.weekLabel %></small></p>
+          <p class="stage-title" aria-hidden="true"><b><%= it.t('lineup.headingNoWeek').replace('{name}', it.competitionName) %></b><small><%= it.weekName %></small></p>
           <div class="stage-hud">
 <%~ include('meter', { meter: it.meter }) %>
 <% if (it.locked) { %>

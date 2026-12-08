@@ -83,7 +83,7 @@ import { registerCollectionPages } from './collection.ts';
 import { equipPanels, registerEquipRoutes } from './equip.ts';
 import type { EquipOutcome } from './equip.ts';
 import { meterView } from './item-views.ts';
-import { waitingFor } from './kit.ts';
+import { displayWeek, waitingFor } from './kit.ts';
 import { registerLeaguePages, standings } from './leagues.ts';
 import type { MemberContext, NavTab, PageKit } from './kit.ts';
 import { coachSubtitleText, violationMessage } from './messages.ts';
@@ -651,6 +651,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       slug,
       competitionName: screen.competitionName,
       weekLabel: week.weekLabel,
+      weekName: displayWeek(t, week.weekLabel),
       tournamentId: week.tournamentId,
       locked,
       lockIso: week.lockAt?.toISOString() ?? '',
@@ -718,7 +719,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     return reply.page('lineup.eta', {
       title: fill(request.t('lineup.documentTitle'), { name: screen.competitionName }),
       heading: fill(request.t('lineup.headingNoWeek'), { name: screen.competitionName }),
-      subheading: screen.week.weekLabel,
+      subheading: displayWeek(request.t, screen.week.weekLabel),
       nav: await nav(screen.context, 'lineup', screen.week),
       ...data,
     });
@@ -958,11 +959,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         !isLocked(candidate, clock) ? 'upcoming' : isFinal(candidate.lastMatchAt, clock) ? 'final' : 'provisional';
       // The rail: every week with its state and, from its lock on, the viewer's own score (0 without a lineup).
       const zone = timeZoneOf(request);
-      /** Leaguepedia's "Week N" in the page language; any other label as stored. Only what is shown: URLs keep it. */
-      const weekName = (label: string) => {
-        const number = /^Week (\d+)$/.exec(label)?.[1];
-        return number === undefined ? label : fill(t('results.weekName'), { n: number });
-      };
+      const weekName = (label: string) => displayWeek(t, label);
       const lockDay = new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { timeZone: zone, day: 'numeric', month: 'short' });
       const rail = [];
       for (const candidate of weeks) {

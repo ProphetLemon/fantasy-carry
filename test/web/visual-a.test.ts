@@ -523,6 +523,17 @@ describe('constraints (S5)', () => {
     }
   });
 
+  test('the lineup names the week in the page language, while its form still posts the stored label', async () => {
+    clock.now = WEEK2_OPEN;
+    const { browser } = await member();
+    const res = await browser.get('/c/lec/lineup?lang=es');
+    assert.equal(res.statusCode, 200);
+    const shown = textOf(res.body);
+    assert.ok(shown.includes('Jornada 2'), 'the week in Spanish');
+    assert.ok(!shown.includes('Week 2'), 'no stored English label on screen');
+    assert.match(res.body, /<input type="hidden" name="weekLabel" value="Week 2">/);
+  });
+
   test('each page links tokens and base, then only the element stylesheets its template draws with, in the cascade order', async () => {
     clock.now = WEEK2_OPEN;
     const { browser } = await member();

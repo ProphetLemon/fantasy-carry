@@ -11,6 +11,12 @@ import type { RewardSummary } from './rewards.ts';
 
 export const NO_STORE = 'no-store';
 
+/** Leaguepedia's "Week N" in the page language; any other label as stored. Only what is shown: URLs and forms keep it. */
+export function displayWeek(t: Translate, label: string): string {
+  const number = /^Week (\d+)$/.exec(label)?.[1];
+  return number === undefined ? label : fill(t('results.weekName'), { n: number });
+}
+
 export interface Competition {
   id: number;
   slug: string;
