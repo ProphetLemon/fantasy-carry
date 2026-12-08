@@ -19,7 +19,12 @@ class FakeElement {
     add: (name: string) => this.classes.add(name),
     remove: (name: string) => this.classes.delete(name),
     contains: (name: string) => this.classes.has(name),
+    toggle: (name: string, force: boolean) => (force ? this.classes.add(name) : this.classes.delete(name)),
   };
+  bottom = 0;
+  getBoundingClientRect() {
+    return { bottom: this.bottom };
+  }
   closest(selector: string): FakeElement | null {
     return selector === '.detail-closed' && this.classes.has('detail-closed') ? this : null;
   }
@@ -31,7 +36,7 @@ class FakeElement {
   }
 }
 
-async function load() {
+async function load(shelves: FakeElement | null = null) {
   const listeners = new Map<string, Listener[]>();
   const card = new FakeElement();
   const state = { open: [card] as FakeElement[] };
@@ -40,7 +45,7 @@ async function load() {
     cookie: '',
     body: new FakeElement(),
     activeElement: null as FakeElement | null,
-    querySelector: () => null,
+    querySelector: (selector: string) => (selector === '.vault-shelves' ? shelves : null),
     querySelectorAll: (selector: string) => (selector === '.vault-card:hover, .vault-card:focus-within' ? state.open : []),
     addEventListener: (type: string, listener: Listener) => listeners.set(type, [...(listeners.get(type) ?? []), listener]),
   };
@@ -52,6 +57,9 @@ async function load() {
     setInterval: () => 0,
     Intl,
     Date,
+    // The window of the page: 900 px tall, with its own listeners.
+    innerHeight: 900,
+    addEventListener: (type: string, listener: Listener) => listeners.set(type, [...(listeners.get(type) ?? []), listener]),
   });
   const fire = (type: string, event: Record<string, unknown>) => {
     for (const listener of listeners.get(type) ?? []) listener({ type, ...event });
@@ -90,11 +98,12 @@ describe('collection card detail', () => {
 });
 
 describe('collection stylesheet and the card', () => {
-  test('tier shelves use the card\'s page switches: no sockets, no divider, a lit backdrop', async () => {
+  test('tier shelves use the card\'s page switches: no sockets, a lit backdrop, and the tier mark stays', async () => {
     const css = await read('public/css/collection.css');
     const shelf = /\n\.vault-tier \{([^}]*)\}/.exec(css)?.[1] ?? '';
     assert.match(shelf, /--card-sockets: none;/);
-    assert.match(shelf, /--card-divider: none;/);
+    // The tier mark is the card's rarity signal: no stylesheet of the collection turns it off.
+    assert.doesNotMatch(css, /--card-divider/);
     assert.match(shelf, /--card-backdrop: on;/);
   });
 
@@ -103,5 +112,36 @@ describe('collection stylesheet and the card', () => {
     assert.match(css, /--card-team-size:/);
     assert.match(css, /--card-light:/);
     assert.doesNotMatch(css, /\.card-(meta|shine|body|slots|tier|chin|name)\b/);
+  });
+});
+
+describe('collection scroll cue', () => {
+  test('it is on only while the shelves continue below the screen', async () => {
+    const shelves = new FakeElement();
+    shelves.bottom = 2400;
+    const { fire } = await load(shelves);
+    assert.equal(shelves.classes.has('has-below'), true, 'more below at first');
+    shelves.bottom = 880;
+    fire('scroll', {});
+    assert.equal(shelves.classes.has('has-below'), false, 'the end is on screen');
+    shelves.bottom = 1000;
+    fire('resize', {});
+    assert.equal(shelves.classes.has('has-below'), true, 'a shorter window hides the end again');
+  });
+
+  test('the stylesheet draws the chevron only then', async () => {
+    const css = await read('public/css/collection.css');
+    const uses = css.split('\n').filter((line) => line.includes('collection-more.svg'));
+    assert.equal(uses.length, 1);
+    assert.match(uses[0] ?? '', /^\s*main:has\(\.vault-shelves\.has-below\)::after \{/);
+  });
+});
+
+describe('collection upgrade tile', () => {
+  test('its Raise is outlined: the title band keeps the only filled gold button', async () => {
+    const css = await read('public/css/collection.css');
+    const act = /\n\.bay-act \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    assert.match(act, /border: 2px solid var\(--tc\);/);
+    assert.match(act, /background: linear-gradient\(#262a5c,#0c0e28\);/);
   });
 });

@@ -540,7 +540,7 @@ export const en = {
   'cards.emptyOpen': 'Open a pack',
   'cards.featured': 'Most copies',
   'cards.share': 'of your {total} cards',
-  'cards.bayReady': 'ready',
+  'cards.bayReady': 'of {total} ready',
   'cards.bayTo': 'to become {tier}.',
   'cards.bayAction': 'Raise',
   'cards.calloutTop': 'copies held',

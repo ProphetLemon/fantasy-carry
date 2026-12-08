@@ -76,7 +76,7 @@
         </li>
 <% } %>
 <% if (group.bay) { %>
-        <li class="vault-bay span-<%= group.bay.span %><% if (group.bay.odd) { %> is-odd<% } %>"><a href="<%= group.bay.href %>"><span class="bay-ghost" aria-hidden="true"></span><span class="bay-ring" aria-hidden="true"><span class="tgem t<%= group.tier %>"><%~ include('icon', { id: 't' + group.tier }) %></span></span><% if (group.bay.ready) { %><span class="bay-ready"><b><%= group.bay.ready %></b> <%= it.t('cards.bayReady') %><span class="visually-hidden"> <%= group.bay.to %></span></span> <% } %><span class="bay-act"><% if (group.bay.ready) { %><i class="gi gi-up" aria-hidden="true"></i><% } %><%= group.bay.action %></span></a></li>
+        <li class="vault-bay span-<%= group.bay.span %><% if (group.bay.odd) { %> is-odd<% } %>"><a href="<%= group.bay.href %>"><% if (group.bay.preview) { %><span class="bay-preview" aria-hidden="true"><%~ include('card', { t: it.t, card: group.bay.preview }) %></span><% } %><span class="bay-info"><% if (group.bay.ready) { %><span class="bay-ready"><b><%= group.bay.ready %></b> <%= group.bay.of %><span class="visually-hidden"> <%= group.bay.to %></span></span> <% } else { %><span class="tgem t<%= group.tier %>" aria-hidden="true"><%~ include('icon', { id: 't' + group.tier }) %></span><% } %><span class="bay-act"><% if (group.bay.ready) { %><i class="gi gi-up" aria-hidden="true"></i><% } %><%= group.bay.action %></span></span></a></li>
 <% } %>
       </ul>
     </section>

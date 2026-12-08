@@ -546,7 +546,7 @@ export const es: Record<MessageKey, string> = {
   'cards.emptyOpen': 'Abrir un sobre',
   'cards.featured': 'Más copias',
   'cards.share': 'de tus {total} cartas',
-  'cards.bayReady': 'para subir',
+  'cards.bayReady': 'de {total} para subir',
   'cards.bayTo': 'a {tier}.',
   'cards.bayAction': 'Subir',
   'cards.calloutTop': 'copias',
