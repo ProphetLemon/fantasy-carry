@@ -165,6 +165,7 @@ export const en = {
   'results.state.upcoming': 'Upcoming',
   'results.locks': 'Locks {when}',
   'results.pts': 'pts',
+  'results.weekName': 'Week {n}',
   'results.mvp': 'MVP',
   'results.form': 'Points by week',
   'results.nextLocks': '{week} locks in {time}',
@@ -539,6 +540,7 @@ export const en = {
   'cards.emptyOpen': 'Open a pack',
   'cards.featured': 'Most copies',
   'cards.share': 'of your {total} cards',
+  'cards.bayRaise': 'Ready to become {tier}: {count}',
   'cards.shareRole': 'of your {total} {role} cards',
   // E6 ranking
   'rk.openSeats': '{count} open seats',

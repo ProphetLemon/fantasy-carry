@@ -187,6 +187,8 @@ describe('header: signed in', () => {
     const wallet = link(bar, 'shell-wallet') ?? assert.fail(bar);
     assert.match(wallet, /^<a class="shell-wallet" href="\/c\/lec\/packs"/);
     assert.match(wallet, /<b aria-hidden="true">1<\/b>/);
+    // The same words as a tooltip, for a pointer.
+    assert.ok(wallet.includes(` title="${say('nav.wallet', { count: '1' })}"`), wallet);
     // A count and a link to the packs page: packs are never bought, so nothing reads as "get more".
     assert.doesNotMatch(textOf(wallet), /\+/);
     assert.match(wallet, new RegExp(`<span class="visually-hidden">${say('nav.wallet', { count: '1' })}</span>`));
@@ -382,7 +384,7 @@ describe('daily card and title context (round 4)', () => {
   test('the wallet is flagged while the daily card is ready, so the tab badge can mark it instead of a second number', async () => {
     const { browser } = await member();
     const before = await browser.get('/c/lec/lineup?lang=en');
-    assert.match(link(header(before.body), 'shell-wallet') ?? '', /^<a class="shell-wallet" href="\/c\/lec\/packs" data-daily>/);
+    assert.match(link(header(before.body), 'shell-wallet') ?? '', /^<a class="shell-wallet" href="\/c\/lec\/packs" data-daily[ >]/);
     assert.equal((await browser.post('/c/lec/packs/daily', {})).statusCode, 303);
     const after = link(header((await browser.get('/c/lec/lineup?lang=en')).body), 'shell-wallet') ?? assert.fail('no wallet');
     assert.doesNotMatch(after, /data-daily/);
@@ -506,9 +508,16 @@ describe('shell stylesheet (base.css as served)', () => {
     assert.match(css, /body:has\(\.shell-wallet\[data-daily\]\) \.tabs \.badge::before \{[^}]*content:\s*"";[^}]*clip-path:\s*polygon/);
   });
 
-  test('the controls of the cluster are one capsule family: one rule gives height, radius, stroke and bevel', () => {
-    const family = /\.shell-switch,\s*\.shell-wallet,\s*\.shell-lang,\s*\.shell-profile,\s*\.shell-signin \{([^}]*)\}/.exec(css)?.[1] ?? assert.fail('no capsule family rule');
-    for (const part of [/height:\s*3rem/, /border:\s*1px solid/, /border-radius:\s*var\(--shell-radius\)/, /box-shadow:\s*inset/]) assert.match(family, part);
+  test('the cluster is one bevelled capsule: the tray has the frame, its cells only dividers', () => {
+    const tray = rule('.shell-tray');
+    for (const part of [/height:\s*3rem/, /border:\s*1px solid/, /border-radius:\s*var\(--shell-radius\)/, /box-shadow:\s*inset/]) assert.match(tray, part);
+    for (const cell of ['.shell-switch', '.shell-wallet', '.shell-profile', '.shell-signin']) assert.doesNotMatch(rule(cell), /border:|border-radius:/, cell);
+    assert.match(css, /\.shell-tray > \* \+ \* \{[^}]*border-left:\s*1px solid/);
+  });
+
+  test('beside the wallet the packs tab shows no second number, and the tab row has no separators', () => {
+    assert.match(css, /body:has\(\.shell-wallet\) \.tabs \.badge \{\s*display:\s*none;\s*\}/);
+    assert.doesNotMatch(css, /\.tabs li \+ li::before/);
   });
 
   test('the title band has no striped fill', () => {

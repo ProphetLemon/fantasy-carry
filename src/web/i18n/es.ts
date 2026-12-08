@@ -171,6 +171,7 @@ export const es: Record<MessageKey, string> = {
   'results.state.upcoming': 'Próxima',
   'results.locks': 'Se cierra el {when}',
   'results.pts': 'pts',
+  'results.weekName': 'Jornada {n}',
   'results.mvp': 'MVP',
   'results.form': 'Puntos por semana',
   'results.nextLocks': '{week} se cierra en {time}',
@@ -545,6 +546,7 @@ export const es: Record<MessageKey, string> = {
   'cards.emptyOpen': 'Abrir un sobre',
   'cards.featured': 'Más copias',
   'cards.share': 'de tus {total} cartas',
+  'cards.bayRaise': 'Para subir a {tier}: {count}',
   'cards.shareRole': 'de tus {total} cartas de {role}',
   // E6 ranking
   'rk.openSeats': '{count} plazas libres',

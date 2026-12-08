@@ -3,16 +3,9 @@
      "Week results (E8)" of ranking.css); the title band is the shell's. The week total is said once in words; the
      reels beside it are its picture (a digit per reel, `wr-d<digit>`), hidden from assistive technology. State marks
      are shapes with a word, never a color alone: a solid seal for final points, a hollow one for provisional points,
-     a padlock for a week with nothing to show yet. A role is its glyph (one stroke set, drawn here); its name stays
-     for assistive technology. */
-  const glyphs = {
-    'r-top': 'M12 3l7.5 2.8V11c0 4.9-3 8.2-7.5 10-4.500-1.800-7.5-5.100-7.5-10V5.800z',
-    'r-jgl': 'M20 4C10 4 5 8.600 5 14.500a5 5 0 005 4.500c7 0 10-6 10-15zM4 21c2-5.5 5.5-9 10-11',
-    'r-mid': 'M12 3l2.3 6.7L21 12l-6.700 2.3L12 21l-2.3-6.700L3 12l6.700-2.300z',
-    'r-adc': 'M5 12a7 7 0 1014 0 7 7 0 10-14 0M12 2v6M12 16v6M2 12h6M16 12h6',
-    'r-sup': 'M12 20.500C6 16 3 12.700 3 9a4.600 4.600 0 019-1.600A4.600 4.600 0 0121 9c0 3.700-3 7-9 11.500z',
-    'r-co': 'M6 5h12v16H6zM9.500 5V3h5v2M9.500 11h5M9.500 15h5',
-  };
+     a padlock for a week with nothing to show yet. A role is the shared role icon; its name stays for assistive
+     technology. The four corner pieces of the total's bezel are decoration. The season points stand in the shell's
+     title band; a week tile shows its name and score, and says its state to the eye with a dot or a padlock. */
   const marks = {
     final: 'M3.2 6.3l2 2 3.6-4.2',
     provisional: 'M6 1.4a4.6 4.6 0 110 9.2z',
@@ -29,19 +22,25 @@
   const dots = ticks.filter((tick) => tick.value !== null).map((tick) => ({ ...tick, y: Math.round((50 - (Math.max(0, tick.value) / peak) * 42) * 10) / 10 }));
   const line = dots.map((dot) => dot.x + ',' + dot.y).join(' ');
 %><%~ include('competition-nav') %>
+<% if (it.standing) { %>
+<div class="title-aside"><small><%= it.t('results.seasonPoints') %></small> <b><%= it.standing.points %></b></div>
+<% } %>
 <div class="wr wr-<%= it.state %>">
   <svg class="wr-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="wr-b1"><stop offset="0" stop-color="#3c4388"/><stop offset="1" stop-color="#8a92d8"/></linearGradient><linearGradient id="wr-b2"><stop offset="0" stop-color="#6a73c8"/><stop offset="1" stop-color="#f1f3ff"/></linearGradient><linearGradient id="wr-b3"><stop offset="0" stop-color="#a8700f"/><stop offset=".6" stop-color="#f6c844"/><stop offset="1" stop-color="#fff3c4"/></linearGradient></defs></svg>
   <nav class="wr-rail" aria-label="<%= it.t('results.weeks') %>">
     <ol role="list">
 <% for (const week of it.weeks) { %>
-      <li class="wr-week wr-week-<%= week.state %>"><a href="<%= week.href %>"<% if (week.current) { %> aria-current="page"<% } %>><span class="wr-week-name"><%= week.label %></span><% if (week.points !== null) { %><b class="wr-week-score"><%= week.points %></b><span class="visually-hidden"> <%= it.t('results.pts') %>,</span><% } else { %><span class="wr-week-lock"><%~ include('icon', { id: 'lock' }) %></span><% } %> <span class="wr-week-state"><% if (marks[week.state]) { %><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="5"/><path d="<%= marks[week.state] %>"/></svg><% } %><% if (week.locks) { %><span class="visually-hidden"><%= week.stateLabel %>, </span><%= week.locks %><% } else { %><%= week.stateLabel %><% } %></span></a></li>
+      <li class="wr-week wr-week-<%= week.state %>"><a href="<%= week.href %>"<% if (week.current) { %> aria-current="page"<% } %>><span class="wr-week-name"><%= week.label %></span><% if (week.points !== null) { %><b class="wr-week-score"><%= week.points %></b><span class="visually-hidden"> <%= it.t('results.pts') %>,</span><% } else { %><span class="wr-week-lock"><%~ include('icon', { id: 'lock' }) %></span><% } %> <span class="wr-week-state"><% if (marks[week.state]) { %><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="5"/><path d="<%= marks[week.state] %>"/></svg><% } %><span class="visually-hidden"><%= week.stateLabel %><% if (week.locks) { %>, <%= week.locks %><% } %></span></span></a></li>
 <% } %>
     </ol>
   </nav>
   <div class="wr-main">
     <section class="wr-board" aria-label="<%= it.t('results.board') %>">
       <div class="wr-window wr-total">
-        <p class="wr-label"><%= it.t('results.total') %></p>
+        <p class="visually-hidden"><%= it.t('results.total') %></p>
+<% for (let corner = 1; corner <= 4; corner += 1) { %>
+        <svg class="wr-corner wr-c<%= corner %>" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M0 0H40L33 9H15L9 15V33L0 40Z" fill="url(#m5)"/><circle cx="8" cy="8" r="3.2"/></svg>
+<% } %>
         <p class="wr-seal wr-seal-<%= it.final ? 'final' : 'provisional' %>"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><% if (it.final) { %><circle cx="24" cy="24" r="20" fill="none" stroke="url(#m5)" stroke-width="5" stroke-dasharray="4.2 3.65"/><circle cx="24" cy="24" r="18.5" fill="url(#m5)"/><circle class="wr-seal-ring" cx="24" cy="24" r="14"/><path class="wr-seal-mark" d="M16 24.6l5.4 5.4L32.2 18"/><% } else { %><circle cx="24" cy="24" r="20" fill="none" stroke="url(#m1)" stroke-width="4" stroke-dasharray="4.2 3.65"/><circle class="wr-seal-ring" cx="24" cy="24" r="14"/><path class="wr-seal-part" d="M24 24V12.5A11.5 11.5 0 0135.5 24z"/><% } %></svg><span><%= it.final ? it.t('results.final') : it.t('results.provisional') %></span></p>
         <p class="wr-figure"><span class="visually-hidden"><%= it.score %></span><span class="wr-odo" aria-hidden="true"><% for (const char of it.score) { %><% if (/\d/.test(char)) { %><span class="wr-reel wr-d<%= char %>"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span><% } else { %><span class="wr-point"><%= char %></span><% } %><% } %></span></p>
         <footer class="wr-cap">
@@ -64,9 +63,8 @@
 <% } %>
         <p class="wr-figure"><b class="wr-place wr-m<%= it.standing.place %><% if (it.standing.long) { %> wr-long<% } %>"><%= it.standing.rank %><span class="wr-ord"><%= it.standing.suffix %></span></b> <span class="wr-of"><%= it.standing.of %></span></p>
 <% if (dots.length > 1) { %>
-        <p class="wr-trend"><svg class="wr-form" viewBox="0 0 240 80" aria-hidden="true" focusable="false"><% for (const tick of ticks) { %><path class="wr-grid" d="M<%= tick.x %>,4V58"/><text class="wr-tick<% if (tick.on) { %> on<% } %>" x="<%= tick.x %>" y="76" text-anchor="middle"><%= tick.label %></text><% } %><path class="wr-form-area" d="M<%= dots[0].x %>,58 L<%= line.replaceAll(' ', ' L') %> L<%= dots.at(-1).x %>,58z"/><polyline points="<%= line %>"/><% for (const dot of dots) { %><circle<% if (dot.on) { %> class="on"<% } %> cx="<%= dot.x %>" cy="<%= dot.y %>" r="<%= dot.on ? 7 : 4.500 %>"/><% } %></svg><span><%= it.t('results.form') %></span></p>
+        <p class="wr-trend"><svg class="wr-form" viewBox="0 0 240 80" aria-hidden="true" focusable="false"><path class="wr-base" d="M4,8H236M4,33H236M4,58H236"/><% for (const tick of ticks) { %><path class="wr-grid" d="M<%= tick.x %>,4V58"/><text class="wr-tick<% if (tick.on) { %> on<% } %>" x="<%= tick.x %>" y="76" text-anchor="middle"><%= tick.label %></text><% } %><path class="wr-form-area" d="M<%= dots[0].x %>,58 L<%= line.replaceAll(' ', ' L') %> L<%= dots.at(-1).x %>,58z"/><polyline points="<%= line %>"/><% for (const dot of dots) { %><circle<% if (dot.on) { %> class="on"<% } %> cx="<%= dot.x %>" cy="<%= dot.y %>" r="<%= dot.on ? 7 : 4.500 %>"/><% } %></svg><span><%= it.t('results.form') %></span></p>
 <% } %>
-        <footer class="wr-cap"><p class="wr-season"><b><%= it.standing.points %></b> <%= it.t('results.seasonPoints') %></p></footer>
 <% } else { %>
         <p class="wr-figure"><b class="wr-place wr-unranked" aria-hidden="true">–</b></p>
         <footer class="wr-cap"><p class="wr-season"><%= it.t('results.rankPending') %></p></footer>
@@ -81,14 +79,11 @@
 <% if (it.hasLineup) { %>
       <ol role="list">
 <% for (const row of it.rows) { %>
-        <li class="wr-slot wr-<%= row.icon %><% if (row.tier) { %> t<%= row.tier %><% } %> wr-g<%= row.best ? 3 : row.share >= 60 ? 2 : row.share > 0 ? 1 : 0 %><% if (row.best) { %> wr-slot-best<% } %><% if (row.empty) { %> wr-slot-empty<% } %>">
-          <span class="wr-role"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="<%= glyphs[row.icon] %>"/></svg><span class="visually-hidden"><%= row.label %></span></span>
+        <li class="wr-slot wr-<%= row.icon %><% if (row.tier) { %> t<%= row.tier %><% } %> wr-g<%= row.best ? 3 : row.share >= 60 ? 2 : row.share > 0 ? 1 : 0 %><% if (row.best) { %> wr-slot-best<% } %><% if (row.top) { %> wr-top<% } %><% if (row.empty) { %> wr-slot-empty<% } %>">
+          <span class="wr-role"><%~ include('icon', { id: row.icon }) %><span class="visually-hidden"><%= row.label %></span></span>
           <span class="wr-face<% if (row.icon === 'r-co') { %> wr-face-coach<% } %><% if (row.icon === 'r-co' && row.teamLogo) { %> wr-face-crest<% } %>"><%~ include('card-art', { art: row.art, icon: row.icon, size: 40 }) %><% if (row.icon === 'r-co' && row.teamLogo) { %><img src="<%= row.teamLogo.url %>" alt="" width="<%= row.teamLogo.width %>" height="<%= row.teamLogo.height %>" loading="lazy" decoding="async"><% } %><% if (row.tier) { %><span class="visually-hidden"><%= it.t('tier.' + row.tier) %></span><% } %></span>
-<% if (row.best) { %>
-          <span class="wr-mvp"><%= it.t('results.mvp') %></span>
-<% } %>
-          <span class="wr-who"><% if (row.empty) { %><span class="wr-vacant"><%= it.t('results.emptySlot') %></span><% } else { %><b class="wr-name"><%= row.name %></b><% if (row.team) { %> <span class="wr-team"><% if (row.teamLogo) { %><img src="<%= row.teamLogo.url %>" alt="" width="<%= row.teamLogo.width %>" height="<%= row.teamLogo.height %>" loading="lazy" decoding="async"><% } %><%= row.team %></span><% } %><% if (row.subtitle) { %> <span class="wr-team"><%= row.subtitle %></span><% } %><% } %></span>
-          <svg class="wr-bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= row.share %>" height="4" fill="url(#wr-b<%= row.best ? 3 : row.share >= 60 ? 2 : 1 %>)"/><% if (row.share > 0) { %><rect class="wr-gloss" width="<%= row.share %>" height="1.400"/><rect class="wr-end" x="<%= Math.max(0, row.share - 1) %>" width="1" height="4"/><% } %></svg>
+          <span class="wr-who"><% if (row.empty) { %><span class="wr-vacant"><%= it.t('results.emptySlot') %></span><% } else { %><b class="wr-name"><%= row.name %></b><% if (row.best) { %> <span class="wr-mvp"><%= it.t('results.mvp') %></span><% } %><% if (row.icon === 'r-co') { %> <span class="wr-tag"><%= row.label %></span><% } %><% if (row.team) { %> <span class="wr-team"><% if (row.teamLogo) { %><img src="<%= row.teamLogo.url %>" alt="" width="<%= row.teamLogo.width %>" height="<%= row.teamLogo.height %>" loading="lazy" decoding="async"><% } %><%= row.team %></span><% } %><% if (row.subtitle) { %><% const cut = row.subtitle.indexOf(': ') + 2; /* The chip already says "Coach". */ %> <span class="wr-team"><% if (cut > 1) { %><span class="visually-hidden"><%= row.subtitle.slice(0, cut) %></span><% } %><%= row.subtitle.slice(cut > 1 ? cut : 0) %></span><% } %><% } %></span>
+          <svg class="wr-bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= row.share %>" height="4" fill="url(#wr-b<%= row.best ? 3 : row.share >= 60 ? 2 : 1 %>)"/><% if (row.share > 0) { %><rect class="wr-gloss" width="<%= row.share %>" height="1.400"/><% } %></svg>
           <b class="wr-pts"><%= row.points %></b>
         </li>
 <% } %>
@@ -104,6 +99,6 @@
   <aside class="wr-next<% if (it.next.open) { %> wr-next-open<% } %>" aria-label="<%= it.next.cta %>">
     <p><%~ include('icon', { id: it.next.open ? 'lock' : 'rk' }) %><b><%= it.next.title %></b><% if (it.next.when) { %> <span><%= it.next.when %></span><% } %></p>
     <a class="button<% if (it.next.open) { %> button-primary<% } %>" href="<%= it.next.href %>"><%= it.next.cta %></a>
-    <p class="wr-rule"><%= it.t('results.rule') %></p>
   </aside>
+  <p class="wr-rule"><%= it.t('results.rule') %></p>
 </div>
