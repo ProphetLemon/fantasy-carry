@@ -149,13 +149,14 @@ main:focus {
 /* ---------- Game shell: materials ---------- */
 /* One lit plate of brushed indigo metal (the card frames' material, its grain at half strength): a 1 px rim light on
    top, a vertical gradient, a dark lip and a cast shadow below. Controls on it are raised plates (things you press)
-   or sit in one tray cut into it (what you are in, own, read and are). Gold marks where you are.
+   or sit in one tray cut into it (what you are in, own, read and are). Gold marks where you are. One corner radius
+   (`--shell-radius`) for the tray, the tab plate, the title tag and the controls.
    One grid: the brand, the tabs beside it and the page title start on the same left line (`--shell-line`). */
 :root {
   --bar: 4rem;
-  --band: 3.75rem;
+  --band: 4.25rem;
   --shell-line: var(--space-4);
-  --shell-radius: 10px;
+  --shell-radius: 8px;
   --gold-hi: #fff1bd;
   --gold: #ffd66e;
   --gold-plate: linear-gradient(#fff3c4, #f6c844 46%, #d99a1c);
@@ -177,7 +178,7 @@ main:focus {
   padding: 0 var(--shell-line);
   background: var(--metal-bar);
   background-blend-mode: var(--metal-blend);
-  box-shadow: inset 0 1px 0 #ffffffe6, inset 0 2px 0 #ffffff38, inset 0 -1px 0 #000, inset 0 -3px 0 #0a0b20, inset 0 -4px 0 #c3caff40, inset 0 -18px 16px -14px #050613b3, 0 1px 0 #000, 0 3px 0 #00000899, 0 14px 22px -4px #000008e6;
+  box-shadow: inset 0 1px 0 #ffffffe6, inset 0 2px 0 #ffffff38, inset 0 -1px 0 #03040c, inset 0 -2px 0 #a7afffc7, inset 0 -3px 0 #3d4390, inset 0 -5px 0 #0c0e28, inset 0 -18px 16px -14px #050613b3, 0 1px 0 #000, 0 2px 0 #000008d9, 0 9px 12px -2px #000008f2, 0 22px 30px -8px #000008bf;
 }
 
 /* Our own lockup: the struck FC coin and a two-weight wordmark. Nothing else is ever part of it. */
@@ -202,9 +203,10 @@ main:focus {
   transform: translateY(1px);
 }
 
+/* One size and one tracking for both words (their capitals line up); weight and metal tell them apart. */
 .brand-name {
-  font: 600 1.125rem / 1 var(--font-card);
-  letter-spacing: 0.1em;
+  font: 600 1.1875rem / 1 var(--font-card);
+  letter-spacing: 0.065em;
   text-transform: uppercase;
 }
 
@@ -213,17 +215,14 @@ main:focus {
 }
 
 .brand-name b {
-  margin-left: -0.06em;
   color: #f6c844;
-  font-size: 1.14em;
   font-weight: 900;
-  letter-spacing: -0.005em;
 }
 
-/* Gold foil on the heavy word, with a dark edge under it. */
+/* The coin's metal on the heavy word, with a dark edge under it. */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .brand-name b {
-    background: linear-gradient(#fffbe0 12%, #ffd95a 44%, #c98a12 52%, #f6c844 60%, #ffe890 92%);
+    background: linear-gradient(#fff3c4 10%, #f6c844 46%, #d99a1c 72%, #f0b732);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -324,8 +323,9 @@ main:focus {
 }
 
 /* ---------- Game shell: the tray ---------- */
-/* One well cut into the bar holds the whole cluster: every cell has the tray's height, a hairline groove divides
-   them, and the tray's inner bevel is drawn over them all. */
+/* One well cut into the bar holds the whole cluster, in two groups: the context (the competition) and the player
+   (packs, language, account). One groove divides the groups; every cell has the tray's height and the same side
+   padding, and the tray's inner bevel is drawn over them all. */
 .shell-tray {
   position: relative;
   isolation: isolate;
@@ -334,7 +334,7 @@ main:focus {
   align-items: stretch;
   min-width: 0;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--shell-radius);
   background: var(--well);
   box-shadow: 0 1px 0 #ffffff4d, 0 -1px 0 #00000099;
 }
@@ -348,10 +348,6 @@ main:focus {
   pointer-events: none;
 }
 
-.shell-tray > * + * {
-  border-left: 1px solid #000;
-  box-shadow: inset 1px 0 0 #ffffff1f;
-}
 
 .shell-tray a {
   transition: background-color 0.15s, color 0.15s;
@@ -381,7 +377,9 @@ main:focus {
   align-items: center;
   gap: var(--space-2);
   min-height: 3rem;
-  padding: 0 0.75rem;
+  margin-right: 2px;
+  padding: 0 0.6875rem;
+  box-shadow: 1px 0 0 #000, 2px 0 0 #ffffff26;
   color: var(--chalk);
   font: 800 1.0625rem / 1 var(--font-card);
   letter-spacing: 0.05em;
@@ -405,21 +403,24 @@ main:focus {
   text-shadow: none;
 }
 
+/* A competition's logo is dark: it keeps a light plate, set into the tray as an object. A muted enamel tone, a soft
+   shadow falling into it from its upper edge, and a metal bezel that is dark on top and lit below. */
 .shell-logo {
   display: grid;
   place-items: center;
-  height: 2rem;
+  height: 1.875rem;
+  margin: 0 3px;
   padding: 0 0.4375rem;
-  border-radius: 6px;
-  background: linear-gradient(#ffffff, #f1f2fa 55%, #cfd3ec);
-  box-shadow: inset 0 -2px 0 #0000002e, 0 1px 3px #000000b3;
+  border-radius: 5px;
+  background: linear-gradient(#b9bdd4, #d5d8e8 38%, #e6e8f2);
+  box-shadow: inset 0 3px 5px -1px #14163299, inset 0 0 0 1px #14163247, 0 0 0 1px #05060f, 0 -1px 0 3px #1b1e4a, 0 1px 0 3px #9aa2f0b3, 0 0 0 4px #05060f;
 }
 
 .shell-logo img {
   display: block;
   width: auto;
   max-width: 4.75rem;
-  height: 1.375rem;
+  height: 1.3125rem;
   object-fit: contain;
 }
 
@@ -436,34 +437,33 @@ main:focus {
   transform: translateY(1px) rotate(45deg);
 }
 
-/* What you own: the unopened packs. The hero cell: a lit pack, large numerals, light rising from its lower edge.
-   There is no currency and nothing to buy. */
+/* What you own: the unopened packs, as a count and a link to the packs page. A struck gold pack with a specular
+   and the count at the size of the tabs' labels. There is no currency and nothing to buy: no "+". */
 .shell-wallet {
   display: none;
   flex: none;
   align-items: center;
-  gap: 0.4375rem;
+  gap: 0.375rem;
   min-height: 3rem;
-  padding: 0 0.9375rem 0 0.6875rem;
-  background-image: linear-gradient(90deg, #ffd66e00, #ffd66e 30%, #fff6d6 50%, #ffd66e 70%, #ffd66e00), radial-gradient(ellipse 80% 95% at 50% 118%, #ffc94d80, #ffc94d00 72%), linear-gradient(#ffd66e1f, #ffd66e00 50%);
-  background-repeat: no-repeat;
-  background-position: 50% 100%, 0 0, 0 0;
-  background-size: 86% 2px, auto, auto;
+  padding: 0 0.6875rem;
+  background-image: radial-gradient(ellipse 80% 80% at 50% 122%, #ffc94d59, #ffc94d00 72%);
   color: var(--gold-hi);
-  font: 900 1.875rem / 1 var(--font-card);
+  font: 900 1.25rem / 1 var(--font-card);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
   text-decoration: none;
-  text-shadow: 0 1px 0 #6a4105, 0 0 12px #ffc94db3;
+  text-shadow: 0 1px 0 #6a4105, 0 0 10px #ffc94d80;
 }
 
 .shell-wallet b {
-  padding-top: 2px;
+  padding-top: 1px;
 }
 
 .shell-wallet .shell-glyph {
-  width: 1.75rem;
-  height: 1.75rem;
-  filter: drop-shadow(0 1px 0 #6a4105) drop-shadow(0 0 6px #ffc94dcc);
+  width: 1.625rem;
+  height: 1.625rem;
+  background: linear-gradient(118deg, #ffffff00 36%, #fffffff2 46%, #ffffff00 56%), linear-gradient(#fff6d6, #f6c844 48%, #b3740c);
+  filter: drop-shadow(0 -1px 0 #fff6d6b3) drop-shadow(0 1.5px 0 #5a3a00) drop-shadow(0 2px 3px #000000a6);
 }
 
 .shell-wallet.is-empty {
@@ -477,11 +477,12 @@ main:focus {
   filter: none;
 }
 
-/* Language: both codes, the current one on a raised key. Wide screens; the footer has it everywhere. */
+/* Language: both codes, the current one in the current tab's gold with its bar. Wide screens; the footer has it
+   everywhere. */
 .shell-lang {
   display: none;
   flex: none;
-  padding: 0 3px;
+  padding: 0 0.3125rem;
 }
 
 .shell-lang a {
@@ -489,7 +490,7 @@ main:focus {
   isolation: isolate;
   display: grid;
   place-items: center;
-  min-width: 2.375rem;
+  min-width: 2.125rem;
   min-height: 3rem;
   color: #c9cdf2;
   font: 800 1rem / 1 var(--font-card);
@@ -502,18 +503,18 @@ main:focus {
 }
 
 .shell-lang a[aria-current] {
-  color: #fff;
-  text-shadow: 0 1px 0 #000000a6;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 0 #000000a6, 0 0 10px #ffc94d8c;
 }
 
 .shell-lang a[aria-current]::before {
   content: "";
   position: absolute;
-  inset: 8px 3px;
-  z-index: -1;
-  border-radius: 7px;
-  background: var(--plate);
-  box-shadow: 0 0 0 1px #05060f, 0 2px 4px #00000099;
+  inset: auto 0.4375rem 0.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffd66e, #fff6d6 50%, #ffd66e);
+  box-shadow: 0 0 6px #ffc94d;
 }
 
 /* Who is signed in: a coin with the initial, and the name. It opens the account page. */
@@ -524,7 +525,7 @@ main:focus {
   gap: var(--space-2);
   min-width: 3rem;
   min-height: 3rem;
-  padding: 0 0.4375rem;
+  padding: 0 0.5625rem;
   color: var(--chalk);
   font: 600 0.9375rem / 1.2 var(--font-text);
   text-decoration: none;
@@ -562,11 +563,33 @@ main:focus {
   color: var(--gold-hi);
 }
 
-/* Beside the tray, at its height. */
+/* Signed out, the player group ends with the way in: a raised key in the tray. A secondary control on purpose: the
+   page's own call to action is the only gold button of the screen. */
 .shell-signin {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
   flex: none;
+  align-items: center;
   min-height: 3rem;
-  border-radius: 12px;
+  padding: 0 1.25rem;
+  color: var(--chalk);
+  font: 800 1.0625rem / 1 var(--font-card);
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  text-shadow: 0 1px 0 #000000a6;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.shell-signin::before {
+  content: "";
+  position: absolute;
+  inset: 7px 6px;
+  z-index: -1;
+  border-radius: 5px;
+  background: var(--plate);
+  box-shadow: 0 0 0 1px #05060f, 0 2px 4px #00000099;
 }
 
 /* ---------- Sub-tabs: a segmented toggle in a well, for any page ---------- */
@@ -654,8 +677,9 @@ main > p,
 
 /* ---------- Title band ---------- */
 /* The page's name on a trough cut under the bar, edge to edge: darker than the bar and than any content panel, in
-   the bar's cast shadow, etched with a fine hatch; the name in caps of the display face on the shell's left line,
-   its sub-line on a gold tag as tall as the capitals. The band is drawn on a pseudo element as wide as the screen.
+   the bar's cast shadow, etched with a faint hatch that fades towards the screen's edges; the name in caps of the
+   display face on the shell's left line, its sub-line on a struck gold tag as tall as the capitals. The band is
+   drawn on a pseudo element as wide as the screen.
    A page that draws its own title plate opts out: its root class is listed here (or it carries `.own-title`).
    The band's right-hand slot: a page fills it with one `.title-aside` element placed first in its content (a `small`
    label and a `b` value, or anything else); from 45rem up it sits in the band, on a phone it follows it. */
@@ -668,7 +692,7 @@ main > p,
   gap: var(--space-2) 0.75rem;
   min-height: var(--band);
   margin: calc(-1 * var(--space-4)) 0 var(--space-1);
-  padding: 0.75rem 0 0.625rem;
+  padding: 1rem 0 0.875rem;
   color: #f1f0fb;
   font: 900 1.75rem / 1 var(--font-card);
   letter-spacing: 0.035em;
@@ -681,7 +705,7 @@ main > p,
   position: absolute;
   inset: 0 calc(50% - 50vw);
   z-index: -1;
-  background: linear-gradient(#000008f2, #00000899 5px, #00000800 1.25rem), radial-gradient(ellipse 38rem 5rem at 30% 0, #7f8dff33, #7f8dff00 72%), repeating-linear-gradient(115deg, #ffffff17 0 1px, #ffffff00 1px 3px, #00000852 3px 4px, #00000800 4px 7px), linear-gradient(#0d0f29, #171a40);
+  background: linear-gradient(#000008f2, #000008a6 4px, #00000800 1.5rem), linear-gradient(90deg, #101230, #10123000 26%, #10123000 74%, #101230), radial-gradient(ellipse 38rem 5rem at 30% 0, #7f8dff26, #7f8dff00 72%), repeating-linear-gradient(115deg, #ffffff0a 0 1px, #ffffff00 1px 3px, #00000821 3px 4px, #00000800 4px 7px), linear-gradient(#0c0e27, #14173a);
   box-shadow: inset 0 -1px 0 #9aa0e059, inset 0 -2px 0 #04050d, 0 1px 0 #04050d, 0 12px 20px -10px #000008;
 }
 
@@ -690,9 +714,10 @@ main > p,
   align-items: center;
   height: 1.42em;
   margin: 0;
-  padding: 0.0625em 0.7em 0 0.6em;
-  clip-path: polygon(0 0, calc(100% - 0.45em) 0, 100% 0.45em, 100% 100%, 0 100%);
-  background: var(--gold-plate);
+  padding: 0.0625em 0.65em 0;
+  border-radius: var(--shell-radius);
+  background: linear-gradient(118deg, #ffffff00 28%, #ffffffb3 40%, #ffffff00 52%), var(--gold-plate);
+  box-shadow: inset 0 1px 0 #fffbe0, inset 0 0 0 1px #c98a1299, inset 0 -2px 0 #9a6408, 0 0 0 1px #05060f, 0 2px 5px #000000b3;
   color: #241700;
   font: 900 0.5em / 1 var(--font-card);
   letter-spacing: 0.1em;
@@ -910,10 +935,10 @@ main > p,
   }
 }
 
-/* Something waits behind a tab: a warm core in a dark ring and a gold ring, breathing. */
+/* Something waits behind a tab: a warm core in a gold ring with a dark outer stroke, its glow breathing. */
 @keyframes shell-pulse {
   50% {
-    box-shadow: 0 0 0 2px #0a0b1e, 0 0 0 3.5px var(--gold-hi), 0 0 9px 5px #ffc94dcc;
+    box-shadow: 0 0 0 1.5px var(--gold-hi), 0 0 0 3.5px #0a0b1e, 0 0 10px 5px #ff7a66d9;
   }
 }
 
@@ -1210,7 +1235,7 @@ h3 {
   padding: 0 5px;
   background: radial-gradient(circle at 35% 28%, #ffd9d2, #ff7a66 48%, #e0503c);
   border-radius: 10px;
-  box-shadow: 0 0 0 2px #0a0b1e, 0 0 0 3.5px var(--gold), 0 0 4px 4px #ffc94d40;
+  box-shadow: 0 0 0 1.5px var(--gold), 0 0 0 3.5px #0a0b1e, 0 0 5px 4px #ff7a6640;
   color: #2a0700;
   font: 800 0.75rem / 19px var(--font-text);
   letter-spacing: 0;
@@ -1268,7 +1293,7 @@ h3 {
 
 @media (min-width: 45rem) {
   :root {
-    --band: 4.25rem;
+    --band: 4.75rem;
     --shell-line: var(--space-5);
   }
 
@@ -1305,7 +1330,7 @@ h3 {
   }
 
   .brand-name {
-    font-size: 1.375rem;
+    font-size: 1.4375rem;
   }
 
   .brand .brand-mark {
@@ -1328,7 +1353,7 @@ h3 {
   }
 
   .shell-profile {
-    padding-right: 0.875rem;
+    padding-right: 0.8125rem;
   }
 
   .shell-name {
@@ -1423,18 +1448,21 @@ h3 {
     margin-left: 2px;
   }
 
-  /* The tray's wallet carries the number: on the tab one ringed pip, clear of the label, says "something waits". */
-  body:has(.shell-wallet) .tabs .badge {
+  /* The count is anchored to the tab's top right corner, at a fixed offset; the tab keeps room for it. */
+  .tabs .badge {
     position: absolute;
-    top: calc(50% - 1.1875rem);
-    right: 0;
+    top: 6px;
+    right: 5px;
     left: auto;
-    width: 10px;
-    min-width: 0;
-    height: 10px;
+    min-width: 16px;
     margin: 0;
-    padding: 0;
-    font-size: 0;
+    padding: 0 4px;
+    font-size: 0.6875rem;
+    line-height: 16px;
+  }
+
+  .tabs a:has(.badge) {
+    padding-right: 1.875rem;
   }
 
   .actions {
@@ -1532,7 +1560,7 @@ h3 {
     min-width: 0;
     height: calc(var(--bar) - 9px);
     padding: 0 0.8125rem 9px;
-    border-radius: 9px 9px 0 0;
+    border-radius: var(--shell-radius) var(--shell-radius) 0 0;
     font-size: 1.125rem;
     letter-spacing: 0.05em;
   }
@@ -1547,8 +1575,8 @@ h3 {
   }
 
   .tabs a[aria-current] {
-    background: radial-gradient(ellipse 78% 82% at 50% 100%, #ffc94d99, #ffc94d00 72%), linear-gradient(#ffffff33, #ffffff12 55%, #ffd66e29);
-    box-shadow: inset 0 1px 0 #ffffffa6, inset 1px 0 0 #ffffff33, inset -1px 0 0 #ffffff33, 0 -8px 20px -10px #ffc94d99;
+    background: radial-gradient(ellipse 78% 82% at 50% 100%, #ffc94da6, #ffc94d00 72%), linear-gradient(#ffffff59, #ffffff1f 5px, #ffffff12 55%, #ffd66e29);
+    box-shadow: inset 0 1px 0 #fffffff2, inset 0 2px 0 #ffffff4d, inset 1px 0 0 #ffffff38, inset -1px 0 0 #ffffff38, 0 -8px 20px -10px #ffc94d99;
   }
 
   .tabs a[aria-current]::after {
@@ -1564,14 +1592,18 @@ h3 {
     width: 14px;
     height: 14px;
     background: linear-gradient(135deg, #ffd66e00 50%, #ffd66e 50%, #fff1bd);
-    filter: drop-shadow(0 3px 5px #ffc94dcc);
+    filter: drop-shadow(0 3px 5px #ffc94d) drop-shadow(0 8px 14px #ffc94db3);
     transform: rotate(45deg);
     animation: none;
   }
 
-  body:has(.shell-wallet) .tabs .badge {
-    top: calc(50% - 1.4375rem);
-    right: 2px;
+  .tabs .badge {
+    top: 9px;
+    right: 6px;
+  }
+
+  .tabs a:has(.badge) {
+    padding-right: 1.9375rem;
   }
 }
 
@@ -1595,12 +1627,20 @@ h3 {
     padding-inline: 0.9375rem;
     font-size: 1.1875rem;
   }
+
+  .tabs a:has(.badge) {
+    padding-right: 2.0625rem;
+  }
 }
 
 @media (min-width: 100rem) {
   .tabs a {
     padding-inline: 1.125rem;
     font-size: 1.25rem;
+  }
+
+  .tabs a:has(.badge) {
+    padding-right: 2.25rem;
   }
 }
 
@@ -1628,6 +1668,7 @@ h3 {
   .shell-tray,
   .shell-wallet,
   .shell-profile,
+  .shell-signin,
   .shell-avatar,
   .shell-lang a[aria-current],
   main > h1 small {

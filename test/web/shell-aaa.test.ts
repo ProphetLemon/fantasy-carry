@@ -92,7 +92,12 @@ describe('header: signed out', () => {
       const signInLink = link(bar, 'shell-signin') ?? assert.fail(`${url}: no sign-in button`);
       assert.match(signInLink, /href="\/\?lang=en#sign-in-heading"/, url);
       assert.equal(textOf(signInLink), say('nav.signIn'), url);
-      assert.match(signInLink, /class="[^"]*\bbutton\b[^"]*\bbutton-primary\b/, 'one button family');
+      // A secondary control, in the same tray as the other controls of the bar: the page's own call to action
+      // (the landing's gold button) is the only primary one on the screen.
+      assert.doesNotMatch(signInLink, /button-primary/, `${url}: never the primary style`);
+      const tray = /<div class="shell-tray">[\s\S]*?<\/div>/.exec(bar)?.[0] ?? assert.fail(`${url}: no tray`);
+      assert.ok(tray.includes(signInLink), `${url}: the sign-in is a cell of the tray`);
+      assert.equal(bar.match(/class="[^"]*\bbutton\b/g), null, `${url}: one chip style in the bar`);
       assert.equal(link(bar, 'shell-profile'), null, `${url}: no profile chip`);
       assert.equal(link(bar, 'shell-wallet'), null, `${url}: no wallet`);
       // The link to the competitions list stays for a visitor (it leads to the sign-in).
@@ -182,6 +187,8 @@ describe('header: signed in', () => {
     const wallet = link(bar, 'shell-wallet') ?? assert.fail(bar);
     assert.match(wallet, /^<a class="shell-wallet" href="\/c\/lec\/packs"/);
     assert.match(wallet, /<b aria-hidden="true">1<\/b>/);
+    // A count and a link to the packs page: packs are never bought, so nothing reads as "get more".
+    assert.doesNotMatch(textOf(wallet), /\+/);
     assert.match(wallet, new RegExp(`<span class="visually-hidden">${say('nav.wallet', { count: '1' })}</span>`));
 
     // The tabs keep their own badge and their current page (the wallet replaces neither).
@@ -443,7 +450,7 @@ describe('shell stylesheet (base.css as served)', () => {
   });
 
   test('every control of the shell is at least 44 px tall', () => {
-    for (const selector of ['.brand', '.shell-switch', '.shell-wallet', '.shell-profile', '.shell-lang a', '.segmented a', '.button-small', '.button-icon']) {
+    for (const selector of ['.brand', '.shell-switch', '.shell-wallet', '.shell-profile', '.shell-signin', '.shell-lang a', '.segmented a', '.button-small', '.button-icon']) {
       const height = /min-height:\s*([\d.]+)rem/.exec(rule(selector))?.[1] ?? assert.fail(`${selector} has no min-height`);
       assert.ok(Number(height) >= 2.75, `${selector}: ${height}rem`);
     }
@@ -456,6 +463,13 @@ describe('shell stylesheet (base.css as served)', () => {
     assert.match(css, /scroll-padding-bottom:/);
     // The current tab carries a drawn mark (its own pseudo element), not only a different text color.
     assert.match(css, /\.tabs a\[aria-current\]::after\s*\{[^}]*content:\s*""/);
+  });
+
+  test('one corner radius for the tray, the tab plate and the title tag', () => {
+    assert.match(css, /--shell-radius:\s*\d+px/);
+    assert.match(rule('.shell-tray'), /border-radius:\s*var\(--shell-radius\);/);
+    assert.match(css, /\.tabs a \{[^}]*border-radius:\s*var\(--shell-radius\) var\(--shell-radius\) 0 0;/);
+    assert.match(css, /> h1 small \{[^}]*border-radius:\s*var\(--shell-radius\);/);
   });
 
   test('the shared components other pages consume keep their names', () => {
