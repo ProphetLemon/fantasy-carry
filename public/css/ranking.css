@@ -61,7 +61,8 @@
 /* A scoreboard on three levels. Highest: the week total, a plate of dark brushed metal in a gold bevel (steel while
    the points are provisional), lit from behind its numeral. Middle: the rank, smoked glass. Lowest: the slot rows,
    flat strips in a tray. One gold-rim language says "active" everywhere: the week on screen, the total, the best
-   slot, the call to action. Roles are one stroke set in matching sockets. Secondary text is 18px from a laptop up.
+   slot, the call to action. Roles are the shared icons in a five-colour key of equal brightness. Tracked capitals
+   have two levels (panel headings, names and numbers); everything else is sentence case.
    Every rule is scoped under `.wr` (views/results.eta); the title band is the shell's. */
 /* `--gold-plate` is the shell's plain gold (base.css): a later stylesheet redefines it with a texture for its own
    pages, which greys the title band's tag here. */
@@ -118,8 +119,8 @@ body:has(.wr) {
   justify-items: center;
   align-content: center;
   gap: 4px;
-  min-height: 5.5rem;
-  padding: 0.45rem 0.4rem;
+  min-height: 5.125rem;
+  padding: 0.35rem 0.4rem;
   border-radius: calc(var(--shell-radius) - 2px);
   color: var(--chalk);
   text-align: center;
@@ -132,8 +133,8 @@ body:has(.wr) {
 
 .wr-week-name {
   color: #c9cdf2;
-  font: 800 1.0625rem / 1 var(--font-card);
-  letter-spacing: 0.14em;
+  font: 800 1rem / 1 var(--font-card);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -161,9 +162,7 @@ body:has(.wr) {
   align-items: center;
   gap: 5px;
   color: #c9cdf2;
-  font: 800 0.9375rem / 1 var(--font-card);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 0.9375rem / 1 var(--font-text);
   white-space: nowrap;
 }
 
@@ -196,10 +195,16 @@ body:has(.wr) {
   stroke: none;
 }
 
-/* A locked week: a dimmed pane of frosted glass. */
+/* A locked week: a dim pane of frosted, hatched glass, sunk below the played ones. */
 .wr-week-upcoming a {
-  background: linear-gradient(155deg, #ffffff1c, #ffffff08 40%, #ffffff00 62%), repeating-linear-gradient(115deg, #ffffff0a 0 2px, #ffffff00 2px 5px), #23275066;
-  box-shadow: inset 0 0 0 1px #8a90d033;
+  background: repeating-linear-gradient(135deg, #ffffff12 0 3px, #ffffff00 3px 8px), linear-gradient(#0a0b1c, #07081a);
+  box-shadow: inset 0 3px 8px #000000e6, inset 0 0 0 1px #8a90d026;
+}
+
+.wr-week-upcoming a,
+.wr-week-upcoming .wr-week-name,
+.wr-week-upcoming .wr-week-state {
+  color: #8d92c0;
 }
 
 .wr-week-upcoming .wr-week-state {
@@ -208,27 +213,24 @@ body:has(.wr) {
   white-space: normal;
 }
 
-.wr-week-upcoming a,
-.wr-week-upcoming .wr-week-name,
-.wr-week-upcoming .wr-week-state {
-  color: #9da3d6;
-}
-
+/* The week on screen is lifted out of the tray: warmer fill, a lit top edge, a thick foot and a pointer. */
 .wr-week a[aria-current] {
   z-index: 1;
   border: 2px solid transparent;
-  background: radial-gradient(ellipse 80% 55% at 50% 108%, #ffc94d80, transparent 75%) padding-box, linear-gradient(#05060f, #1a1c40) padding-box, var(--rim) border-box;
-  box-shadow: inset 0 4px 9px #000, inset 0 -3px 0 #ffe9a3, 0 0 22px #ffc94d59, 0 8px 12px -4px #000008cc;
-  color: #fff1bd;
+  background: radial-gradient(ellipse 90% 70% at 50% 108%, #ffc94d8c, transparent 75%) padding-box, linear-gradient(#4a4379, #241f4a 55%, #17142f) padding-box, var(--rim) border-box;
+  box-shadow: inset 0 3px 0 #fff6c8, inset 0 -3px 0 #8a590a, 0 7px 0 -2px #3a2503, 0 0 26px #ffc94d73, 0 16px 18px -4px #000;
+  color: #fff6d8;
+  transform: translateY(-5px);
 }
 
 .wr-week a[aria-current] .wr-week-name,
 .wr-week a[aria-current] .wr-week-state {
-  color: #ffdf78;
+  color: #ffe58a;
 }
 
 .wr-week a[aria-current] .wr-week-score {
-  text-shadow: 0 0 14px #f6c844a6;
+  font-size: 2.125rem;
+  text-shadow: 0 2px 0 #000, 0 0 16px #f6c844a6;
 }
 
 /* --- The board: the total above the rank --- */
@@ -276,22 +278,46 @@ body:has(.wr) {
 
 /* The total: dark brushed metal in a bevelled rim, a lamp behind the numeral, a vignette towards the corners. */
 .wr-total {
-  --lamp: #ffd66e8c;
-  grid-template-rows: auto 1fr auto;
+  --lamp: #ffd66ea6;
+  grid-template-rows: 1fr auto auto;
   min-height: 16.5rem;
-  padding: 0.5rem 1.1rem 0.9rem;
-  border: 3px solid transparent;
+  padding: 3.875rem 0.75rem 0.4rem;
+  border: 9px solid transparent;
   border-radius: var(--shell-radius);
-  background: radial-gradient(ellipse 54% 52% at 50% 46%, var(--lamp), transparent 70%) padding-box, radial-gradient(ellipse 92% 88% at 50% 46%, transparent 30%, #000008 100%) padding-box, linear-gradient(#ffffff26, #ffffff00 24%) padding-box, url("/textures/brushed.webp") 0 0 / 18rem 6rem padding-box, linear-gradient(#2b2e52, #0d0e22) padding-box, var(--rim) border-box;
-  background-blend-mode: normal, normal, normal, overlay, normal, normal;
-  box-shadow: inset 0 1px 0 #ffffff73, inset 0 0 0 1px #000008d9, 0 1px 0 #2b1a00, 0 24px 30px -14px #000008f2, 0 0 44px #f6c84424;
+  background: radial-gradient(ellipse 30% 34% at 50% 45%, var(--lamp), transparent 100%) padding-box, radial-gradient(ellipse 68% 62% at 50% 45%, var(--lamp), transparent 72%) padding-box, radial-gradient(ellipse 88% 84% at 50% 46%, transparent 34%, #000008 100%) padding-box, linear-gradient(#ffffff26, #ffffff00 24%) padding-box, url("/textures/brushed.webp") 0 0 / 18rem 6rem padding-box, linear-gradient(#2b2e52, #0d0e22) padding-box, var(--rim) border-box;
+  background-blend-mode: normal, normal, normal, normal, overlay, normal, normal;
+  box-shadow: inset 0 0 0 2px #1a0f00, inset 0 0 0 3px #ffe9a38c, inset 0 10px 22px #000000d9, 0 0 0 1px #2b1a00, 0 -1px 0 1px #fff6c8, 0 3px 0 1px #5d3c03, 0 24px 30px -12px #000, 0 0 40px #f6c8442e;
+}
+
+/* The bezel's corner pieces: cast brackets with a rivet, sitting over the rim. */
+.wr-corner {
+  position: absolute;
+  width: 2.25rem;
+  height: 2.25rem;
+  filter: drop-shadow(0 2px 2px #000);
+}
+
+.wr-corner circle {
+  fill: #3a2503;
+  stroke: #fff1bd;
+  stroke-width: 1.4;
+}
+
+.wr-c1 { top: -9px; left: -9px; }
+.wr-c2 { top: -9px; right: -9px; transform: rotate(90deg); }
+.wr-c3 { right: -9px; bottom: -9px; transform: rotate(180deg); }
+.wr-c4 { bottom: -9px; left: -9px; transform: rotate(270deg); }
+
+.wr-provisional .wr-corner,
+.wr-upcoming .wr-corner {
+  filter: grayscale(1) brightness(1.1) drop-shadow(0 2px 2px #000);
 }
 
 .wr-provisional .wr-total,
 .wr-upcoming .wr-total {
   --rim: linear-gradient(165deg, #fff, #aab0e6 18%, #4a4f8a 46%, #c9cdf2 74%, #33376b);
   --lamp: #a9b6ff73;
-  box-shadow: inset 0 1px 0 #ffffff73, inset 0 0 0 1px #000008d9, 0 1px 0 #04050d, 0 24px 30px -14px #000008f2;
+  box-shadow: inset 0 0 0 2px #05060f, inset 0 0 0 3px #c9cdf266, inset 0 10px 22px #000000d9, 0 0 0 1px #04050d, 0 3px 0 1px #1c1f49, 0 24px 30px -12px #000;
 }
 
 .wr-upcoming .wr-total {
@@ -305,7 +331,6 @@ body:has(.wr) {
   position: absolute;
   inset: auto 0 0;
   height: 5px;
-  border-radius: 0 0 var(--shell-radius) var(--shell-radius);
   background: repeating-linear-gradient(135deg, #c9cdf2 0 7px, transparent 7px 14px);
   opacity: 0.55;
 }
@@ -316,7 +341,7 @@ body:has(.wr) {
   display: flex;
   height: 1em;
   overflow: hidden;
-  filter: drop-shadow(0 -1px 0 #fffdf0) drop-shadow(0 3px 0 #8a590a) drop-shadow(0 4px 0 #3a2503) drop-shadow(0 2px 0 #1a0f00) drop-shadow(0 12px 9px #000000b3) drop-shadow(0 0 26px #f6c84459);
+  filter: drop-shadow(0 -1.5px 0 #fffdf0) drop-shadow(0 3px 0 #7a4a05) drop-shadow(0 3px 0 #2b1a00) drop-shadow(0 10px 8px #000000b3) drop-shadow(0 0 30px #ffd66e8c);
 }
 
 .wr-reel {
@@ -346,7 +371,8 @@ body:has(.wr) {
 .wr-reel i,
 .wr-point,
 .wr-place {
-  background: linear-gradient(#fffbe6 14%, #ffe58a 32%, #ffcf45 51%, #e09d17 53%, #f2ba33 74%, #c98a12 92%);
+  /* Cast gold: a lit crown, a white specular band, a hard horizon and a dark foot. */
+  background: linear-gradient(#fffdf0 12%, #ffe58a 27%, #fffbe0 36%, #ffd24a 43%, #f2b62c 50%, #a86d08 53%, #e5a822 70%, #ffd978 80%, #8a5605 91%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -387,8 +413,8 @@ body:has(.wr) {
 /* The seal: a solid gold rosette for final points, a hollow steel ring for provisional ones. */
 .wr-seal {
   position: absolute;
-  top: 0.55rem;
-  right: 0.7rem;
+  top: 0.75rem;
+  right: 2.1rem;
   display: flex;
   align-items: center;
   filter: drop-shadow(0 3px 4px #000a) drop-shadow(0 0 12px #f6c84440);
@@ -478,11 +504,11 @@ body:has(.wr) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 1.0625rem;
+  font-size: 1rem;
 }
 
 .wr-empties {
-  font-size: 1.0625rem;
+  font-size: 1rem;
 }
 
 /* The rank: smoked glass, one level under the total. The figure stands on one baseline under its label; beside it,
@@ -506,7 +532,7 @@ body:has(.wr) {
   grid-area: 2 / 1 / 3 / -1;
   flex-wrap: nowrap;
   justify-content: flex-start;
-  font-size: min(5.5rem, 20cqi);
+  font-size: min(6.5rem, 24cqi);
 }
 
 .wr-rank .wr-cap {
@@ -519,18 +545,16 @@ body:has(.wr) {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 0.45rem;
-  color: #d5d8f6;
-  font: 800 1.125rem / 1 var(--font-card);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  gap: 0 0.4rem;
+  color: #c9cdf2;
+  font: 600 1rem / 1 var(--font-text);
 }
 
 .wr-season b {
   color: #fff;
-  font: 900 2.75rem / 1 var(--font-card);
+  font: 900 1.875rem / 1 var(--font-card);
   letter-spacing: 0.01em;
-  text-shadow: 0 3px 0 #04050d, 0 0 18px #8a96fb80;
+  text-shadow: 0 2px 0 #04050d;
 }
 
 .wr-place,
@@ -540,7 +564,7 @@ body:has(.wr) {
 
 /* Without a rank there is only a sentence. */
 .wr-upcoming .wr-season {
-  font-size: 1.1875rem;
+  font-size: 1.0625rem;
 }
 
 .wr-place {
@@ -568,6 +592,13 @@ body:has(.wr) {
 .wr-unranked {
   background-image: linear-gradient(#8a90d0, #565c9f);
   filter: drop-shadow(0 2px 0 #04050d);
+}
+
+/* A narrow panel keeps the change and drops "vs ...", which its spoken label already says. */
+@container (max-width: 26rem) {
+  .wr-vs {
+    display: none;
+  }
 }
 
 /* The ordinal stands on the numeral's baseline in a flat light of the same metal. */
@@ -645,9 +676,7 @@ body:has(.wr) {
 
 .wr-trend span {
   color: #c9cdf2;
-  font: 800 0.9375rem / 1 var(--font-card);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 0.9375rem / 1 var(--font-text);
 }
 
 .wr-form {
@@ -656,41 +685,47 @@ body:has(.wr) {
   overflow: visible;
 }
 
+.wr-base {
+  stroke: #8a90d059;
+  stroke-width: 1;
+}
+
 .wr-grid {
-  stroke: #8a90d040;
-  stroke-width: 1.5;
+  stroke: #8a90d026;
+  stroke-width: 1;
 }
 
 .wr-tick {
-  fill: #c9cdf2;
-  font: 800 17px var(--font-card);
+  fill: #a9aede;
+  font: 700 14px var(--font-text);
 }
 
 .wr-tick.on {
-  fill: var(--gold);
+  fill: #fff;
+  font-weight: 900;
 }
 
 .wr-form-area {
-  fill: #f6c84433;
+  fill: #8a96fb40;
 }
 
 .wr-form polyline {
   fill: none;
-  stroke: #f6c844;
+  stroke: #b9c1ff;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 5;
+  stroke-width: 4;
 }
 
 .wr-form circle {
   fill: #14163a;
-  stroke: #ffe58a;
-  stroke-width: 3.5;
+  stroke: #b9c1ff;
+  stroke-width: 3;
 }
 
-.wr-form .on {
-  fill: #fff6c8;
-  stroke: #f6c844;
+.wr-form circle.on {
+  fill: #fff;
+  stroke: #8a96fb;
   stroke-width: 4;
 }
 
@@ -715,6 +750,7 @@ body:has(.wr) {
 }
 
 .wr-slot {
+  position: relative;
   display: grid;
   grid-template-columns: 2.5rem 3rem minmax(0, 1fr) auto;
   grid-template-rows: 1fr auto 1fr;
@@ -727,28 +763,29 @@ body:has(.wr) {
   box-shadow: inset 0 1px 0 #ffffff1f, inset 0 -1px 0 #00000066;
 }
 
-/* The role: one stroke set, one ink, each in the same bevelled socket. */
+/* The role key: five hues at one lightness and chroma, the shared icon centred in a bevelled socket. */
+.wr-r-top { --role: oklch(0.8 0.13 45); }
+.wr-r-jgl { --role: oklch(0.8 0.13 145); }
+.wr-r-mid { --role: oklch(0.8 0.13 225); }
+.wr-r-adc { --role: oklch(0.8 0.13 5); }
+.wr-r-sup { --role: oklch(0.8 0.13 305); }
+
 .wr-role {
   grid-row: 1 / -1;
   display: grid;
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  border: 1px solid #04050d;
   border-radius: calc(var(--shell-radius) - 2px);
-  background: linear-gradient(#050613, #181b44);
-  box-shadow: inset 0 3px 5px #000, inset 0 -1px 0 #aab2ff66, 0 0 0 1px #8a90d059, 0 1px 0 1px #ffffff26;
-  color: #e4e6ff;
+  background: linear-gradient(color-mix(in oklab, var(--role, #d5d8f6) 14%, #050613), color-mix(in oklab, var(--role, #d5d8f6) 30%, #14163a));
+  box-shadow: inset 0 3px 5px #000000b3, inset 0 0 0 1px color-mix(in oklab, var(--role, #d5d8f6) 60%, transparent), 0 1px 0 #ffffff26;
+  color: var(--role, #d5d8f6);
 }
 
-.wr-role svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2;
+.wr-role .icon {
+  display: block;
+  width: 1.375rem;
+  height: 1.375rem;
 }
 
 /* The portrait in a rim of the card's rarity: a metal bevel in the tier's colour. */
@@ -821,9 +858,7 @@ body:has(.wr) {
   align-items: center;
   gap: 6px;
   color: #ffffffbf;
-  font: 700 1rem / 1.15 var(--font-card);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 0.9375rem / 1.2 var(--font-text);
 }
 
 .wr-team img {
@@ -842,22 +877,14 @@ body:has(.wr) {
   text-transform: uppercase;
 }
 
-/* The best slot's badge: gold foil pinned under its portrait. */
+/* The best slot's ribbon: a swallow-tailed tab of gold foil after the name. */
 .wr-mvp {
-  position: relative;
-  z-index: 1;
-  grid-row: 1 / -1;
-  grid-column: 2;
-  align-self: end;
-  justify-self: center;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-bottom: -2px;
-  padding: 4px 8px 3px 7px;
-  border-radius: 5px;
+  padding: 4px 13px 3px 7px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
   background: linear-gradient(112deg, #ffffff00 30%, #fffffff2 47%, #ffffff00 64%), var(--gold-plate);
-  box-shadow: inset 0 1px 0 #fffdf0, inset 0 -2px 0 #9a6408, 0 0 0 1px #2b1a00, 0 0 10px #f6c844a6, 0 3px 5px #000;
   color: #241700;
   font: 900 0.9375rem / 1 var(--font-card);
   letter-spacing: 0.1em;
@@ -885,11 +912,7 @@ body:has(.wr) {
 }
 
 .wr-gloss {
-  fill: #ffffff59;
-}
-
-.wr-end {
-  fill: #fff;
+  fill: #ffffff80;
 }
 
 @keyframes wr-fill {
@@ -907,8 +930,9 @@ body:has(.wr) {
   height: 3rem;
   padding: 0 0.6rem;
   border-radius: calc(var(--shell-radius) - 2px);
-  background: var(--well);
-  box-shadow: var(--well-edge);
+  /* The well is tinted by the card's tier, like the portrait's rim. */
+  background: linear-gradient(color-mix(in oklab, var(--tc, #8a90d0) 10%, #060716), color-mix(in oklab, var(--tc, #8a90d0) 30%, #11132f));
+  box-shadow: inset 0 2px 5px #000000d9, inset 0 0 0 1px color-mix(in oklab, var(--tc, #8a90d0) 70%, transparent), inset 0 -3px 0 color-mix(in oklab, var(--tc, #8a90d0) 55%, transparent), 0 1px 0 #ffffff1a;
   color: #c9cdf2;
   font: 800 1.75rem / 1 var(--font-card);
   font-variant-numeric: tabular-nums;
@@ -927,7 +951,7 @@ body:has(.wr) {
 /* The best slot is the week's reward: a gold rim, foil light across the strip, a larger portrait. */
 .wr-slot-best {
   border: 2px solid transparent;
-  background: linear-gradient(112deg, #ffffff00 30%, #ffe9a321 41%, #ffffff00 52%, #ffe9a314 66%, #ffffff00 76%) padding-box, radial-gradient(ellipse 45% 130% at 8% 50%, #f6c84459, transparent 70%) padding-box, linear-gradient(90deg, #f6c84400 55%, #f6c84440) padding-box, linear-gradient(#33356c, #24264f) padding-box, var(--rim) border-box;
+  background: linear-gradient(90deg, #fff1bd, #f6c844) 0 0 / 5px 100% no-repeat padding-box, linear-gradient(112deg, #ffffff00 30%, #ffe9a333 41%, #ffffff00 52%, #ffe9a321 66%, #ffffff00 76%) padding-box, radial-gradient(ellipse 45% 130% at 8% 50%, #f6c84459, transparent 70%) padding-box, linear-gradient(90deg, #f6c84400 55%, #f6c84440) padding-box, linear-gradient(#33356c, #24264f) padding-box, var(--rim) border-box;
   box-shadow: inset 0 1.5px 0 #fff1bd66, 0 0 20px #f6c84447;
 }
 
@@ -946,10 +970,19 @@ body:has(.wr) {
   }
 }
 
-/* The coach strip is set apart: another steel, a gap above it. */
+/* The coach strip is another material, brushed steel, under a divider. */
 .wr-r-co {
-  margin-top: 5px;
-  background: linear-gradient(#22315f, #172247);
+  margin-top: 11px;
+  background: linear-gradient(#5a6a8c8c, #1d28468c), url("/textures/brushed.webp") 0 0 / 18rem 6rem, linear-gradient(#34466b, #182340);
+  background-blend-mode: normal, overlay, normal;
+}
+
+.wr-r-co::before {
+  content: "";
+  position: absolute;
+  inset: -9px 0.25rem auto;
+  height: 2px;
+  background: linear-gradient(90deg, #c9d3f000, #c9d3f0b3 20%, #c9d3f0b3 80%, #c9d3f000);
 }
 
 /* An empty slot: the same strip with nothing in it, drawn in dashes. */
@@ -1027,9 +1060,7 @@ body:has(.wr) {
 
 .wr-next p span {
   color: #e3e7ff;
-  font: 700 1.125rem / 1 var(--font-card);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 1rem / 1.2 var(--font-text);
 }
 
 .wr-next .button {
@@ -1038,20 +1069,24 @@ body:has(.wr) {
 
 .wr-next .button-primary {
   border-width: 3px;
-  box-shadow: inset 0 1px 0 #fffdf0, 0 0 0 1px #2b1a00, 0 5px 0 -1px #5d3c03, 0 12px 14px -6px #000, 0 0 22px #f6c84466;
+  background: linear-gradient(112deg, #ffffff00 30%, #ffffffb3 44%, #ffffff00 58%), linear-gradient(#fff3c4, #f6c844 48%, #d99a1c 52%, #f2bb35);
+  box-shadow: inset 0 2px 0 #fffdf0, inset 0 -3px 0 #9a6408, 0 0 0 1px #2b1a00, 0 6px 0 #6a4105, 0 7px 0 1px #1a0f00, 0 14px 14px -4px #000, 0 0 24px #f6c84459;
   font-size: 1.3125rem;
   text-shadow: 0 1px 0 #ffffffa6;
+  transform: translateY(-3px);
 }
 
+.wr-next .button-primary:active {
+  box-shadow: inset 0 3px 6px #8a590a, 0 0 0 1px #2b1a00, 0 2px 0 #6a4105;
+  transform: translateY(1px);
+}
+
+/* The rule: the fine print under the total. */
 .wr-rule {
-  flex: 0 0 100%;
-  margin-top: -0.25rem;
-  padding-top: 0.4rem;
-  border-top: 1px solid #00000066;
-  box-shadow: inset 0 1px 0 #ffffff24;
-  color: #e3e7ff;
-  font-size: 1rem;
-  text-shadow: 0 1px 0 #000;
+  margin-top: 0.45rem;
+  color: #c9cdf2;
+  font: 500 0.8125rem / 1.35 var(--font-text);
+  text-align: center;
 }
 
 @media (min-width: 45rem) {
@@ -1068,8 +1103,8 @@ body:has(.wr) {
     position: absolute;
     top: calc(100% + 2px);
     left: calc(50% - 11px);
-    width: 22px;
-    height: 11px;
+    width: 30px;
+    height: 14px;
     background: #ffd66e;
     filter: drop-shadow(0 0 6px #ffc94d);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
@@ -1086,8 +1121,18 @@ body:has(.wr) {
 
   .wr-trend {
     grid-area: 2 / 2 / 4;
-    width: min(16rem, 40cqi);
+    align-self: center;
+    width: min(19rem, 50cqi);
     margin: 0;
+  }
+
+  .wr-week-name {
+    font-size: 1.0625rem;
+    letter-spacing: 0.14em;
+  }
+
+  .wr-total {
+    padding: 2.25rem 1rem 0.4rem;
   }
 
   .wr-slot {
@@ -1114,11 +1159,6 @@ body:has(.wr) {
     height: 3.5rem;
   }
 
-  .wr-mvp {
-    grid-row: 1;
-    margin-bottom: -7px;
-  }
-
   .wr-who {
     grid-area: 1 / 3;
   }
@@ -1128,7 +1168,7 @@ body:has(.wr) {
   }
 
   .wr-team {
-    font-size: 1.125rem;
+    font-size: 1rem;
   }
 
   .wr-bar {
@@ -1137,6 +1177,7 @@ body:has(.wr) {
     height: 12px;
     margin: 0;
     border-radius: 6px;
+    margin-right: 0.25rem;
   }
 
   .wr-pts {
@@ -1145,20 +1186,8 @@ body:has(.wr) {
     font-size: 2rem;
   }
 
-  /* The news and the rule on the left, the action on the right of both. */
-  .wr-next {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.2rem var(--space-4);
-  }
-
-  .wr-rule {
-    grid-column: 1;
-    margin: 0;
-  }
-
   .wr-next .button {
-    grid-area: 1 / 2 / 3;
+    flex: none;
     min-width: 17rem;
   }
 }
@@ -1212,7 +1241,7 @@ body:has(.wr) {
 
   .wr-bar rect,
   .wr-seal-part,
-  .wr-form .on,
+  .wr-form circle.on,
   .wr-tick {
     fill: CanvasText;
   }
@@ -1229,8 +1258,8 @@ body:has(.wr) {
     background: CanvasText;
   }
 
-  .wr-role svg {
-    stroke: CanvasText;
+  .wr-corner {
+    display: none;
   }
 }
 

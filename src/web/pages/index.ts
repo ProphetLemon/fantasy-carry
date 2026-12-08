@@ -956,6 +956,11 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         !isLocked(candidate, clock) ? 'upcoming' : isFinal(candidate.lastMatchAt, clock) ? 'final' : 'provisional';
       // The rail: every week with its state and, from its lock on, the viewer's own score (0 without a lineup).
       const zone = timeZoneOf(request);
+      /** Leaguepedia's "Week N" in the page language; any other label as stored. Only what is shown: URLs keep it. */
+      const weekName = (label: string) => {
+        const number = /^Week (\d+)$/.exec(label)?.[1];
+        return number === undefined ? label : fill(t('results.weekName'), { n: number });
+      };
       const lockDay = new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { timeZone: zone, day: 'numeric', month: 'short' });
       const rail = [];
       for (const candidate of weeks) {
@@ -970,7 +975,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         const points = value === null ? null : formatPoints(value, lang);
         const state = stateOf(candidate);
         rail.push({
-          label: candidate.weekLabel,
+          label: weekName(candidate.weekLabel),
           href: resultsHref(competition.slug, candidate),
           current: candidate === week,
           state,
@@ -999,7 +1004,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             points: mine.points,
             of: fill(t('results.rankOf'), { count: count.format(ranking.length) }),
             move: entries.find((entry) => entry.you)?.move ?? null,
-            versus: earlier ? fill(t('results.versus'), { week: earlier.weekLabel }) : '',
+            versus: earlier ? fill(t('results.versus'), { week: weekName(earlier.weekLabel) }) : '',
           };
         }
       }
@@ -1009,7 +1014,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
       const days =
         week.firstMatchAt && week.lastMatchAt ? formatDateRange(dayOf(week.firstMatchAt), dayOf(week.lastMatchAt), lang) : null;
-      const dates = days === null ? week.weekLabel : dayOf(week.firstMatchAt!) === dayOf(week.lastMatchAt!) ? days.end : `${days.start} – ${days.end}`;
+      const dates = days === null ? weekName(week.weekLabel) : dayOf(week.firstMatchAt!) === dayOf(week.lastMatchAt!) ? days.end : `${days.start} – ${days.end}`;
       // What comes next: the week the lineup page shows (the same rule, `currentWeek`), else the ranking.
       const upNext = await currentWeek(competition.slug);
       const next =
@@ -1019,7 +1024,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             ? {
                 href: `/c/${competition.slug}/lineup`,
                 title: fill(t('results.nextLocks'), {
-                  week: upNext.weekLabel,
+                  week: weekName(upNext.weekLabel),
                   time: formatRemaining(upNext.lockAt.getTime() - clock.getTime()),
                 }),
                 when: formatInstant(upNext.lockAt, lang, zone),
@@ -1028,7 +1033,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
               }
             : {
                 href: `/c/${competition.slug}/lineup`,
-                title: fill(t('results.nextLive'), { week: upNext.weekLabel }),
+                title: fill(t('results.nextLive'), { week: weekName(upNext.weekLabel) }),
                 when: '',
                 cta: t('results.liveCta'),
                 open: false,

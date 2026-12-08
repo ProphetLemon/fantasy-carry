@@ -165,6 +165,7 @@ export const en = {
   'results.state.upcoming': 'Upcoming',
   'results.locks': 'Locks {when}',
   'results.pts': 'pts',
+  'results.weekName': 'Week {n}',
   'results.mvp': 'MVP',
   'results.form': 'Points by week',
   'results.nextLocks': '{week} locks in {time}',
