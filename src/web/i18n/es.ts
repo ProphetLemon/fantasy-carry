@@ -171,6 +171,7 @@ export const es: Record<MessageKey, string> = {
   'results.state.upcoming': 'Próxima',
   'results.locks': 'Se cierra el {when}',
   'results.pts': 'pts',
+  'results.weekName': 'Jornada {n}',
   'results.mvp': 'MVP',
   'results.form': 'Puntos por semana',
   'results.nextLocks': '{week} se cierra en {time}',

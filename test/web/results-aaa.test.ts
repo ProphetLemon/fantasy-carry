@@ -429,11 +429,74 @@ describe('week results: dates, ticks and the note', () => {
     assert.deepEqual([...rank.matchAll(/<text class="wr-tick[^"]*"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]), ['1', '2', '3', '4']);
   });
 
-  test('the provisional rule sits inside the frame of what comes next', async () => {
+  test('the provisional rule is a quiet line after the call to action, out of the total, said once', async () => {
     const html = await page('ann', seed.week1, WEEK2_FINAL);
-    const frame = /<aside class="wr-next[^"]*"[^>]*>([\s\S]*?)<\/aside>/.exec(html)?.[1] ?? assert.fail('no next block');
-    assert.ok(textOf(frame).includes(say('results.rule')));
+    assert.ok(!textOf(windowOf(html, 'total')).includes(say('results.rule')));
+    assert.match(html, /<\/aside>\s*<p class="wr-rule">/);
     assert.equal(html.split(say('results.rule')).length, 2, 'said once');
+  });
+});
+
+describe('week results: one role set, plain bars, the MVP beside the name', () => {
+  test('each slot draws the shared role icon', async () => {
+    const html = await page('ann', seed.week1, WEEK2_FINAL);
+    assert.deepEqual(
+      [...html.matchAll(/<span class="wr-role">\s*<svg class="icon"[^>]*><use href="#([\w-]+)">/g)].map((m) => m[1]),
+      ['r-top', 'r-jgl', 'r-mid', 'r-adc', 'r-sup', 'r-co'],
+    );
+  });
+
+  test('the MVP badge follows the name and the bars have no end tick', async () => {
+    const html = await page('ann', seed.week1, WEEK2_FINAL);
+    assert.match(html, /<b class="wr-name">Alpha Mid<\/b>\s*<span class="wr-mvp">/);
+    assert.doesNotMatch(html, /class="wr-end"/);
+  });
+});
+
+describe('week results: week names in the page language', () => {
+  test('a numbered week is named by the catalog; its address does not change', async () => {
+    const html = await page('ann', seed.week2, WEEK2_FINAL, '?lang=es');
+    const { weeks } = railOf(html);
+    assert.deepEqual(weeks.map((week) => week.name), ['1', '2', '3', '4'].map((n) => say('results.weekName', { n }, es)));
+    assert.deepEqual(weeks.map((week) => week.href), [seed.week1, seed.week2, seed.week3, seed.week4].map(weekPath));
+    const previous = say('results.weekName', { n: '1' }, es);
+    assert.ok(rankOf(html).move?.text.includes(say('results.versus', { week: previous }, es)), rankOf(html).move?.text);
+    assert.ok(textOf(html).includes(say('results.nextLocks', { week: say('results.weekName', { n: '3' }, es), time: formatRemaining(WEEK3_LOCK.getTime() - WEEK2_FINAL.getTime()) }, es)));
+  });
+
+  test('English keeps "Week N"', async () => {
+    assert.deepEqual(railOf(await page('ann', seed.week2, WEEK2_FINAL)).weeks.map((week) => week.name), ['Week 1', 'Week 2', 'Week 3', 'Week 4']);
+  });
+});
+
+describe('week results: the title band, the rail and the slot list', () => {
+  /** What a sighted reader sees of a piece of markup. */
+  const seen = (html: string) => textOf(html.replace(/<span class="visually-hidden">[\s\S]*?<\/span>/g, ' '));
+
+  test('the season points sit in the title band, not in the rank panel', async () => {
+    const html = await page('ann', seed.week2, WEEK2_FINAL);
+    const aside = /<div class="title-aside">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? assert.fail('no title aside');
+    assert.match(textOf(aside), new RegExp(`^${say('results.seasonPoints')} \\d+\\.\\d$`));
+    assert.ok(!windowOf(html, 'rank').includes(say('results.seasonPoints')));
+    // No rank yet, nothing to put there.
+    assert.doesNotMatch(await page('ann', seed.week3, WEEK2_LIVE), /class="title-aside"/);
+  });
+
+  test('a week tile shows its name and score; the state word and lock date are not repeated on screen', async () => {
+    const html = await page('ann', seed.week2, WEEK2_LIVE);
+    const rail = /<nav class="wr-rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? assert.fail('no rail');
+    const { weeks } = railOf(html);
+    const tiles = [...rail.matchAll(/<li class="wr-week [\s\S]*?<\/li>/g)].map((m) => seen(m[0]));
+    assert.deepEqual(tiles, weeks.map((week) => (week.score === null ? week.name : `${week.name} ${week.score}`)));
+  });
+
+  test('the coach slot is labelled and the best three slots are tinted', async () => {
+    const html = await page('ann', seed.week1, WEEK2_FINAL);
+    const score = await scoreOf('ann', seed.week1, WEEK2_FINAL);
+    assert.match(html, new RegExp(`<b class="wr-name">Alpha</b>(?: <span class="wr-mvp">MVP</span>)? <span class="wr-tag">${say('slot.Coach')}</span>`));
+    assert.equal(html.split('class="wr-tag"').length, 2, 'one coach label');
+    const third = [...score.slots.map((slot) => slot.points)].sort((a, b) => b - a)[2]!;
+    assert.deepEqual(slotsOf(html).map((slot) => slot.classes.includes('wr-top')), score.slots.map((slot) => slot.points > 0 && slot.points >= third));
   });
 });
 
