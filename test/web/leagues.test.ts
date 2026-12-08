@@ -364,13 +364,20 @@ describe('leagues list: pinned general ranking and gaps (E6)', () => {
 describe('leagues page: one title and one focal card (E6)', () => {
   const h1 = (html: string) => textOf(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? '').trim();
 
-  test('both views of the Ranking tab carry the same heading', async () => {
+  test('the band names the section and the view, and its context line matches', async () => {
     const jo = await person('Title Jo');
-    for (const lang of ['en', 'es']) {
+    const mine = await league(jo, 'Title league');
+    for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
+      const context = (html: string) => textOf(/<p class="title-context">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? '').trim();
       const general = await jo.browser.get(`/c/lec/ranking?lang=${lang}`);
       const leagues = await jo.browser.get(`/c/lec/leagues?lang=${lang}`);
-      assert.ok(h1(general.body), lang);
-      assert.equal(h1(leagues.body), h1(general.body), lang);
+      const one = await jo.browser.get(`/c/lec/leagues/${mine.id}?lang=${lang}`);
+      assert.equal(h1(leagues.body), fill(catalog['leagues.heading'], { name: 'LEC' }), lang);
+      assert.equal(h1(general.body), fill(catalog['ranking.heading'], { name: 'LEC' }), lang);
+      assert.equal(context(general.body), catalog['nav.context.ranking'], lang);
+      assert.equal(context(leagues.body), catalog['nav.context.leagues'], lang);
+      assert.equal(context(one.body), catalog['nav.context.league'], lang);
+      for (const page of [leagues, one]) assert.match(page.body, /<a href="\/c\/lec\/ranking" aria-current="page">/);
     }
   });
 
@@ -380,6 +387,9 @@ describe('leagues page: one title and one focal card (E6)', () => {
     await league(await person('Feature Rival'), 'Only guest', [kim]);
     const res = await kim.browser.get('/c/lec/leagues?lang=en');
     assert.doesNotMatch(res.body, /rk-featured|class="rk-best"/);
+    // Others in this competition have points, so a newcomer on none can be tied second: that is no silver.
+    assert.match(res.body, /<li class="rk-card rk-pinned rk-f0">/);
+    assert.doesNotMatch(res.body, /rk-medal rk-m[123]|<li class="rk-card [^"]*rk-f[123]/);
     assert.ok(!textOf(res.body).includes(en['rk.best']));
   });
 });
@@ -404,17 +414,18 @@ describe('leagues list: one card template (E6)', () => {
     for (const card of list) {
       assert.equal(card.match(/class="rk-ribbon /g)?.length, 1);
       assert.match(card, /<div class="rk-seats">[\s\S]*?class="rk-dots"[\s\S]*?<p><b>[^<]+<\/b> <small>[^<]+<\/small><\/p>/);
-      assert.doesNotMatch(card, /rk-free/);
     }
   });
 
-  test('the help and the points share the title band slot, and the view toggle follows it', async () => {
+  test('the points sit in the title band, and the help is docked beside the view toggle', async () => {
     const mo = await person('Slot Mo');
     const res = await mo.browser.get('/c/lec/leagues?lang=en');
     const aside = /<div class="title-aside">([\s\S]*?)<div class="rk-page">/.exec(res.body)?.[1] ?? '';
-    assert.match(aside, /class="rk-total"[\s\S]*?<details class="rk-help">[\s\S]*?<summary class="button button-icon">/);
-    assert.ok(textOf(aside).includes(en['leagues.intro']));
-    assert.match(res.body, /<div class="rk-page">\s*<div class="rk-head">\s*<nav/);
+    assert.match(aside, /class="rk-total"/);
+    assert.doesNotMatch(aside, /rk-help/);
+    const head = /<div class="rk-head">([\s\S]*?)<section/.exec(res.body)?.[1] ?? '';
+    assert.match(head, /<\/nav>\s*<details class="rk-help">\s*<summary class="button button-icon">/);
+    assert.ok(textOf(head).includes(en['leagues.intro']));
   });
 });
 
@@ -443,11 +454,27 @@ describe('leagues list: the standing is read from the card (E6)', () => {
       assert.equal(featured.length, 1);
       assert.deepEqual([featured[0]?.[1], featured[0]?.[3]], ['1', 'Hosted by me'], 'first in both: the one I own');
       assert.equal(res.body.match(/class="rk-best"/g)?.length, 1);
-      assert.ok(textOf(featured[0]?.[2] ?? '').includes(en['rk.best']));
+      const cardHtml = res.body.slice(featured[0]?.index ?? 0).split('<li class="rk-card')[1] ?? '';
+      assert.match(cardHtml, /class="rk-medal [\s\S]*?<span class="rk-best">/, 'an accent of the medal, not a second tab');
+      assert.ok(textOf(cardHtml).includes(en['rk.best']));
+      assert.equal(res.body.match(/class="rk-legend"/g)?.length, 1, 'the metals are explained once');
+      assert.ok(textOf(res.body).includes(en['rk.legend']));
       assert.equal(res.body.match(/<li class="rk-card rk-f1 /g)?.length, 2, 'both leagues I lead have the first-place metal');
     } finally {
       clock.now = BEFORE_W1;
     }
+  });
+});
+
+describe('leagues list: the invite slot (E6)', () => {
+  test('only a league I can invite to offers it, and it leads to the invite link', async () => {
+    const nia = await person('Seat Nia');
+    const own = await league(nia, 'Nia invites');
+    await league(await person('Seat Host'), 'Nia visits', [nia]);
+    const res = await nia.browser.get('/c/lec/leagues?lang=en');
+    const slots = [...res.body.matchAll(/<a class="rk-free" href="([^"]+)">([\s\S]*?)<\/a>/g)];
+    assert.deepEqual(slots.map((slot) => slot[1]), [`/c/lec/leagues/${own.id}#league-owner-heading`]);
+    assert.ok(textOf(slots[0]?.[2] ?? '').includes(fill(en['rk.invite'], { name: 'Nia invites' })));
   });
 });
 
