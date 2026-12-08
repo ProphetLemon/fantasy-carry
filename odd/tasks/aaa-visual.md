@@ -25,6 +25,17 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L22 (2026-12-08, parent):
+  - **Round 2 blind results.** No reviewer was impressed.
+    - E8 results **7–2** (`round-2-E8.md`).
+    - E7 landing **7–4** (`round-2-E7.md`).
+    - E4 packs **7–3**, rarity 8 (`round-2-E4.md`).
+
+    All merged into `feat/aaa-visual` (d81a9aa). Six elements now score 7 and all nine win blind.
+  - **Fixes during the rounds.**
+    - E7 removed a global `--gold-plate` leak from `pages.css`.
+    - E4 renamed its stage to `.unbox` after the lineup's `.stage` rules painted over it.
+  - **Fable limit.** The account's weekly Fable limit was hit and resets 2026-12-13 20:00. To keep the loop running, writers resume on `opus#high` (reviewers already use it). E3 r8 resumed on opus from its partial edits. E1 r11 and E0 r3, still on fable, will move to opus if they stop.
 - L21 (2026-12-08 02:30, parent):
   - **E0 round 2 (adfdc72), blind: 6–3, clear, not impressed** (`round-2-E0.md`). The ADR 0015 logo is wired. Three older tests were narrowed to their intent rather than switching logos off: the league and ranking pages forbid avatars but allow the competition logo, and the weight test counts `/competitions/` as card art.
   - **Synthesis.** The reviewer asked for the LEC logo on "a dark recessed well", but the logo is dark navy, so it gets a recessed light plate. The reviewer also asked for a "+" on the pack counter; it is refused because packs are never bought.
