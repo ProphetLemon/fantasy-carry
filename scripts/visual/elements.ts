@@ -670,7 +670,7 @@ const e6: ElementSpec = {
       // Design preview only: the fixture's viewer leads no league, so the first card is restyled in the page as 1st.
       url: lec('leagues'),
       viewports: ['desktop'],
-      shots: [{ name: 'leagues-first-place-preview', clip: ['.rk-grid'], pad: 32, actions: [{ do: 'eval', script: "const card = document.querySelector('.rk-card:not(.rk-pinned)'); card.className = card.className.replace(/rk-f./, 'rk-f1'); card.insertAdjacentHTML('afterbegin', '<span class=rk-sheen></span>'); const medal = card.querySelector('.rk-medal'); medal.className = 'rk-medal rk-m1'; medal.innerHTML = '<span>1<sup>st</sup></span>'; card.querySelector('.rk-facts small').textContent = 'Lead'; card.querySelector('.rk-facts b').textContent = '+42.7';" }, { do: 'wait', ms: 300 }] }],
+      shots: [{ name: 'leagues-first-place-preview', clip: ['.rk-grid'], pad: 32, actions: [{ do: 'eval', script: "const card = document.querySelector('.rk-featured'); card.className = card.className.replace(/rk-f[0-9]/, 'rk-f1'); const medal = card.querySelector('.rk-medal'); medal.className = 'rk-medal rk-m1'; medal.innerHTML = '<span>1<sup>st</sup></span>'; card.querySelector('.rk-facts small').textContent = 'Lead'; card.querySelector('.rk-facts b').textContent = '+42.7';" }, { do: 'wait', ms: 300 }] }],
     },
     {
       url: (world) => `/leagues/join/${world.leagues.ownedCode}`,

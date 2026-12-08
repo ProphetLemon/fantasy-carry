@@ -1114,33 +1114,18 @@ body:has(.wr) {
 /* ---------- E6: ranking and leagues ----------
    The card's material at page scale: one cut corner (top right, drawn on pseudo elements so focus rings are never
    clipped), metal frames and plates lit from the top left, recessed tracks, a crest per name. */
-body:has(.rk) h1 {
-  margin-top: var(--space-2);
-  font: 900 2.75rem / .95 var(--font-card);
-  text-transform: uppercase;
-  letter-spacing: .01em;
-  text-shadow: 0 1px 0 #ffffff40,0 3px 0 #0000008c,0 0 2rem #8a90d073;
-}
-
-body:has(.rk) h1 small {
-  margin-top: var(--space-2);
-  text-transform: none;
-  text-shadow: none;
-}
-
-.rk h2,
-.rk h3 {
+:is(.rk, .rk-page) h2,
+:is(.rk, .rk-page) h3 {
   font: 800 1.625rem / 1.05 var(--font-card);
   letter-spacing: .02em;
   text-transform: uppercase;
 }
 
-.rk h2 small {
+:is(.rk, .rk-page) h2 small {
   text-transform: none;
 }
 
-.rk-plate,
-.rk .button {
+.rk-plate {
   position: relative;
   isolation: isolate;
 }
@@ -1150,8 +1135,7 @@ body:has(.rk) h1 small {
   filter: drop-shadow(0 2px 1px #00000499) drop-shadow(0 16px 18px #0000048c);
 }
 
-.rk-plate::before,
-.rk .button::before {
+.rk-plate::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -1167,49 +1151,7 @@ body:has(.rk) h1 small {
   box-shadow: inset 0 1.5px 0 #ffffff6b,inset 1px 0 0 #ffffff29,inset 0 0 0 1px #8a90d073,inset 0 -3px 0 #00000073;
 }
 
-.rk .button {
-  --nick: 12px;
-  background: none;
-  border: 0;
-  font: 800 1.1875rem / 1 var(--font-card);
-  letter-spacing: .05em;
-  text-transform: uppercase;
-  filter: drop-shadow(0 4px 5px #0000048c);
-}
-
-.rk .button::before {
-  background: linear-gradient(#40467f,#252955);
-  box-shadow: inset 0 1.5px 0 #ffffff66,inset 0 0 0 1px #a0a6e099,inset 0 -3px 0 #00000066;
-}
-
-.rk .button-primary {
-  color: var(--stage);
-}
-
-.rk .button-primary::before {
-  background: linear-gradient(#fffdf6,#eeeadb 50%,#cfc9b4);
-  box-shadow: inset 0 2px 0 #fff,inset 0 -4px 0 #9c957d;
-}
-
-.rk .button-danger::before {
-  background: linear-gradient(#4a2d4d,#2c1c38);
-  box-shadow: inset 0 0 0 1px var(--signal),inset 0 -3px 0 #00000066;
-}
-
-.rk .button:hover {
-  background: none;
-  filter: brightness(1.12) drop-shadow(0 6px 8px #00000499);
-}
-
-.rk .button:active {
-  transform: translateY(2px);
-}
-
-.rk .button[aria-disabled="true"] {
-  color: var(--muted);
-}
-
-.rk .input {
+:is(.rk, .rk-page) .input {
   background: #0c0e24;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
@@ -1532,23 +1474,6 @@ body:has(.rk) h1 small {
   overflow-wrap: anywhere;
 }
 
-.rk .member-list .button {
-  --nick: 9px;
-  min-height: 2.75rem;
-  color: var(--muted);
-  font-size: 1rem;
-  filter: none;
-}
-
-.rk .member-list .button::before {
-  background: #08091c73;
-  box-shadow: inset 0 0 0 1px #8a90d073;
-}
-
-.rk .member-list .button:hover {
-  color: var(--signal);
-}
-
 .rk-leave {
   display: flex;
   flex-wrap: wrap;
@@ -1575,10 +1500,6 @@ body:has(.rk) h1 small {
 
 .rk-fold form {
   padding-top: var(--space-2);
-}
-
-body:has(.rk-join) h1 {
-  text-align: center;
 }
 
 .rk-invite {
@@ -1614,10 +1535,6 @@ body:has(.rk-join) h1 {
 
   .table-rank td.num {
     padding-right: var(--space-4);
-  }
-
-  body:has(.rk) h1 {
-    font-size: 4rem;
   }
 
   .rk-podium {
@@ -1660,25 +1577,10 @@ body:has(.rk-join) h1 {
 
 @media (forced-colors: active) {
   .rk-plate,
-  .rk .button,
   .table-rank .is-you th,
   .rk-step {
     border: 2px solid CanvasText;
   }
-}
-
-/* A league is a physical card: a metal frame (the viewer's medal sets the metal) around a lit body. */
-.rk-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-5);
-  padding-block: var(--space-2) var(--space-3);
-}
-
-.rk-grid > li {
-  flex: 1 1 19rem;
-  max-width: 23rem;
 }
 
 .rk-crest-field {
@@ -1774,132 +1676,9 @@ body:has(.rk-join) h1 {
   }
 }
 
-/* ---------- Page frame on these screens ---------- *//* The wrapper only scopes styles: its children are laid out by `main`, so the sub-tabs can sit under the tabs. */
-.rk {
-  display: contents;
-}
-
-body:has(.rk) main {
-  gap: var(--space-4);
-}
-
-/* ---------- League cards: metal frame, lit plate ---------- */
-.rk-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-6);
-  padding-block: var(--space-2) var(--space-3);
-}
-
-.rk-grid > li {
-  flex: 1 1 19rem;
-  max-width: 23rem;
-}
-
-.rk-card {
-  --nick: 34px;
-  --metal: conic-gradient(from 315deg, #f4f6ff, #8c93bd 30deg, #363c68 70deg, #b4bbe2 118deg, #565d90 165deg, #2c315a 208deg, #a2a9d4 258deg, #4b5284 305deg, #f4f6ff);
-  --glow: transparent;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-  padding: calc(var(--frame, 6px) + 8px) calc(var(--frame, 6px) + 9px) calc(var(--frame, 6px) + 12px);
-  filter: drop-shadow(0 3px 2px #000004cc) drop-shadow(0 24px 22px #000004b8) drop-shadow(0 0 20px var(--glow));
-  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.2s;
-}
-
-.rk-f1 {
-  --frame: 12px;
-  --metal: conic-gradient(from 315deg, #fff6c8, #e8b230 26deg, #7a4c05 64deg, #ffe27a 112deg, #b97f12 158deg, #6a4204 206deg, #ffd963 256deg, #9a690c 304deg, #fff6c8);
-  --glow: #ffc94d73;
-}
-
-.rk-f2 {
-  --frame: 10px;
-  --metal: conic-gradient(from 315deg, #ffffff, #c6cfdd 26deg, #525b6d 64deg, #f1f5fc 112deg, #8d97aa 158deg, #454e60 206deg, #e4eaf3 256deg, #737d90 304deg, #ffffff);
-  --glow: #cfdcff52;
-}
-
-.rk-f3 {
-  --frame: 8px;
-  --metal: conic-gradient(from 315deg, #ffe3ca, #dd8c4c 26deg, #5e2f10 64deg, #f6b782 112deg, #a35b27 158deg, #4f260c 206deg, #eaa46a 256deg, #84451b 304deg, #ffe3ca);
-  --glow: #ff9a5252;
-}
-
-.rk-card::before,
-.rk-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 15px;
-  -webkit-mask: linear-gradient(225deg, transparent var(--nick), #000 calc(var(--nick) + 0.7px));
-  mask: linear-gradient(225deg, transparent var(--nick), #000 calc(var(--nick) + 0.7px));
-}
-
-.rk-card::before {
-  background: linear-gradient(225deg, transparent var(--nick), #fff var(--nick) calc(var(--nick) + 2px), transparent 0), url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--metal);
-  background-blend-mode: normal, overlay, normal;
-  box-shadow: inset 0 2px 0 #fffffff2, inset 2px 0 0 #ffffff80, inset 0 -3px 0 #0009, inset -2px 0 0 #0006;
-}
-
-.rk-card::after {
-  --nick: calc(34px - var(--frame, 6px) * 0.414);
-  inset: var(--frame, 6px);
-  border-radius: 8px;
-  background: linear-gradient(225deg, transparent var(--nick), #000c var(--nick) calc(var(--nick) + 2px), #ffffff80 calc(var(--nick) + 2px) calc(var(--nick) + 3.5px), transparent 0), linear-gradient(#ffffff1f, transparent 4rem), url("/textures/grain.svg"), linear-gradient(#323877, #20245a 46%, #0e1029);
-  background-blend-mode: normal, normal, soft-light, normal;
-  box-shadow: inset 0 0 0 1.5px #000a, inset 0 4px 8px #000a, inset 0 -2px 0 #fff4;
-}
-
-.rk-card:has(h3 a):hover {
-  transform: translateY(-9px) scale(1.012);
-}
-
-.rk-card:focus-within::before {
-  background: #ffe9a3;
-}
-
-/* First place: a slow glint across the whole card. */
-.rk-sheen {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: 15px;
-  background: linear-gradient(112deg, transparent 43%, #fff7d447 50%, transparent 57%) 130% 0 / 260% 100% no-repeat;
-  -webkit-mask: linear-gradient(225deg, transparent 34px, #000 34.7px);
-  mask: linear-gradient(225deg, transparent 34px, #000 34.7px);
-  animation: rk-sweep 5.5s ease-in-out infinite;
-  pointer-events: none;
-}
-
 @keyframes rk-sweep {
   0%, 55% { background-position: 130% 0; }
   100% { background-position: -30% 0; }
-}
-
-.rk-card h3 {
-  font-size: 2.25rem;
-  font-weight: 900;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.rk-card h3 a {
-  font-weight: inherit;
-  text-decoration: none;
-  text-shadow: 0 1px 0 #ffffff40, 0 3px 0 #0008;
-}
-
-/* The whole card is the link. */
-.rk-card h3 a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
 }
 
 /* ---------- Rank medal and what is particular to this league ---------- */
@@ -1934,36 +1713,6 @@ body:has(.rk) main {
   height: 5.5rem;
   font: 800 2.125rem / 1 var(--font-card);
   font-variant-numeric: tabular-nums;
-}
-
-/* The first three are celebrated: a burst behind the medal. */
-.rk-stats p:has(.rk-m1, .rk-m2, .rk-m3)::before {
-  content: "";
-  position: absolute;
-  top: -1.5rem;
-  left: 50%;
-  z-index: -1;
-  width: 8.5rem;
-  height: 8.5rem;
-  margin-left: -4.25rem;
-  border-radius: 50%;
-  background: repeating-conic-gradient(var(--ray, #ffd66e73) 0 7deg, transparent 7deg 20deg);
-  -webkit-mask: radial-gradient(closest-side, #000 52%, transparent);
-  mask: radial-gradient(closest-side, #000 52%, transparent);
-}
-
-.rk-stats p:has(.rk-m2) { --ray: #dfe9ff66;
-}
-
-.rk-stats p:has(.rk-m3) { --ray: #ffb27866;
-}
-
-.rk-stats p:has(.rk-m1)::before {
-  animation: rk-turn 24s linear infinite;
-}
-
-@keyframes rk-turn {
-  to { transform: rotate(1turn); }
 }
 
 /* ---------- Mini leaderboard ---------- */
@@ -2037,28 +1786,12 @@ body:has(.rk) main {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rk-sheen {
-    display: none;
-  }
-}
-
 @media (forced-colors: active) {
-  .rk-card,
   .rk-medal,
   .rk-coin,
   .rk-mini .is-me {
     border: 2px solid CanvasText;
   }
-}
-
-/* ---------- Title row: points, the view toggle and help sit beside the title ---------- */
-.rk-head {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
 }
 
 .rk-help summary {
@@ -2092,24 +1825,9 @@ body:has(.rk) main {
   font-size: var(--text-note);
 }
 
-/* ---------- The stage: a lit floor under the cards ---------- */
-.rk-stage::after {
-  content: "";
-  display: block;
-  height: 3.5rem;
-  margin-top: -1.25rem;
-  background: radial-gradient(ellipse 48% 38% at 50% 38%, #000004d9, transparent), radial-gradient(ellipse 50% 70% at 50% 55%, #8190ff59, transparent);
-}
-
 @keyframes rk-twinkle {
   from { opacity: 0.35; }
   to { opacity: 1; }
-}
-
-/* Gold only: foil across the body. */
-.rk-card.rk-f1::after {
-  background: linear-gradient(115deg, transparent 18%, #ffe27a2e 34%, #ff9ad52b 46%, #8fe9ff2b 58%, transparent 74%), linear-gradient(#ffd66e38, transparent 8rem), url("/textures/grain.svg"), linear-gradient(#4a3f6a, #2c2552 46%, #14102a);
-  background-blend-mode: normal, normal, soft-light, normal;
 }
 
 /* ---------- Medal and the two league numbers: one block, 8px apart ---------- */
@@ -2128,27 +1846,6 @@ body:has(.rk) main {
   font-size: 3.5rem;
 }
 
-.rk-card:not(.rk-hero) .rk-stats > p small {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.rk-stats p:has(.rk-m1, .rk-m2, .rk-m3)::before {
-  top: auto;
-  bottom: -0.5rem;
-  width: 7rem;
-  height: 7rem;
-  margin-left: -3.5rem;
-}
-
-.rk-hero .rk-stats p:has(.rk-medal)::before {
-  bottom: 0.75rem;
-}
-
 .rk-score b {
   height: 6rem;
 }
@@ -2162,123 +1859,9 @@ body:has(.rk) main {
   font-size: 1.375rem;
 }
 
-@media (min-width: 62rem) {
-  /* One title row: the head is pulled up beside the h1. */
-  .rk-head {
-    align-self: flex-end;
-    flex-wrap: nowrap;
-    margin-top: -4.75rem;
-    min-height: 3.75rem;
-  }
-
-  body:has(.rk-head) h1 {
-    max-width: calc(100% - 24rem);
-  }
-}
-
 /* ---------- Backdrop: our own arena of lights, a key light on the row, a deep vignette ---------- */
-body:has(.rk) {
+body:has(.rk, .rk-page) {
   background: radial-gradient(ellipse 46rem 22rem at 50% 24rem, #8597ff73, transparent 70%), radial-gradient(ellipse 78rem 52rem at 50% 25rem, transparent 34%, #04051080 68%, #03040df2), url("/textures/ranking-arena.svg") 50% 0 / max(100%, 76rem) auto no-repeat, url("/textures/ranking-lattice.svg"), #171a44;
-}
-
-/* The row of cards gets the width it needs. */
-body:has(.rk-stage) {
-  --page: 88rem;
-}
-
-/* ---------- Title row: title, points counter, view toggle and help on one line ---------- */
-.rk-total {
-  display: flex;
-  flex: 1 0 100%;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 3.25rem;
-}
-
-.rk-total small {
-  color: #ffe9a3;
-  font-size: 0.8125rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.rk-total b {
-  min-width: 6.5rem;
-  padding: 0.375rem 0.875rem 0.25rem;
-  border-radius: 8px;
-  background: linear-gradient(#03040f, #14173a);
-  box-shadow: inset 0 3px 8px #000, inset 0 0 0 1px #ffd66e8c, 0 1px 0 #ffffff40, 0 0 16px #ffc94d40;
-  color: #fff4c9;
-  font: 900 2.25rem / 1 var(--font-card);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-@media (min-width: 62rem) {
-  body:has(.rk-head) h1 {
-    max-width: calc(100% - 24rem);
-    margin-top: var(--space-2);
-    line-height: 3.5rem;
-  }
-
-  body:has(.rk-total) h1 {
-    max-width: calc(100% - 42rem);
-  }
-
-  .rk-head {
-    align-self: flex-end;
-    flex-wrap: nowrap;
-    min-height: 3.5rem;
-    margin-top: -4.5rem;
-  }
-
-  .rk-total {
-    flex: none;
-    margin-right: var(--space-2);
-  }
-}
-
-/* ---------- The row: one locked height ---------- */
-.rk-grid {
-  align-items: stretch;
-  gap: var(--space-5);
-}
-
-.rk-grid > li {
-  flex: 1 1 16rem;
-  max-width: 23rem;
-}
-
-.rk-stage::after {
-  height: 2.25rem;
-  margin-top: -1rem;
-  background: radial-gradient(closest-side, #000004d9, transparent), radial-gradient(closest-side, #8190ff40, transparent);
-}
-
-/* ---------- Frames: metal that gains weight and light with the standing ---------- */
-.rk-f1 {
-  --frame: 15px;
-  --glint: #fffbe6;
-}
-
-.rk-f2 {
-  --frame: 12px;
-  --glint: #ffffffcc;
-}
-
-.rk-f3 {
-  --frame: 10px;
-  --glint: #ffe9d680;
-}
-
-.rk-card::before {
-  background: linear-gradient(225deg, transparent var(--nick), #fff var(--nick) calc(var(--nick) + 2px), transparent 0), linear-gradient(112deg, transparent 7%, var(--glint, transparent) 10%, transparent 14%, transparent 47%, var(--glint, transparent) 50%, transparent 52%, transparent 86%, var(--glint, transparent) 89%, transparent 93%), url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--metal);
-  background-blend-mode: normal, normal, overlay, normal;
-}
-
-.rk-f1 {
-  --glow: #ffc94da6;
 }
 
 .rk-medal.rk-m1 {
@@ -2287,79 +1870,6 @@ body:has(.rk-stage) {
 
 .rk-medal.rk-m2 {
   box-shadow: inset 0 2px 0 #fffc, inset 0 -3px 5px #0007, 0 0 0 2px #5b657a, 0 0 20px 2px #dfe9ff80;
-}
-
-.rk-card:not(.rk-hero) .rk-medal {
-  width: 5.5rem;
-  height: 5.5rem;
-  font-size: 3.25rem;
-}
-
-.rk-card .rk-medal.rk-long {
-  font-size: 2.25rem;
-}
-
-/* The pinned general ranking: black steel inlaid with gold and violet light. */
-.rk-card.rk-pinned {
-  --frame: 13px;
-  --metal: conic-gradient(from 315deg, #fff1b8, #6a4bd6 40deg, #151233 80deg, #ffd66e 125deg, #2a1c66 175deg, #0e0b26 215deg, #8fe0ff 262deg, #3b2a90 310deg, #fff1b8);
-  --glint: #ffffff99;
-  --glow: #8f6cff80;
-}
-
-.rk-card.rk-pinned::after {
-  background: linear-gradient(225deg, transparent var(--nick), #000c var(--nick) calc(var(--nick) + 2px), #ffd66ecc calc(var(--nick) + 2px) calc(var(--nick) + 3.5px), transparent 0), linear-gradient(#ffd66e2e, transparent 6rem), url("/textures/grain.svg"), linear-gradient(#2c2670, #191543 46%, #09071c);
-  box-shadow: inset 0 0 0 1.5px #ffd66eb3, inset 0 4px 8px #000a;
-}
-
-/* ---------- Crest well: a burst of the league's colour ---------- */
-.rk-banner {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 8.75rem;
-  overflow: hidden;
-  border-radius: 6px;
-  background: radial-gradient(ellipse 24% 7% at 50% 91%, #000 35%, transparent), radial-gradient(ellipse 60% 15% at 50% 91%, #ffffff52, transparent), url("/textures/ranking-burst.svg") 50% 50% / cover, radial-gradient(circle at 50% 44%, #ffffff6b, transparent 30%), radial-gradient(ellipse 78% 96% at 50% 44%, var(--en, #4a56c0) 30%, #0b0d26 100%);
-  box-shadow: inset 0 6px 16px #000b, inset 0 -8px 14px #0007, 0 1px 0 #ffffff2e;
-}
-
-.rk-card .rk-banner,
-.rk-invite .rk-banner {
-  -webkit-mask: linear-gradient(225deg, transparent 22px, #000 22.7px);
-  mask: linear-gradient(225deg, transparent 22px, #000 22.7px);
-}
-
-.rk-pinned .rk-banner {
-  --en: #6a47d8;
-}
-
-.rk-banner .rk-crest {
-  width: 6.25rem;
-  margin-bottom: 0.375rem;
-  filter: drop-shadow(0 -1.5px 0 #fffd) drop-shadow(0 0 12px #ffffff73) drop-shadow(0 8px 5px #000d);
-}
-
-.rk-f1 .rk-banner .rk-crest {
-  filter: drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 22px #ffd66e) drop-shadow(0 9px 6px #000d);
-}
-
-.rk-f1 .rk-banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, #fff7cf 0 1.5px, transparent 3px) 8% 12% / 5.5rem 4.75rem, radial-gradient(circle, #ffd66e 0 2px, transparent 4px) 60% 70% / 7.5rem 6.25rem, radial-gradient(circle, #fff 0 1px, transparent 2px) 30% 40% / 3.5rem 3rem;
-  animation: rk-twinkle 3.2s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
-.rk-invite .rk-banner {
-  --en: #4b55b8;
-  height: 13rem;
-}
-
-.rk-invite .rk-banner .rk-crest {
-  width: 8rem;
 }
 
 /* A pennant hung inside the bevel, with its own cast shadow. */
@@ -2385,11 +1895,6 @@ body:has(.rk-stage) {
   letter-spacing: 0.07em;
   text-shadow: 0 1px 0 #fff8;
   text-transform: uppercase;
-}
-
-.rk-pinned .rk-ribbon > span {
-  background: linear-gradient(#24135c 0 4px, #fff8 4px 5.5px, transparent 0), linear-gradient(90deg, #0004, transparent 22% 78%, #0004), linear-gradient(#e6dcff, #a98cf5 55%, #6a47d8);
-  color: #150a3d;
 }
 
 /* ---------- This league's numbers: two rows of equal weight ---------- */
@@ -2446,39 +1951,333 @@ body:has(.rk-stage) {
   stroke-width: 2.4;
 }
 
-/* ---------- Who is in ---------- */
+@media (forced-colors: active) {
+  .rk-ribbon > span {
+    border: 2px solid CanvasText;
+    fill: CanvasText;
+  }
+}
+
+/* ---------- Page: the shell's title band, then the view toggle on the same left line ---------- */
+.rk-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rk-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rk-help summary {
+  width: 2.75rem;
+}
+
+/* The viewer's points: an embossed gold plate in the title band. */
+.rk-total {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 5px 5px 5px var(--space-4);
+  border-radius: 11px;
+  background: linear-gradient(#4c5296, #252955);
+  box-shadow: inset 0 1.5px 0 #ffffff80, inset 0 -3px 0 #0008, 0 0 0 1px #05060f, 0 0 20px #ffc94d59;
+}
+
+.rk-total small {
+  color: #fff;
+  font: 900 1.0625rem / 1 var(--font-card);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rk-total b {
+  padding: 0.3rem 0.75rem 0.2rem;
+  border-radius: 7px;
+  background: linear-gradient(#03040f, #15183c);
+  box-shadow: inset 0 3px 8px #000, inset 0 0 0 1px #ffd66ea6, 0 1px 0 #ffffff40;
+  color: var(--gold-hi);
+  font: 900 1.875rem / 1 var(--font-card);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 14px #ffc94d99;
+}
+
+@media (min-width: 45rem) {
+  .rk-head {
+    margin-left: calc(50% - 50vw + var(--shell-line));
+  }
+}
+
+/* ---------- One corner language: four equal chamfers, one frame weight ---------- */
+.rk-card::before,
+.rk-card::after,
+.rk-plate::before,
+.rk-sheen,
+.rk-banner {
+  -webkit-mask: none;
+  mask: none;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+
+.rk-plate::before {
+  --cut: 14px;
+  border-radius: 0;
+  background: radial-gradient(ellipse 80% 40% at 15% 0, #ffffff14, transparent 70%), url("/textures/grain.svg"), linear-gradient(170deg, #2e336b, #1f2249 40%, #141634);
+  background-blend-mode: normal, soft-light, normal;
+}
+
+/* ---------- The row ---------- */
+.rk-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.rk-grid > li {
+  flex: 1 1 16rem;
+  max-width: 23rem;
+  margin-block: 0.875rem;
+}
+
+/* The floor the cards stand on. */
+.rk-stage::after {
+  content: "";
+  display: block;
+  height: 1.25rem;
+  margin-top: -0.75rem;
+  background: radial-gradient(closest-side, #000004d9, transparent), radial-gradient(closest-side, #8190ff40, transparent);
+}
+
+/* Title, toggle and content share the shell's left line. */
+body:has(.rk-page) {
+  --page: 88rem;
+}
+
+body:has(.rk-stage) main {
+  padding-bottom: 0;
+}
+
+/* ---------- A card: a metal frame around a lit plate ---------- */
+.rk-card {
+  --frame: 10px;
+  --metal: conic-gradient(from 315deg, #f4f6ff, #8c93bd 30deg, #363c68 70deg, #b4bbe2 118deg, #565d90 165deg, #2c315a 208deg, #a2a9d4 258deg, #4b5284 305deg, #f4f6ff);
+  --light: #9fb0ff;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: calc(var(--frame) + 16px) calc(var(--frame) + 14px);
+  filter: drop-shadow(0 3px 2px #000004cc) drop-shadow(0 20px 18px #000004b3);
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.rk-f1 {
+  --metal: conic-gradient(from 315deg, #fff6c8, #e8b230 26deg, #7a4c05 64deg, #ffe27a 112deg, #b97f12 158deg, #6a4204 206deg, #ffd963 256deg, #9a690c 304deg, #fff6c8);
+  --light: #ffc94d;
+}
+
+.rk-f2 {
+  --metal: conic-gradient(from 315deg, #ffffff, #c6cfdd 26deg, #525b6d 64deg, #f1f5fc 112deg, #8d97aa 158deg, #454e60 206deg, #e4eaf3 256deg, #737d90 304deg, #ffffff);
+  --light: #d6e2ff;
+}
+
+.rk-f3 {
+  --metal: conic-gradient(from 315deg, #ffe3ca, #dd8c4c 26deg, #5e2f10 64deg, #f6b782 112deg, #a35b27 158deg, #4f260c 206deg, #eaa46a 256deg, #84451b 304deg, #ffe3ca);
+  --light: #ff9a52;
+}
+
+.rk-card::before,
+.rk-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.rk-card::before {
+  --cut: 20px;
+  background: url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--metal);
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 2px 0 #fffffff2, inset 2px 0 0 #ffffff80, inset 0 -2px 0 #0009, inset -2px 0 0 #0006;
+}
+
+.rk-card::after {
+  --cut: 14px;
+  inset: var(--frame);
+  background: linear-gradient(#ffffff1f, transparent 4rem), url("/textures/grain.svg"), linear-gradient(#323877, #20245a 46%, #0e1029);
+  background-blend-mode: normal, soft-light, normal;
+  box-shadow: inset 0 0 0 1.5px #000a, inset 0 4px 8px #000a, inset 0 -2px 0 #fff4;
+}
+
+.rk-card.rk-pinned {
+  --metal: conic-gradient(from 315deg, #fff1b8, #6a4bd6 40deg, #151233 80deg, #ffd66e 125deg, #2a1c66 175deg, #0e0b26 215deg, #8fe0ff 262deg, #3b2a90 310deg, #fff1b8);
+}
+
+.rk-card.rk-pinned::after {
+  background: linear-gradient(#ffd66e24, transparent 6rem), url("/textures/grain.svg"), linear-gradient(#2c2670, #191543 46%, #09071c);
+  background-blend-mode: normal, soft-light, normal;
+}
+
+.rk-card:has(h3 a):hover {
+  transform: translateY(-6px);
+}
+
+.rk-card:focus-within::before {
+  background: var(--gold-hi);
+}
+
+.rk-card h3 {
+  font-size: 2.125rem;
+  font-weight: 900;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.rk-card h3 a {
+  font-weight: inherit;
+  text-decoration: none;
+  text-shadow: 0 1px 0 #ffffff40, 0 3px 0 #0008;
+}
+
+/* The whole card is the link. */
+.rk-card h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+/* The others step back: duller metal, no halo. */
+.rk-grid > .rk-card:not(.rk-featured, .rk-new)::before {
+  filter: brightness(0.8) saturate(0.85);
+}
+
+/* ---------- The featured league: larger, rim lit, a slow foil ---------- */
+.rk-grid > .rk-featured {
+  flex: 1.2 1 18rem;
+  max-width: 25rem;
+  margin-block: 0;
+  filter: drop-shadow(0 0 3px var(--light)) drop-shadow(0 0 26px var(--light)) drop-shadow(0 22px 20px #000004cc);
+}
+
+.rk-card.rk-featured::after {
+  background: linear-gradient(115deg, transparent 22%, #ffe27a1f 36%, #ff9ad51c 47%, #8fe9ff1c 58%, transparent 72%), linear-gradient(#ffffff26, transparent 6rem), url("/textures/grain.svg"), linear-gradient(#3a418c, #252a68 46%, #10122f);
+  background-blend-mode: normal, normal, soft-light, normal;
+}
+
+.rk-sheen {
+  --cut: 20px;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(112deg, transparent 41%, #fff7d42e 47%, #ffffff4d 50%, #9fe8ff2e 53%, transparent 59%) 130% 0 / 260% 100% no-repeat;
+  animation: rk-sweep 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* ---------- Crest well: calm light; rays only on the featured card ---------- */
+.rk-banner {
+  --cut: 8px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 8.5rem;
+  overflow: hidden;
+  background: radial-gradient(ellipse 24% 7% at 50% 91%, #000 35%, transparent), radial-gradient(circle at 50% 44%, #ffffff1f, transparent 36%), radial-gradient(ellipse 62% 86% at 50% 46%, var(--en, #4a56c0), #0b0d26 100%);
+  box-shadow: inset 0 6px 16px #000b, inset 0 -8px 14px #0007;
+}
+
+.rk-featured .rk-banner {
+  height: 9.25rem;
+  background: radial-gradient(ellipse 24% 7% at 50% 91%, #000 35%, transparent), radial-gradient(ellipse 60% 82% at 50% 44%, transparent 24%, #0b0d26 100%), url("/textures/ranking-burst.svg") 50% 50% / cover, radial-gradient(circle at 50% 44%, #ffffff4d, transparent 34%), radial-gradient(ellipse 80% 96% at 50% 44%, var(--en, #4a56c0) 30%, #0b0d26 100%);
+}
+
+.rk-pinned .rk-banner {
+  --en: #6a47d8;
+}
+
+.rk-banner .rk-crest {
+  width: 5.75rem;
+  margin-bottom: 0.375rem;
+  filter: drop-shadow(0 -1.5px 0 #fffd) drop-shadow(0 8px 5px #000d);
+}
+
+.rk-featured .rk-banner .rk-crest {
+  width: 6.5rem;
+  filter: drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 0 14px #ffffff80) drop-shadow(0 9px 6px #000d);
+}
+
+.rk-featured.rk-f1 .rk-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #fff7cf 0 1.5px, transparent 3px) 8% 12% / 5.5rem 4.75rem, radial-gradient(circle, #ffd66e 0 2px, transparent 4px) 60% 70% / 7.5rem 6.25rem;
+  animation: rk-twinkle 3.2s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.rk-pinned .rk-ribbon > span {
+  background: linear-gradient(#24135c 0 4px, #fff8 4px 5.5px, transparent 0), linear-gradient(90deg, #0004, transparent 22% 78%, #0004), linear-gradient(#e6dcff, #a98cf5 55%, #6a47d8);
+  color: #150a3d;
+}
+
+.rk-card:not(.rk-hero) .rk-medal {
+  width: 5.25rem;
+  height: 5.25rem;
+  font-size: 3.125rem;
+}
+
+.rk-card .rk-medal.rk-long {
+  font-size: 2.125rem;
+}
+
+.rk-card:not(.rk-hero) .rk-stats > p small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Who is in: discs with air, the counts on one line ---------- */
 .rk-seats {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin-top: auto;
-  padding: 0 2px 2px;
 }
 
 .rk-who-in {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .rk-dots {
   display: flex;
-  padding-left: 7px;
+  padding-left: 4px;
 }
 
 .rk-dots i,
 .rk-free {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 2.625rem;
-  height: 2.625rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 50%;
-  font: 900 1.125rem / 1 var(--font-card);
+  font: 900 1.0625rem / 1 var(--font-card);
   font-style: normal;
 }
 
 .rk-dots i {
-  margin-left: -7px;
+  margin-left: -4px;
   border: 2px solid #cdd3f2;
   border-bottom-color: #666e9c;
   background: radial-gradient(circle at 35% 22%, #ffffff4d, transparent 55%), var(--en, #2b2f66);
@@ -2496,67 +2295,77 @@ body:has(.rk-stage) {
   font-size: 1.5rem;
 }
 
-.rk-who-in small {
-  flex: 1 1 3.5rem;
-  color: #e2e5ff;
-  font-size: var(--text-note);
-  font-weight: 700;
-  line-height: 1.2;
+.rk-seats p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
 }
 
 .rk-seats b {
   font-size: 1.0625rem;
+  white-space: nowrap;
 }
 
-.rk-bar {
-  width: 100%;
-  height: 1rem;
-  padding: 3px;
-  border-radius: 5px;
-  background: #04051a;
-  box-shadow: inset 0 3px 5px #000, 0 1px 0 #ffffff38;
+.rk-seats small {
+  color: #e2e5ff;
+  font-size: var(--text-note);
+  white-space: nowrap;
 }
 
-.rk-bar rect {
-  fill: #262a58;
+.rk-pinned .rk-seats p {
+  justify-content: center;
+  min-height: 2.75rem;
+  align-items: center;
+  border-radius: 8px;
+  background: #07061ac7;
+  box-shadow: inset 0 3px 8px #000b, inset 0 0 0 1px #ffd66e40;
 }
 
-.rk-bar .on {
-  fill: url(#m3);
-}
-
-.rk-pinned .rk-bar .on {
-  fill: url(#m5);
+.rk-card.rk-hero {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: calc(var(--frame) + 14px) calc(var(--frame) + 18px);
 }
 
 .rk-hero .rk-seats {
-  flex: 1 1 14rem;
+  flex: 0 1 17rem;
+  gap: var(--space-2);
   margin: 0;
 }
 
-@media (min-width: 45rem) {
-  .rk-hero .rk-seats {
-    max-width: 19rem;
-  }
+.rk-hero {
+  filter: drop-shadow(0 0 14px #9fb0ff59) drop-shadow(0 18px 18px #000004b3);
 }
 
-/* ---------- Add a league: create, or join with a code, in one quiet column ---------- */
+.rk-hero.rk-f1,
+.rk-hero.rk-f2,
+.rk-hero.rk-f3 {
+  filter: drop-shadow(0 0 3px var(--light)) drop-shadow(0 0 18px var(--light)) drop-shadow(0 18px 18px #000004b3);
+}
+
+/* ---------- Add a league: a recessed tray, dashed inside its lip ---------- */
 .rk-grid > .rk-new {
   justify-content: space-between;
   gap: var(--space-4);
-  filter: drop-shadow(0 14px 16px #000004a6);
+  filter: none;
 }
 
 .rk-card.rk-new::before {
-  border: 2px dashed #8a90d0b3;
-  background: #101232cc;
-  box-shadow: none;
-  -webkit-mask: none;
-  mask: none;
+  background: url("/textures/grain.svg"), linear-gradient(#07081d, #131640);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 16px 30px #000e, inset 0 0 0 2px #000a, inset 0 -3px 0 #ffffff3d;
+  filter: none;
 }
 
 .rk-card.rk-new::after {
-  content: none;
+  inset: 11px;
+  border: 2px dashed #b4bbec8c;
+  background: none;
+  box-shadow: none;
 }
 
 .rk-new details,
@@ -2578,17 +2387,16 @@ body:has(.rk-stage) {
 }
 
 .rk-card.rk-new .rk-banner {
-  height: 7.5rem;
-  background: url("/textures/ranking-burst.svg") 50% 50% / cover, radial-gradient(circle, #8a90d040, transparent 70%);
+  height: 6.5rem;
+  background: none;
   box-shadow: none;
-  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent);
-  mask: radial-gradient(closest-side, #000 55%, transparent);
+  clip-path: none;
 }
 
 .rk-new .rk-banner .rk-crest {
-  width: 5.25rem;
+  width: 5rem;
   margin: 0;
-  filter: grayscale(0.7) drop-shadow(0 6px 5px #000c);
+  filter: grayscale(0.6) drop-shadow(0 6px 5px #000c);
 }
 
 .rk-new-title {
@@ -2598,32 +2406,22 @@ body:has(.rk-stage) {
 }
 
 .rk-perk {
-  --knock: #14163a;
+  --knock: #10123a;
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  color: #d6d9f6;
-  font-size: var(--text-note);
+  color: #ffffffd9;
+  font-size: 0.9375rem;
 }
 
 .rk-perk .icon {
   width: 1.125rem;
   height: 1.125rem;
-}
-
-.rk-new .button-primary::before {
-  background: linear-gradient(#fff0ae, #f2bf3e 50%, #b87f10);
-  box-shadow: inset 0 2px 0 #fffbe0, inset 0 -4px 0 #7a5006;
+  color: var(--gold-hi);
 }
 
 .rk-new summary .button {
-  min-height: 3.25rem;
   margin-top: var(--space-2);
-  font-size: 1.375rem;
-}
-
-.rk-new summary:hover .button {
-  filter: brightness(1.1) drop-shadow(0 0 14px #ffd66ecc);
 }
 
 .rk-new details[open] summary {
@@ -2649,7 +2447,7 @@ body:has(.rk-stage) {
   text-transform: uppercase;
 }
 
-.rk .rk-code .button {
+.rk-code .button {
   width: 100%;
 }
 
@@ -2659,17 +2457,64 @@ body:has(.rk-stage) {
   text-align: center;
 }
 
-@media (forced-colors: active) {
-  .rk-ribbon > span,
-  .rk-dots i,
-  .rk-bar .on {
-    border: 2px solid CanvasText;
-    fill: CanvasText;
+.rk-new > .rk-note {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+/* The invite page keeps its own centred title (the shell's band skips `.rk`). */
+body:has(.rk-join) h1 {
+  font: 900 2.75rem / 0.95 var(--font-card);
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-shadow: 0 3px 0 #0008, 0 0 2rem #8a90d073;
+  text-transform: uppercase;
+}
+
+.rk-invite .rk-banner {
+  --en: #4b55b8;
+  height: 13rem;
+}
+
+.rk-invite .rk-banner .rk-crest {
+  width: 8rem;
+}
+
+@media (min-width: 45rem) {
+  body:has(.rk-join) h1 {
+    font-size: 4rem;
   }
 }
 
+.member-list .button {
+  min-height: 2.75rem;
+  background: #08091c73;
+  border-color: #8a90d073;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rk-f1 .rk-banner::after {
+  /* The foil stays, at rest. */
+  .rk-sheen {
     animation: none;
+    background-position: 32% 0;
+  }
+
+  .rk-featured.rk-f1 .rk-banner::after {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .rk-card,
+  .rk-ribbon > span,
+  .rk-dots i {
+    border: 2px solid CanvasText;
+  }
+
+  .rk-featured {
+    border-width: 4px;
   }
 }

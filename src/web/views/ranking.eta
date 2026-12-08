@@ -22,8 +22,6 @@
             <li<% if (entry.you) { %> class="is-me"<% } %>><b class="rk-coin rk-m<%= entry.place %>"><%= entry.rank %></b><span><%= entry.name %><% if (entry.you) { %> <%= it.t('ranking.you') %><% } %></span><b><%= entry.points %></b></li>
 <% } %>
           </ol>
-<% } else if (it.part === 'meter') { %>
-        <svg class="rk-bar" viewBox="0 0 119 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><% for (let step = 0; step < 20; step++) { %><rect<% if (step < it.on) { %> class="on"<% } %> x="<%= step * 6 %>" width="5" height="10"/><% } %></svg>
 <% } else if (it.part === 'seats') { %>
       <div class="rk-seats">
         <div class="rk-who-in">
@@ -31,10 +29,8 @@
 <% if (it.seat.open) { %>
           <span class="rk-free" aria-hidden="true">+</span>
 <% } %>
-          <small><%= it.seat.left %></small>
         </div>
-        <p><b><%= it.seat.count %></b></p>
-<%~ include('ranking', { part: 'meter', on: it.seat.on }) %>
+        <p><b><%= it.seat.count %></b> <small><%= it.seat.left %></small></p>
       </div>
 <% } else if (it.part === 'gap') { %>
       <p class="rk-gap"><%= it.mine.gap %><svg class="rk-share" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= it.mine.share %>" height="5"/></svg></p>
@@ -77,7 +73,7 @@
       </table>
 <% } else { %>
 <%~ include('competition-nav') %>
-<div class="rk">
+<div class="rk-page">
 <% if (it.member) { %>
 <%~ include('ranking-switch', { t: it.t, slug: it.nav.slug, view: 'general' }) %>
 <% } %>

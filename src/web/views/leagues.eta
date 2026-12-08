@@ -1,6 +1,11 @@
 <%~ include('competition-nav') %>
-<div class="rk">
-<%~ include('ranking-switch', { help: it.t('leagues.intro'), total: it.total }) %>
+<% if (it.total) { %>
+<div class="title-aside">
+  <p class="rk-total"><small><%= it.t('ranking.yourPoints') %></small> <b><%= it.total %></b></p>
+</div>
+<% } %>
+<div class="rk-page">
+<%~ include('ranking-switch', { help: it.t('leagues.intro') }) %>
 <% if (it.error) { %>
     <div class="notice notice-error" role="alert" id="league-error"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('leagues.errorTitle') %></p><p><%= it.error %></p></div></div>
 <% } %>
@@ -23,17 +28,14 @@
 <%~ include('ranking', { part: 'tile', tile: it.general }) %>
           <div class="rk-seats">
             <p><b><%= it.general.ahead %></b></p>
-<% if (it.general.on) { %>
-<%~ include('ranking', { part: 'meter', on: it.general.on }) %>
-<% } %>
           </div>
 <% } else { %>
           <p class="rk-note"><%= it.t('league.noSeason') %></p>
 <% } %>
         </li>
 <% for (const league of it.leagues) { %>
-        <li class="rk-card rk-f<%= league.mine.place %> rk-c<%= league.crest.hue %>">
-<% if (league.mine.place === 1) { %>
+        <li class="rk-card rk-f<%= league.mine.place %> rk-c<%= league.crest.hue %><% if (league.featured) { %> rk-featured<% } %>">
+<% if (league.featured) { %>
           <span class="rk-sheen" aria-hidden="true"></span>
 <% } %>
           <div class="rk-banner">

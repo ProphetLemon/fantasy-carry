@@ -91,7 +91,6 @@ function generalCard(request: FastifyRequest, competition: string, ranking: read
     move: entries.find((entry) => entry.you)?.move,
     top: entries.filter((entry, index) => index < 3 || entry.you),
     ahead: fill(request.t(behind > 0 ? 'rk.ahead' : 'rk.field'), { ahead: String(behind), count: String(ranking.length) }),
-    on: Math.round((behind / Math.max(1, ranking.length - 1)) * 20),
   };
 }
 
@@ -102,8 +101,6 @@ function seatsOf(request: FastifyRequest, names: readonly string[]) {
   return {
     dots: names.slice(0, 3).map(crestOf),
     more: Math.max(0, names.length - 3),
-    // Filled steps of the 20-step meter.
-    on: Math.round((names.length / LEAGUE_MAX_MEMBERS) * 20),
     open,
     count: fill(t('leagues.members'), { count: String(names.length), max: String(LEAGUE_MAX_MEMBERS) }),
     left: fill(t(open === 0 ? 'rk.full' : open === 1 ? 'rk.openSeat' : 'rk.openSeats'), { count: String(open) }),
@@ -254,16 +251,20 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         };
       }),
     );
+    // One focal card: the best placed league; among equals (or before anyone scores) the one I own.
+    const place = (tile: (typeof tiles)[number]) => (typeof tile.mine.rank === 'number' ? tile.mine.rank : Number.MAX_SAFE_INTEGER);
+    const featured = [...tiles].sort((a, b) => place(a) - place(b) || Number(b.isOwner) - Number(a.isOwner))[0];
     return reply
       .code(refused ? ERROR_STATUS[refused.reason] : 200)
       .header('cache-control', NO_STORE)
       .page('leagues.eta', {
         title: fill(t('leagues.documentTitle'), { name: competition.name }),
-        heading: fill(t('leagues.heading'), { name: competition.name }),
+        // A view of the Ranking tab: it carries that tab's heading.
+        heading: fill(t('ranking.heading'), { name: competition.name }),
         nav: await kit.nav(context, 'ranking'),
         slug: competition.slug,
         view: 'leagues',
-        leagues: tiles,
+        leagues: tiles.map((tile) => ({ ...tile, featured: tile === featured })),
         general: generalCard(request, competition.name, general, before, user.id),
         total: own ? formatPoints(own.total, request.lang) : '',
         perks: [t('rk.perkTable'), t('rk.perkWeeks'), fill(t('rk.perkInvite'), { max: caps.max })],

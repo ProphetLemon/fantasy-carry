@@ -361,6 +361,33 @@ describe('leagues list: pinned general ranking and gaps (E6)', () => {
   });
 });
 
+describe('leagues page: one title and one focal card (E6)', () => {
+  const h1 = (html: string) => textOf(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? '').trim();
+
+  test('both views of the Ranking tab carry the same heading', async () => {
+    const jo = await person('Title Jo');
+    for (const lang of ['en', 'es']) {
+      const general = await jo.browser.get(`/c/lec/ranking?lang=${lang}`);
+      const leagues = await jo.browser.get(`/c/lec/leagues?lang=${lang}`);
+      assert.ok(h1(general.body), lang);
+      assert.equal(h1(leagues.body), h1(general.body), lang);
+    }
+  });
+
+  test('exactly one league card is featured: the best placed, and never the general one', async () => {
+    const kim = await person('Feature Kim');
+    const rival = await person('Feature Rival');
+    await league(kim, 'Second seat', []);
+    await league(rival, 'Only guest', [kim]);
+    const res = await kim.browser.get('/c/lec/leagues?lang=en');
+    const featured = [...res.body.matchAll(/<li class="rk-card [^"]*\brk-featured\b[^"]*">([\s\S]*?)<h3><a [^>]*>([^<]*)<\/a>/g)];
+    assert.equal(featured.length, 1);
+    // Nobody has scored: the league I own is the place to start.
+    assert.equal(featured[0]?.[2], 'Second seat');
+    assert.doesNotMatch(res.body, /rk-pinned[^"]*rk-featured|rk-featured[^"]*rk-pinned/);
+  });
+});
+
 describe('E6 styles stay on E6 pages', () => {
   test('every rule of the ranking and leagues block names a class of its own', async () => {
     const css = (await app.inject({ method: 'GET', url: '/css/ranking.css' })).body;
