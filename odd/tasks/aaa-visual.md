@@ -25,6 +25,21 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L27 (2026-12-08 evening, parent):
+  - **Merged into `feat/aaa-visual`:** E1 r14 and r15, E5 r8, E2 r9. Head d43bc0d: 1181/1181 tests, typecheck clean.
+  - **Not merged:** E0 r8 and r9, each lost the head-to-head to the shipped r7 by a slight margin. E0 r10 runs on the new branch `aaa/e0-r10`, cut from `feat/aaa-visual`; r8 and r9 stay on `aaa/e0`.
+  - **Principles revised:**
+    - the E2 meter is one bevelled fill with one empty end socket, not per-point ticks;
+    - the E2 saved state is a compact confirmed chip, and the filled button appears only for a pending action;
+    - E0 keeps one utility tray and one new-pack signal (the count badge).
+  - **Portrait manifest.** The git-ignored `public/players/manifest.json` now carries each head's centre (`cx`, card r15); it was copied into the main tree, `aaa-base` and `aaa-e7`. Re-run `npm run assets:portraits` on the build machine.
+  - **Latest vs SuperFantasy:** E0 6–3, E1 7–2, E2 7–3, E3 7–5, E4 7–3, E5 6–2, E6 7–2, E7 6–4, E8 7–2. Nobody impressed.
+  - **Running:** E3 r10 (`ses_db1cbeed7ffesVZ0r6XsWdSPqY`), E0 r10 (`ses_daab9ae0effe8rBiOPs3y44uh2`), E7 r5 (`ses_daea5ab55ffex0Eqw6PGondj4Q`).
+  - **Queue:** E1 r16, E2 r10, E4 r4, E5 r9, E6 r9, E8 r6.
+  - **Follow-ups:**
+    - a card page switch for the portrait scale, replacing the `board.css` `scale: 1.27` override;
+    - a coach frame family;
+    - cropping the LEC logo is the maintainer's decision.
 - L26 (2026-12-08 ~16:00, parent; resumed after the restart):
   - **E7 r4 merged** (`round-4-E7.md`). **E0 r7 merged**: 6–3, head-to-head r7 6 vs r6 4 (`round-7-E0.md`). The whole uncropped LEC file is shown, and the maintainer alone can authorise cropping it.
   - `feat/aaa-visual` a4ef099: 1171/1171 tests, typecheck clean. New base captures: `~/lol-fantasy-aaa/shots/BASE-a4ef099/{E0,E1,E5}`.
