@@ -2498,8 +2498,10 @@ body:has(.rk-page) .title-aside {
   opacity: 1;
 }
 
+/* The light runs round the rim twice when the page opens, then rests lit: running for good, it repainted the rim on
+   every frame (14 fps on a 6x-throttled CPU, measured 2026-12-08). */
 .rk-featured .rk-rim {
-  animation: rk-run 4.5s linear infinite;
+  animation: rk-run 4.5s linear 2;
 }
 
 /* ---------- One role tab per card, set in the card's own metal at one inset ---------- */

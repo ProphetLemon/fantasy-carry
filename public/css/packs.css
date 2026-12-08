@@ -411,13 +411,17 @@
   translate: -50% -50%;
 }
 
+/* The rays turn as the best card is shown and slow to rest: turning for good, the wide blurred, masked and blended
+   layer was redrawn on every frame (46 fps on a 6x-throttled CPU, 60 fps still; measured 2026-12-08). The curve starts
+   at the old pace of a turn in 80 s. */
 .is-best > .reveal-fx::before {
   width: 360%;
-  animation: fx-rays 80s linear infinite;
+  animation: fx-rays 30s cubic-bezier(0.2, 0.5, 0.4, 1) forwards;
 }
 
-/* Motes: four fields of points of different sizes, each rising at its own pace, in front of the row and round the
-   card: on its frame and beside it, never over its picture or its name. */
+/* Motes: four fields of points of different sizes in front of the row and round the card: on its frame and beside it,
+   never over its picture or its name. They hold still: rising, they repainted and re-blurred every rich seat on every
+   frame (an opened pack cost 1877 ms of work every 4 s on a 6x-throttled CPU, measured 2026-12-08). */
 .reveal-fx::after {
   content: "";
   position: absolute;
@@ -430,7 +434,6 @@
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) 50% 79% / 49% 74% no-repeat exclude, radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, rgba(0, 0, 0, 0) 100%);
   opacity: calc(var(--fx) + 0.3);
-  animation: fx-motes 18s linear infinite;
 }
 
 /* The shafts and the band are for the rich seats only. */
@@ -440,7 +443,7 @@
 }
 
 /* The sweep: a narrow band of light with a foil's coloured edges, on the frame only (the bezel and the foot;
-   never the picture, the name or a face), cut to the card's two nicked corners. */
+   never the picture, the name or a face), cut to the card's two nicked corners. Two passes, then the card rests. */
 .reveal-fx > i {
   position: absolute;
   inset: 0;
@@ -452,7 +455,7 @@
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(225deg, rgba(0, 0, 0, 0) 4.4%, #000 calc(4.4% + 0.7px)) intersect, linear-gradient(135deg, rgba(0, 0, 0, 0) 4.4%, #000 calc(4.4% + 0.7px));
   mix-blend-mode: plus-lighter;
   opacity: var(--fx);
-  animation: fx-sweep 6s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  animation: fx-sweep 6s cubic-bezier(0.45, 0, 0.3, 1) 2 both;
 }
 
 /* An item has its own outline (one cut at the top right, one at the bottom left) and its own sheen all over. */
@@ -465,14 +468,7 @@
 
 @keyframes fx-rays {
   to {
-    rotate: 1turn;
-  }
-}
-
-/* Each field moves up by a whole number of its own rows, so the loop has no seam. */
-@keyframes fx-motes {
-  to {
-    background-position: 0 -6.3rem, 2.1rem -6.2rem, 1rem -3.9rem, 4rem -7.2rem;
+    rotate: 0.15turn;
   }
 }
 
@@ -1118,15 +1114,15 @@ main:has(> .unbox) > h1 small {
 }
 
 .reveal-go .is-best > .reveal-fx::before {
-  animation: seat-lit 0.7s calc(var(--flip) + 0.2s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards, fx-rays 80s linear infinite;
+  animation: seat-lit 0.7s calc(var(--flip) + 0.2s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards, fx-rays 30s calc(var(--flip) + 0.2s) cubic-bezier(0.2, 0.5, 0.4, 1) forwards;
 }
 
 .reveal-go .reveal-fx::after {
-  animation: seat-lit 0.9s calc(var(--flip) + 0.3s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards, fx-motes 18s linear infinite;
+  animation: seat-lit 0.9s calc(var(--flip) + 0.3s) cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
 
 .reveal-go .reveal-fx > i {
-  animation: fx-sweep 6s calc(var(--flip) + 0.45s) cubic-bezier(0.45, 0, 0.3, 1) infinite backwards;
+  animation: fx-sweep 6s calc(var(--flip) + 0.45s) cubic-bezier(0.45, 0, 0.3, 1) 2 both;
 }
 
 /* Until the best card is turned the floor and the wall do not know its colour: they would tell it early. */

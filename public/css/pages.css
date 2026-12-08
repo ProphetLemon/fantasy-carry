@@ -816,8 +816,10 @@ button.way:hover {
 }
 
 /* Once, as the line is dealt: an endless sweep of an inherited number restyled and repainted the whole card (and its
-   two drop shadows) on every frame, which a modest machine could not keep up with. */
-.hero-fan > li:nth-child(5) .card:not(.is-live) {
+   two drop shadows) on every frame, which a modest machine could not keep up with. The rule does not depend on the
+   motion state: bound to `:not(.is-live)`, the sweep was dealt again each time the card was let go. Under the pointer
+   the motion script's own `--mx`, set on the element, wins over this one. */
+.hero-fan > li:nth-child(5) .card {
   --mx: var(--fan-foil);
   animation: fan-foil 2.4s 0.5s ease-out both;
 }
@@ -1364,7 +1366,7 @@ main:has(> .hero-stage-page) {
 /* ---------- User preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
   .hero-fan > li,
-  .hero-fan > li:nth-child(5) .card:not(.is-live) {
+  .hero-fan > li:nth-child(5) .card {
     animation: none;
   }
 

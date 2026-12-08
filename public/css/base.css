@@ -1032,7 +1032,7 @@ body:has(.tabs a[aria-current][href$="/packs"]) main > h1::after {
 /* Something waits behind a tab: the gem brightens and settles. */
 @keyframes shell-pulse {
   50% {
-    filter: brightness(1.25);
+    opacity: 1;
   }
 }
 
@@ -1343,7 +1343,26 @@ h3 {
   position: absolute;
   top: 5px;
   left: calc(50% + 9px);
-  animation: shell-pulse 2.4s ease-in-out infinite;
+}
+
+/* The count brightens three times as a page opens, then rests: a light over it fades in and out (opacity only). A
+   brightness filter pulsing for good repainted it on every frame of every page of the phone's tab bar. */
+.badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(255, 236, 214, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  animation: shell-pulse 2.4s ease-in-out 3;
+}
+
+/* Forced colours would paint the light as an opaque system colour over the numeral. */
+@media (forced-colors: active) {
+  .badge::after {
+    display: none;
+  }
 }
 
 .check {

@@ -33,6 +33,37 @@ describe('landing motion', () => {
     assert.deepEqual(endless, []);
   });
 
+  test('no endless animation anywhere repaints or restyles: only transform, translate, rotate, scale or opacity', async () => {
+    // Measured 2026-12-08 at a 6x-throttled CPU: an opened pack's endless background-position motes and sweep cost
+    // 1877 ms of work every 4 s (38 fps), the featured league's endless rim 14 fps; paused, 60 fps on both.
+    const { readdir } = await import('node:fs/promises');
+    const dir = new URL('../../public/css/', import.meta.url);
+    const offenders: string[] = [];
+    for (const file of (await readdir(dir)).filter((name) => name.endsWith('.css'))) {
+      const css = await readFile(new URL(file, dir), 'utf8');
+      const frames = keyframes(css);
+      for (const [, value] of css.matchAll(/animation\s*:\s*([^;]+);/g)) {
+        // One animation per comma outside parentheses (a cubic-bezier() has commas of its own).
+        for (const part of value!.split(/,(?![^(]*\))/).filter((one) => /\binfinite\b/.test(one))) {
+          for (const name of part.split(/\s+/).filter((word) => frames.has(word))) {
+            const painted = [...frames.get(name)!].filter((property) => !COMPOSITED.has(property));
+            if (painted.length > 0) offenders.push(`${file}: ${name} (${painted.join(', ')})`);
+          }
+        }
+      }
+    }
+    assert.deepEqual([...new Set(offenders)], []);
+  });
+
+  test("the gold card's sweep of light is not tied to the motion state: letting the card go never runs it again", async () => {
+    // Bound to `.card:not(.is-live)`, the sweep was dealt again each time the card was let go: 2.9 s of restyling the
+    // whole gold card under its two drop shadows after every tap (measured 2026-12-08 on a 4x-throttled phone).
+    const css = (await readFile(new URL('../../public/css/pages.css', import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+    const selectors = [...css.matchAll(/([^{}]+)\{[^}]*animation:\s*fan-foil\b[^}]*\}/g)].map((m) => m[1]!.trim());
+    assert.ok(selectors.length > 0, 'the gold card still sweeps once');
+    for (const selector of selectors) assert.doesNotMatch(selector, /is-live/, selector);
+  });
+
   test("the button's sheen moves only what the compositor moves, and runs a bounded number of times", async () => {
     const css = await readFile(new URL('../../public/css/pages.css', import.meta.url), 'utf8');
     const painted = [...(keyframes(css).get('play-sheen') ?? assert.fail('no play-sheen'))].filter((property) => !COMPOSITED.has(property));

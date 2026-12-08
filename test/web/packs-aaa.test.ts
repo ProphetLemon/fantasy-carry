@@ -344,8 +344,13 @@ describe('motion, reduced motion and forced colors (E4)', () => {
   test('the showcase of the best seat: a burst, rays, a foil sweep and particles, all at rest under reduced motion', async () => {
     const sheet = await css();
     assert.match(sheet, /\n\.is-best > \.reveal-fx::before \{[^}]*animation: fx-rays/, 'rays turn behind it');
+    // And come to rest: turning for good, the wide blurred, masked and blended rays held an opened pack at 46 fps on a
+    // 6x-throttled CPU, 60 fps still (measured 2026-12-08).
+    assert.doesNotMatch(sheet, /fx-rays[^;,]*\binfinite\b/, 'the rays come to rest');
     assert.match(sheet, /\n\.reveal-fx > i \{[^}]*animation: fx-sweep/, 'a band of light crosses the frame');
-    assert.match(sheet, /\n\.reveal-fx::after \{[^}]*animation: fx-motes/, 'particles rise');
+    assert.match(sheet, /\n\.reveal-fx::after \{[^}]*radial-gradient/, 'particles stand round the card');
+    // They hold still: rising for good, they repainted and re-blurred every rich seat on every frame (2026-12-08).
+    assert.doesNotMatch(sheet, /fx-motes/, 'the particles do not drift');
     const reduced = await reducedRules();
     assert.match(reduced, /\.reveal-fx::before,\s*\.reveal-fx::after,\s*\.reveal-fx > i[^{]*\{[^}]*animation: none/);
   });
