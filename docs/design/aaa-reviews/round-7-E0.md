@@ -1,0 +1,18 @@
+# Round 7 — E0 menus and global UI shell (2026-12-08)
+
+Two blind reviews of `aaa/e0` fd03e75 (the top 2800×360 of `E0/packs-top-casual@1400`), each by a fresh `opus #high` reviewer:
+- **vs SuperFantasy** (`~/lol-fantasy-aaa/blind/E0-r7/pair-3fc2b1.png`, ours = B, theirs = ref-01 top strip): **ours 6 (materials 6, lighting 6, typography 6, composition 6, polish 6, rarity 5) vs 3, clear. Impressed: no.** (r6 was 6–4.)
+- **Head-to-head, r7 vs r6** (`~/lol-fantasy-aaa/blind/H2H-E0-r6r7/pair-261368.png`; r6 from `BASE-89a32c0`, r7 = B): **r7 6 vs r6 4, clear.** "Keep the coherent hex-and-gold frame language, but finish it." r7 replaces r6 on `feat/aaa-visual`.
+
+**Competition logos.** The designer first CSS-cropped the LEC lockup to its symbol and set our own "LEC" beside it. That alters a Riot trademark, which ADR 0015 does not cover. Leaguepedia publishes no symbol-only LEC file, so r7 shows the whole file as published (light monochrome, 48 px desktop / 36 px phone), with no text of ours beside it. Both reviewers still find the file's small multi-line text ("LEAGUE OF LEGENDS EMEA") cramped. Only the maintainer can change this: cropping or recomposing the logo needs their informed decision recorded in ADR 0015.
+
+Recurring defects for E0 r8 (both reviewers, most important first):
+1. **The subtitle is illegible**: tiny, widely tracked caps at low contrast, with a trailing period that looks wrong in caps. Round 6's "tracked small caps" principle is withdrawn. → `--font-meta`, about 2–3 px larger, half the tracking, ~75% white, sentence case, no trailing period.
+2. **The title band is empty to the right.** About 70% of its width holds only a light smudge and a near-invisible hex watermark. → Reduce its height by ~20%, or anchor the right with contextual content through the existing `.title-aside` slot (each page fills it). Make the light a clear cone from the active tab's notch, and the crest watermark crisp at 8–12% opacity.
+3. **Two badge languages.** The PACKS tab's diamond is jammed into the plate's corner and nearly clips the bar's top edge; the "2" on the pack hex is tiny and overlaps the frame. → One badge language: a ringed disc of at least 14 px with a bold numeral, at the host's top-right corner with a 2 px gap ring, seated 3–4 px inside the plate's rim. Keep the round-6 rule: ONE numeric count, never a "+".
+4. **The language toggle** is a thin underline: too weak, and inconsistent with the plated tabs. → A compact segmented control in the capsule's style, with the active language as a recessed gold-rimmed pill.
+5. **The nav bar's material reads as a noise overlay.** → A vertical light gradient (bright top lip, darker belly), a crisp top-edge specular, a bottom bevel shadow; less noise contrast.
+6. **Gold overuse.** The brand badge, wordmark, active tab, band emblem, title, rules and avatar ring all share one saturated gold, so nothing outranks anything. → Saturated gold only for the active tab and the page title; secondary rings, rules and the avatar ring in a desaturated brass.
+7. **Cluster rhythm.** The selector, pack hex, toggle and avatar sit edge to edge with uneven gaps. → Equal 12–16 px gutters with engraved separators; the inactive tabs' baselines aligned with the wordmark; an engraved brand divider with an end cap.
+
+Reviewer's AAA direction (head-to-head, on r7): "Keep the coherent hex-and-gold frame language, but finish it. Make the subtitle legible, fill or tighten the empty title band with an intentional crest and a directed light cone from the active tab, and make the notification and count badges crisp and correctly seated. Give the active language the same plated treatment as the active tab, and add a top-edge specular highlight to the nav bar."
