@@ -100,6 +100,16 @@ describe('item view model (E3)', () => {
     }
   });
 
+  test('each stat family has its own socket silhouette: combat, economy, vision, objectives', () => {
+    const family = (target: 'player' | 'coach', stat: ItemDefinition['stat']) => itemView(t, 'en', definition({ target, stat, role: null })).family;
+    for (const stat of ['kills', 'deaths', 'assists', 'damage_to_champions'] as const) assert.equal(family('player', stat), 'combat', stat);
+    for (const stat of ['cs', 'gold'] as const) assert.equal(family('player', stat), 'economy', stat);
+    assert.equal(family('player', 'vision_score'), 'vision');
+    assert.equal(family('coach', 'kills'), 'combat');
+    for (const stat of ['towers', 'dragons', 'barons', 'rift_heralds', 'inhibitors', 'void_grubs'] as const) assert.equal(family('coach', stat), 'objective', stat);
+    assert.match(render(itemView(t, 'en', definition({ stat: 'cs' }))), /<span class="item-medal fam-economy" aria-hidden="true">/);
+  });
+
   test('the goal is a stat line (sign, number, per game) and the sentence is kept', () => {
     const atLeast = itemView(t, 'en', definition());
     assert.deepEqual({ op: atLeast.goalOp, value: atLeast.goalValue, per: atLeast.goalPer }, { op: '≥', value: '23,000', per: '/ game' });
@@ -155,22 +165,22 @@ describe('item card markup (E3)', () => {
   test('the card draws the emblem, the name, one plate with the role and the goal, the labelled cost coin and the bonus banner over the frame', () => {
     const html = render(itemView(t, 'en', definition()));
     assert.match(html, /^<span class="item t5"/);
-    assert.match(html, /<span class="item-medal" aria-hidden="true">/);
+    assert.match(html, /<span class="item-medal fam-combat" aria-hidden="true">/);
     assert.match(html, /<svg class="item-glyph" viewBox="0 0 60 60"><use href="\/textures\/item-emblems\.svg#e-damage" width="60" height="60"><\/use><\/svg>/);
-    // The bonus banner is outside the clipped frame, so it can hang over its edge.
-    assert.match(html, /<\/span><span class="item-bonus"><b>\+25<\/b><small>pts<\/small><\/span><\/span>$/);
-    // The cost is counted in coins, one per point, so the reward stays the only large figure; the words are read
-    // and are in the title.
-    assert.match(html, /<span class="item-cost" title="Cost 4"><span class="visually-hidden">Cost 4<\/span><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><i aria-hidden="true"><\/i><\/span>/);
-    assert.equal(render(itemView(t, 'en', definition({ tier: 'green' }))).split('<i aria-hidden="true"></i>').length - 1, 1);
-    // A long name is fitted one step down (never below it); a short one keeps the full size.
+    // The bonus badge is outside the clipped frame, in the notch cut for it. Its gem is drawn only at reveal size.
+    assert.match(html, /<\/span><span class="item-bonus"><svg class="icon"[^>]*><use href="#gem"><\/use><\/svg><b>\+25<\/b><small>pts<\/small><\/span><\/span>$/);
+    // The cost is a numbered coin with the word under it; read as "Cost 4". No pips.
+    assert.match(html, /<span class="item-cost" title="Cost 4"><b><span class="visually-hidden">Cost <\/span>4<\/b><small aria-hidden="true">Cost<\/small><\/span>/);
+    assert.doesNotMatch(html, /<i aria-hidden="true"><\/i><i aria-hidden="true">/);
+    // One name, fitted one step down when long.
     assert.match(html, /<span class="item-name item-name-long"><b>Damage to champions<\/b><\/span>/);
     assert.match(render(itemView(t, 'en', definition({ stat: 'kills' }))), /<span class="item-name"><b>Kills<\/b><\/span>/);
-    // One goal well: the role is a small prefix, then the number to beat and "per game".
-    assert.match(html, /<span class="item-goal"><span class="item-role">.*<use href="#ri-top">.*Top<\/span><span class="item-goal-line" aria-hidden="true"[^>]*><span class="item-op">≥<\/span> <b>23,000<\/b> <small>\/ game<\/small><\/span>/s);
-    assert.doesNotMatch(html, /item-label/);
-    // The tier's name is read (and shown in forced colors); the cost, 1 to 4, tells the tier without colour.
+    // The tier mark sits where a player card keeps it (drawn at reveal size only), and the tier's name is read.
+    assert.match(html, /<span class="item-rank" aria-hidden="true"><svg class="icon"[^>]*><use href="#t5">/);
     assert.match(html, /<span class="item-tier">Gold item<\/span>/);
+    // One goal well: the role as a small prefix, then the number to beat and "per game".
+    assert.match(html, /<span class="item-goal"><span class="item-role" title="Top">.*<use href="#ri-top">.*<span>Top<\/span><\/span><span class="item-goal-line" aria-hidden="true"[^>]*><span class="item-op">≥<\/span> <b>23,000<\/b> <small>\/ game<\/small><\/span>/s);
+    assert.doesNotMatch(html, /item-label/);
     const text = textOf(html);
     for (const words of ['Damage to champions', 'Gold item', 'Top', 'Top ≥ 23,000 / game', '+25 points if the weekly average of damage to champions per game is 23,000 or more.']) {
       assert.ok(text.includes(words), `${words} in: ${text}`);

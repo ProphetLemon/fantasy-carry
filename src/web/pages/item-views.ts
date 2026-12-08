@@ -46,6 +46,18 @@ const ROLE_MARKS: Record<keyof typeof ROLE_ICONS | 'any', string> = {
   any: 'ri-any',
 };
 
+/** The family of a stat: it picks the silhouette of the socket its emblem sits in. */
+export type ItemFamily = 'combat' | 'economy' | 'vision' | 'objective';
+const FAMILIES: Record<string, ItemFamily> = {
+  kills: 'combat',
+  deaths: 'combat',
+  assists: 'combat',
+  damage_to_champions: 'combat',
+  cs: 'economy',
+  gold: 'economy',
+  vision_score: 'vision',
+};
+
 /** When an item expires: the exact instant (rewritten in the browser's zone) and the time left when the page was drawn. */
 export interface ItemExpiry {
   iso: string;
@@ -68,8 +80,9 @@ export interface ItemView {
   role: string;
   /** Sprite id of the role glyph (any role has one too). */
   roleIcon: string;
-  /** Sprite id of the emblem of the stat. */
+  /** Sprite id of the emblem of the stat, and the family that shapes its socket (anything not listed: objective). */
   emblem: string;
+  family: ItemFamily;
   /** The goal as a sentence, bonus included. */
   goal: string;
   /** The goal as a stat line: "≥", "23,000", "/ game" (the name already says what is counted). */
@@ -157,6 +170,7 @@ export function itemView(t: Translate, language: Language, definition: ItemDefin
     role: coach ? t('slot.Coach') : definition.role ? t(`slot.${definition.role}`) : t('item.anyRole'),
     roleIcon: ROLE_MARKS[coach ? 'Coach' : (definition.role ?? 'any')],
     emblem: coach && definition.stat === 'kills' ? 'e-team-kills' : (EMBLEMS[definition.stat] ?? 'e-kills'),
+    family: FAMILIES[definition.stat] ?? 'objective',
     goal: fill(t(definition.op === '>=' ? 'item.goal.atLeast' : 'item.goal.atMost'), { bonus, stat, value }),
     goalOp: definition.op === '>=' ? '≥' : '≤',
     goalValue: value,
