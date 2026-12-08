@@ -25,6 +25,14 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L25 (2026-12-08, parent; user paused to restart the machine: "puedes parar? tengo que reiniciar"):
+  - **Done since L24.**
+    - E5 r7 was not merged: the head-to-head preferred r6 (`round-7-E5.md`). New principle: the tier mark stays on the card face.
+    - E1 r13 merged into `feat/aaa-visual` 53314fe: 6–2, head-to-head r13 beat r12 (slight); its tier backdrops regressed (`round-13-E1.md`). 1164/1164 tests, typecheck clean.
+    - New base captures: `~/lol-fantasy-aaa/shots/BASE-53314fe/{E1,E5}`.
+  - **E7 r4.** Committed `aaa/e7` 7c7d811, NOT merged yet. vs SuperFantasy: **6–4** (composition 7, rarity 7). Head-to-head: **r4 7 vs r3 6, slight → merge it.** `round-4-E7.md` is still to write. Shared defects: the CLOSED ALPHA tag stapled onto the button's corner; the stage ellipse flat, cut by the frame, no contact shadows or reflections; the arena backdrop faint and muddy; the light wedge from the button down to the card; the subline face; the brand mark small; the outer cards skewed and sitting low.
+  - **E0 r7.** Uncommitted in `aaa-e0` (7 files). The designer had CSS-cropped the LEC lockup and set our own "LEC" beside it. The parent asked it (session `ses_daab9ae0effe8rBiOPs3y44uh2`) to show the full uncropped logo instead (ADR 0015 covers the files as published; no symbol-only LEC file exists on Leaguepedia), keeping the shipped monochrome rendering at ≥ 28 px. That follow-up may have been interrupted: check the diff for any crop before committing, then capture and review (the review image is the top 2800×360 of `packs-top-casual@1400`; base `BASE-89a32c0/E0`).
+  - **On resume.** Restart the DB container. Write `round-4-E7.md` and merge `aaa/e7`. Finish E0 r7. Then launch E1 r14 (brief in `round-13-E1.md`, compare against `BASE-53314fe`) and E5 r8 (brief in `round-7-E5.md`; `aaa-e5` is at 3694ca1 with r7 + main). Queue: E2 r9, E3 r10, E4 r4, E6 r9, E8 r6.
 - L24 (2026-12-08 ~12:00, parent):
   - **Head-to-head gate.** Every new round is also judged blind against the version on `feat/aaa-visual`, with the baseline re-captured under the same shell in the clean `aaa-base` worktree (`~/lol-fantasy-aaa/shots/BASE-<sha>/`), and only the winner merges.
     - Merged: E8 r5, E7 r3, E2 r8, E1 r12, E3 r9, E6 r8.
