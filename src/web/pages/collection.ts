@@ -129,6 +129,8 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
                 : fill(t('cards.copies'), { count: String(count), needed: String(TIER_UP_COPIES) }),
           count,
           stack: next === null ? `×${count}` : `${count}/${TIER_UP_COPIES}`,
+          /** What the number counts, spelled out where there is room for it (the hero). */
+          callout: next === null ? t('cards.calloutTop') : fill(t('cards.calloutNext'), { tier: tierName(t, TIERS[TIERS.indexOf(entry.tier) + 1] ?? entry.tier) }),
           spare: spare.length > 0 ? fill(t('cards.spare'), { list: spare.join(', ') }) : '',
           next: next === null ? 0 : tierNumber(next),
           fresh: justRaised !== null && sameCard(entry.card, justRaised),
@@ -172,7 +174,10 @@ export function registerCollectionPages(app: FastifyInstance, kit: PageKit): voi
                 /** On a phone (two columns, the hero alone on its row) a bay is only needed beside an odd card. */
                 odd: (cards.length - 1) % 2 === 1,
                 href: waiting > 0 ? `${allView}${show === 'coaches' ? '&' : '?'}raise=1` : `/c/${competition.slug}/packs`,
-                text: waiting > 0 ? fill(t('cards.bayRaise'), { tier: tierName(t, tier), count: String(waiting) }) : t('cards.emptyOpen'),
+                /** Cards of the tier below that can become this one now; 0 leads to the packs instead. */
+                ready: waiting,
+                to: fill(t('cards.bayTo'), { tier: tierName(t, tier) }),
+                action: t(waiting > 0 ? 'cards.bayAction' : 'cards.emptyOpen'),
               };
         const cost = String(defaultConfig.cardCost[tier]);
         return { id: `tier-${tier}`, tier: tierNumber(tier), heading: tierName(t, tier), count: cards.length, total, share, cost, hero, bay, cards };

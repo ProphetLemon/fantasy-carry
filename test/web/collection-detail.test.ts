@@ -88,3 +88,20 @@ describe('collection card detail', () => {
     assert.match(css, /\.vault-card\.detail-closed \.vault-detail \{[^}]*opacity: 0/);
   });
 });
+
+describe('collection stylesheet and the card', () => {
+  test('tier shelves use the card\'s page switches: no sockets, no divider, a lit backdrop', async () => {
+    const css = await read('public/css/collection.css');
+    const shelf = /\n\.vault-tier \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    assert.match(shelf, /--card-sockets: none;/);
+    assert.match(shelf, /--card-divider: none;/);
+    assert.match(shelf, /--card-backdrop: on;/);
+  });
+
+  test('the team size and the light go through the card\'s switches, never its internals', async () => {
+    const css = await read('public/css/collection.css');
+    assert.match(css, /--card-team-size:/);
+    assert.match(css, /--card-light:/);
+    assert.doesNotMatch(css, /\.card-(meta|shine|body|slots|tier|chin|name)\b/);
+  });
+});

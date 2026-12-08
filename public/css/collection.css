@@ -2,8 +2,10 @@
 :root:has(.vault-bar) { --page: 81rem; }
 html:has(.vault-bar) { scroll-padding-top: 6rem; }
 
-/* The scene: a quiet brushed surface, vignette and one key light from the top left. */
-body:has(.vault-bar, .forge) { background: url("/textures/grain.svg") fixed,radial-gradient(ellipse 80% 78% at 50% 42%,transparent 38%,rgba(0,0,0,0.74)) fixed,radial-gradient(ellipse 62% 58% at 32% 22%,rgba(54,61,142,0.8),transparent 74%) fixed,linear-gradient(rgba(16,18,42,0.8),rgba(16,18,42,0.8)) fixed,url("/textures/brushed.webp") 0 0 / 26rem 9rem fixed #10122a; background-blend-mode: soft-light,normal,normal,normal,soft-light; }
+/* The scene: a hex-tooled vault wall with grain, one key light over the grid and a deep vignette. */
+body:has(.vault-bar, .forge) { background: url("/textures/grain.svg") fixed,radial-gradient(ellipse 78% 76% at 50% 44%,transparent 30%,rgba(2,2,10,0.88)) fixed,url("/textures/collection-hex.svg") fixed,radial-gradient(ellipse 58% 52% at 34% 20%,rgba(76,70,170,0.75),transparent 74%) fixed,radial-gradient(ellipse 40% 44% at 82% 74%,rgba(124,58,150,0.34),transparent 72%) fixed,url("/textures/brushed.webp") 0 0 / 26rem 9rem fixed #0e1027; background-blend-mode: soft-light,normal,normal,normal,normal,soft-light; }
+/* The count is a fact, not an action: an outlined chip, so gold is left to the one call to action. */
+body:has(.vault-bar) main > h1 small { background: rgba(7,8,24,0.55); box-shadow: inset 0 0 0 1px rgba(199,205,255,0.55); color: var(--chalk); text-shadow: 0 1px 0 #000; }
 main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; text-transform: uppercase; }
 .to-t2 { --nc: var(--tier-2); }
 .to-t3 { --nc: var(--tier-3); }
@@ -48,58 +50,88 @@ main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; t
 :is(.tgem, .forge-flow .crest) .icon { width: 46%; height: 46%; color: color-mix(in srgb,var(--tc) 70%,#fff); }
 
 .vault-shelves { display: flex; flex-wrap: wrap; gap: 0.35rem var(--space-5); }
-/* Inside a shelf the header says the tier and the cost: no crown and no cost stone on every card. */
-.vault-tier { --card-crown: none; --card-cost: none; flex: 1 1 100%; min-width: 0; }
+/* Inside a shelf the header says the tier and the cost: no crown, cost stone, sockets or divider on every card.
+   Each portrait stands in its team's light. */
+.vault-tier { --card-crown: none; --card-cost: none; --card-sockets: none; --card-divider: none; --card-backdrop: on; flex: 1 1 100%; min-width: 0; }
 .vault-tier h2 { --plate: polygon(0.7rem 0,100% 0,100% calc(100% - 0.7rem),calc(100% - 0.7rem) 100%,0 100%,0 0.7rem); position: sticky; top: 0; z-index: 5; isolation: isolate; display: flex; align-items: center; gap: var(--space-3); height: 2.75rem; padding: 0 var(--space-3); white-space: nowrap; filter: drop-shadow(0 0.35rem 0.4rem rgba(0,0,0,0.65)); }
 .vault-tier h2::before, .vault-tier h2::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--m); clip-path: var(--plate); }
 .vault-tier h2::after { inset: 2px; background: radial-gradient(ellipse 40% 120% at 12% 0,color-mix(in srgb,var(--tc) 45%,#14162f),transparent 75%),linear-gradient(#1d2046,#0a0b1d); }
 .vault-tier h2 .tgem { width: 1.9rem; height: 2.1rem; }
 .vault-name { background: linear-gradient(180deg,#fff 8%,color-mix(in srgb,var(--tc) 55%,#fff) 34%,var(--tc) 78%,color-mix(in srgb,var(--tc) 55%,#fff)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1px rgba(0,0,0,0.55); font: 800 1.7rem / 1.04 var(--font-card); letter-spacing: 0.03em; text-transform: uppercase; filter: drop-shadow(0 2px 0 #000); }
-.vault-tier h2 small { display: flex; align-items: baseline; gap: 0.35em; color: var(--chalk); font: 700 0.95rem / 1 var(--font-card); letter-spacing: 0.03em; }
-.vault-tier h2 small b { color: #fff; font-size: 1.4rem; font-weight: 800; }
-.vault-progress { flex: 1; min-width: 1.5rem; max-width: 18rem; height: 8px; background: #03040a; border-radius: 99em; fill: var(--tc); box-shadow: inset 0 1px 3px #000,0 0 0 1px rgba(255,255,255,0.22); }
-.vault-tier h2 em { margin-left: auto; color: var(--muted); font: 700 0.95rem / 1 var(--font-card); letter-spacing: 0.05em; text-transform: uppercase; }
-.vault-tier h2 em b { color: color-mix(in srgb,var(--tc) 55%,#fff); font-size: 1.35rem; }
-
+.vault-tier h2 small, .vault-tier h2 em { display: flex; align-items: baseline; gap: 0.35em; color: var(--chalk); font: 700 0.95rem / 1 var(--font-card); font-style: normal; letter-spacing: 0.07em; text-transform: uppercase; }
+.vault-tier h2 small b, .vault-tier h2 em b { color: color-mix(in srgb,var(--tc) 55%,#fff); font-size: 1.4rem; font-weight: 800; letter-spacing: 0.02em; }
+/* The share: a track cut into the plate, a glossed bar of the tier's metal, graduated in tenths. */
+.vault-meter { position: relative; flex: 1; min-width: 1.5rem; max-width: 22rem; height: 14px; padding: 3px; background: linear-gradient(#000,#15183a); border-radius: 99em; box-shadow: inset 0 2px 4px #000,0 1px 0 rgba(255,255,255,0.28),0 0 0 1px color-mix(in srgb,var(--tc) 55%,#000); }
+.vault-meter::after { content: ""; position: absolute; inset: 3px; border-radius: 99em; background: repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,0.65) calc(10% - 1px) 10%),linear-gradient(rgba(255,255,255,0.55),transparent 45%,rgba(0,0,0,0.4)); }
+.vault-progress { display: block; width: 100%; height: 100%; border-radius: 99em; fill: var(--tc); }
+.vault-tier h2 em { margin-left: auto; }
 .vault-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.1rem 1rem; padding-top: 0.6rem; }
 /* Every card stands on the shelf: a pool of shadow under its foot. */
 .vault-card { position: relative; isolation: isolate; display: grid; align-content: start; padding-bottom: 7px; background: radial-gradient(ellipse 54% 9px at 50% calc(100% - 7px),rgba(0,0,0,0.9),transparent) no-repeat; border-radius: 0.8rem; container-type: inline-size; }
 .vault-card::before { content: ""; position: absolute; inset: 4% 3% 6%; z-index: -1; border-radius: 1rem; box-shadow: 0 0 2.4rem 0.8rem color-mix(in srgb,var(--tc) 65%,transparent); opacity: 0; transition: opacity 0.25s; }
 .vault-card:hover::before, .vault-card:focus::before, .vault-card:focus-within::before, .vault-card.is-new::before, .vault-card.is-featured::before { opacity: 1; }
-/* The team line stays legible at grid size. */
-.vault-card .card-meta { font-size: max(0.8125rem,8.2cqi); }
-/* Calm at rest, one key light from the top left on every frame; shimmer only for the hero and for duplicates. */
+/* The team line stays legible at grid size. One key light from the top left on every card; a gilt card also
+   catches a specular band that sits further along on each neighbour, so the sheen runs diagonally over the shelf. */
+.vault-card { --card-team-size: max(0.8125rem,8.2cqi); --card-light: radial-gradient(ellipse 75% 40% at 0 0,rgba(255,250,225,0.42),transparent 70%); transition: --sweep 0.6s ease-out; }
+.vault-card.is-foil { --card-light: linear-gradient(118deg,transparent 52%,rgba(126,243,255,0.26) 60%,rgba(255,154,232,0.24) 66%,rgba(255,236,140,0.2) 71%,transparent 79%),radial-gradient(ellipse 75% 40% at 0 0,rgba(255,250,225,0.55),transparent 70%); }
+.t5 .vault-card { --card-light: linear-gradient(112deg,transparent 42%,rgba(255,214,90,0.13) 46%,rgba(255,251,226,0.34) 49.5%,rgba(255,255,255,0.05) 51%,rgba(255,236,160,0.18) 53%,transparent 59%) var(--sweep) 0 / 320% 100% no-repeat,radial-gradient(ellipse 80% 42% at 0 0,rgba(255,244,196,0.5),transparent 70%); }
+.vault-card:nth-child(7n+1) { --sweep: 8%; }
+.vault-card:nth-child(7n+2) { --sweep: 86%; }
+.vault-card:nth-child(7n+3) { --sweep: 73%; }
+.vault-card:nth-child(7n+4) { --sweep: 60%; }
+.vault-card:nth-child(7n+5) { --sweep: 47%; }
+.vault-card:nth-child(7n+6) { --sweep: 34%; }
+.vault-card:nth-child(7n) { --sweep: 21%; }
+.vault-card:hover { --sweep: 4%; }
+@property --sweep { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+/* Calm at rest: the aura is for the hero, a fresh card and the one under the pointer. */
 .vault-card:not(.is-featured, .is-new, :hover, :focus-within) .card { --aura: transparent; }
-.vault-card .card-shine { background-image: radial-gradient(ellipse 75% 40% at 0 0,rgba(255,250,225,0.5),transparent 70%),linear-gradient(135deg,transparent 62%,rgba(0,0,10,0.3)); }
-.vault-card:not(.is-featured, .is-foil, :hover) .card-shine::after { display: none; }
-.vault-card.is-foil .card-shine { background-image: linear-gradient(118deg,transparent 52%,rgba(126,243,255,0.26) 60%,rgba(255,154,232,0.24) 66%,rgba(255,236,140,0.2) 71%,transparent 79%),radial-gradient(ellipse 75% 40% at 0 0,rgba(255,250,225,0.6),transparent 70%); }
 .vault-card:hover .card { filter: brightness(1.08); }
-/* The hero: two columns wide, under its own light. */
+/* The hero: two columns wide, on its own pedestal of light. */
 .vault-card.is-featured { grid-column: 1 / -1; width: 58%; margin-inline: auto; }
-.vault-card.is-featured::before { box-shadow: 0 0 3rem 1rem color-mix(in srgb,var(--tc) 50%,transparent); }
-
-/* What the cards leave of the last row: an empty bay that says how to get more of this tier. */
+.vault-card.is-featured::before { box-shadow: 0 0 3.4rem 1.2rem color-mix(in srgb,var(--tc) 55%,transparent); }
+.vault-card.is-featured::after { content: ""; position: absolute; inset: -26% -30% 20%; z-index: -1; background: repeating-conic-gradient(from 4deg at 50% 50%,color-mix(in srgb,var(--tc) 32%,transparent) 0 5deg,transparent 5deg 15deg); -webkit-mask: radial-gradient(closest-side,#000 30%,transparent); mask: radial-gradient(closest-side,#000 30%,transparent); pointer-events: none; }
+/* What the cards leave of the last row: the card that is not there yet, a ghost in a dimmed frame of its tier. */
 .vault-bay { display: none; }
 .vault-bay.is-odd { display: grid; }
-.vault-bay a { display: grid; place-content: center; justify-items: center; gap: var(--space-3); margin-bottom: 7px; padding: var(--space-3); background: radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tc) 20%,transparent),transparent 70%),rgba(5,6,18,0.55); border: 2px dashed color-mix(in srgb,var(--tc) 55%,transparent); border-radius: 0.8rem; box-shadow: inset 0 0.5rem 1.2rem rgba(0,0,0,0.7); color: var(--chalk); font: 800 1.15rem / 1.15 var(--font-card); letter-spacing: 0.04em; text-align: center; text-decoration: none; text-transform: uppercase; }
-.vault-bay a:hover { border-style: solid; }
-.vault-bay .tgem { opacity: 0.85; }
+.vault-bay a { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.55rem; overflow: hidden; margin-bottom: 11px; padding: var(--space-3) var(--space-2); background: linear-gradient(transparent 38%,rgba(5,6,18,0.92) 72%) padding-box,radial-gradient(ellipse 80% 55% at 50% 30%,color-mix(in srgb,var(--tc) 24%,#0b0c20),#07081a) padding-box,linear-gradient(150deg,color-mix(in srgb,var(--tc) 75%,#000),color-mix(in srgb,var(--tc) 22%,#000) 40%,color-mix(in srgb,var(--tc) 55%,#000) 70%,color-mix(in srgb,var(--tc) 20%,#000)) border-box; border: 6px solid transparent; border-radius: 0.9rem; box-shadow: 0 0 0 1px #000,0 6px 12px rgba(0,0,0,0.6); color: var(--chalk); font: 800 1.1rem / 1.1 var(--font-card); letter-spacing: 0.06em; text-align: center; text-decoration: none; text-transform: uppercase; }
+.vault-bay a::after { content: ""; position: absolute; inset: 3px; border: 1px solid color-mix(in srgb,var(--tc) 40%,transparent); border-radius: 0.5rem; pointer-events: none; }
+.bay-ghost { position: absolute; z-index: -1; top: 7%; left: 50%; width: min(86%,9rem); height: 60%; background: linear-gradient(color-mix(in srgb,var(--tc) 72%,#0b0c20),color-mix(in srgb,var(--tc) 22%,#0b0c20) 80%,transparent); -webkit-mask: url("/textures/collection-ghost.svg") 50% 100% / contain no-repeat; mask: url("/textures/collection-ghost.svg") 50% 100% / contain no-repeat; transform: translateX(-50%); }
+/* The ring is closed: the copies are all in. */
+.bay-ring { display: grid; place-items: center; width: 3.1rem; aspect-ratio: 1; background: radial-gradient(closest-side,#0a0b1e 76%,transparent 78%),conic-gradient(from 200deg,var(--tc),color-mix(in srgb,var(--tc) 35%,#fff),var(--tc),color-mix(in srgb,var(--tc) 65%,#000),var(--tc)); border-radius: 50%; box-shadow: 0 0 0 2px #05060f,0 0 1.2rem color-mix(in srgb,var(--tc) 55%,transparent); }
+.bay-ring .tgem { width: 1.5rem; height: 1.7rem; }
+.bay-ready { white-space: nowrap; }
+.bay-ready b { color: color-mix(in srgb,var(--tc) 55%,#fff); font-size: 1.35em; }
+.bay-act { display: flex; align-items: center; justify-content: center; gap: 0.35em; align-self: stretch; min-height: 2.5rem; padding: 0 0.5rem; background: linear-gradient(color-mix(in srgb,var(--tc) 20%,#1c1f48),#0c0e28); border-radius: 0.45rem; box-shadow: inset 0 0 0 1.5px color-mix(in srgb,var(--tc) 80%,#000),inset 0 2px 0 rgba(255,255,255,0.18),0 3px 6px #000; color: #fff; }
+.vault-bay a:hover .bay-act, .vault-bay a:focus-visible .bay-act { background: color-mix(in srgb,var(--tc) 40%,#14162f); }
 
-/* One stat on the face, a badge set on the frame's bottom-right corner; the rest is the detail on hover or focus. */
-.vault-copies { position: absolute; right: 6cqi; bottom: 11px; z-index: 2; display: flex; align-items: center; gap: 0.2em; height: 1.3rem; padding: 0 0.4rem; background: linear-gradient(#fff3 0,#0000 45%),linear-gradient(#34397a,#0d0f2e); border-radius: 0.3rem; box-shadow: inset 0 1px 0 rgba(255,255,255,0.45),0 0 0 1px var(--tc),0 1px 3px #000; font: 900 1.05rem / 1 var(--font-card); letter-spacing: 0.03em; white-space: nowrap; pointer-events: none; }
-.vault-copies .icon { width: 0.75em; height: 0.75em; }
+/* One stat on the face: a notch hung from the middle of the foot, clear of the corner bevels. */
+.vault-card:not(.is-featured) { padding-bottom: 11px; }
+.vault-copies { position: absolute; left: 50%; bottom: 1px; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 0.25em; min-width: 3.2rem; height: 1.2rem; padding: 0 0.7rem; background: linear-gradient(#2b3068,#0b0d28); clip-path: polygon(0.4rem 0,calc(100% - 0.4rem) 0,100% 45%,calc(100% - 0.4rem) 100%,0.4rem 100%,0 45%); font: 900 1rem / 1 var(--font-card); letter-spacing: 0.03em; white-space: nowrap; transform: translateX(-50%); pointer-events: none; box-shadow: inset 0 1.5px 0 color-mix(in srgb,var(--tc) 75%,#fff),inset 0 -1.5px 0 color-mix(in srgb,var(--tc) 70%,#000); }
+.vault-copies .icon { width: 0.75em; height: 0.75em; color: color-mix(in srgb,var(--tc) 55%,#fff); }
+/* On the hero the same stat has room to say what it counts: the plinth the card stands on. */
+.vault-card.is-featured:has(.is-callout) { padding-bottom: 3.1rem; }
+.vault-card.is-featured:has(.button-raise) { padding-bottom: 2.4rem; }
+.is-featured .button-raise > span { height: 2.5rem; font-size: 1.3rem; }
+.vault-copies.is-callout { bottom: 4px; gap: 0.5rem; width: 84%; height: 3.25rem; padding: 0 1.1rem; background: linear-gradient(rgba(255,255,255,0.14),transparent 45%),linear-gradient(#1a1630,#070713); clip-path: polygon(0.8rem 0,calc(100% - 0.8rem) 0,100% 50%,calc(100% - 0.8rem) 100%,0.8rem 100%,0 50%); box-shadow: inset 0 2px 0 color-mix(in srgb,var(--tc) 80%,#fff),inset 0 -2px 0 color-mix(in srgb,var(--tc) 65%,#000); font-size: 1rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.vault-copies.is-callout .icon { width: 1.3rem; height: 1.3rem; }
+.vault-copies.is-callout b { color: color-mix(in srgb,var(--tc) 45%,#fff); font-size: 2rem; }
 .vault-detail { position: absolute; right: 4%; bottom: 3rem; left: 4%; z-index: 4; display: grid; gap: 0.15rem; padding: 0.45rem 0.5rem; background: rgba(8,9,26,0.95); border-radius: 0.5rem; box-shadow: inset 0 0 0 1px var(--tc),0 6px 14px #000; font: 700 0.9rem / 1.2 var(--font-card); letter-spacing: 0.02em; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .vault-card:hover .vault-detail, .vault-card:focus .vault-detail, .vault-card:focus-within .vault-detail { opacity: 1; }
 .vault-card.detail-closed .vault-detail { opacity: 0; }
 .vault-new { position: absolute; z-index: 3; bottom: 40%; left: 50%; display: flex; align-items: center; gap: 0.35em; padding: 0.15rem 0.7rem; background: linear-gradient(#fff,#ffd85a); border-radius: 99em; box-shadow: 0 0 1.2rem #f6c844,0 3px 6px #000; color: #2b1a00; font: 900 0.95rem / 1.3 var(--font-card); white-space: nowrap; transform: translateX(-50%); }
-.vault-card.is-featured .vault-new { top: 7%; bottom: auto; left: -4px; padding: 0.3rem 1.2rem 0.3rem 0.7rem; background: linear-gradient(#fff3bd,#f6c844 50%,#c8901a); border-radius: 0; box-shadow: inset 0 1px 0 #fff; clip-path: polygon(0 0,100% 0,calc(100% - 0.7rem) 50%,100% 100%,0 100%); filter: drop-shadow(0 3px 3px #000); font-size: 1.05rem; text-transform: uppercase; transform: none; }
+/* The hero's ribbon wraps round the left edge: a folded tail behind it, a swallow cut at its end. */
+.vault-card.is-featured .vault-new { top: 15%; bottom: auto; left: -11px; isolation: isolate; padding: 0.45rem 1.5rem 0.45rem 0.9rem; background: none; border-radius: 0; box-shadow: none; filter: drop-shadow(0 5px 4px rgba(0,0,0,0.75)); color: #fff1c4; font-size: 1.1rem; letter-spacing: 0.06em; text-shadow: 0 1px 1px #000; text-transform: uppercase; transform: none; }
+.vault-card.is-featured .vault-new::before { content: ""; position: absolute; top: 100%; left: 0; width: 11px; height: 10px; background: #3d0713; clip-path: polygon(0 0,100% 0,100% 100%); }
+.vault-card.is-featured .vault-new::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 2px,#f3d98a 2px 3px,transparent 3px calc(100% - 3px),#f3d98a calc(100% - 3px) calc(100% - 2px),transparent calc(100% - 2px)),linear-gradient(#c12742,#8d1029 55%,#650a1d); clip-path: polygon(0 0,100% 0,calc(100% - 0.8rem) 50%,100% 100%,0 100%); }
 
-.button-raise > span, .button-forge { --lit: linear-gradient(color-mix(in srgb,var(--nc) 30%,#fff),var(--nc) 55%,color-mix(in srgb,var(--nc) 75%,#000)); display: flex; align-items: center; justify-content: center; gap: 0.4em; color: #0b0c22; font-family: var(--font-card); font-weight: 900; letter-spacing: 0.03em; }
-.button-raise { position: absolute; z-index: 3; right: 4cqi; bottom: 3px; left: 4cqi; display: flex; align-items: flex-end; height: 2.75rem; filter: drop-shadow(0 0 0.45rem var(--nc)) drop-shadow(0 0.2rem 0.2rem #000); text-decoration: none; }
-.button-raise > span { flex: 1; height: 1.9rem; padding: 0 0.6rem; background: linear-gradient(112deg,transparent 38%,rgba(255,255,255,0.85) 48%,transparent 58%) 130% 0 / 250% 100%,var(--lit); border: 1px solid color-mix(in srgb,var(--nc) 40%,#fff); border-radius: 0.4rem; box-shadow: inset 0 2px 0 rgba(255,255,255,0.8),inset 0 -2px 0 rgba(0,0,0,0.3); font-size: 1.05rem; white-space: nowrap; animation: raise-shine 3.6s ease-in-out infinite; }
+/* Raising one card is a secondary action: dark enamel edged in the next tier. Only the forge's confirm is lit. */
+.button-forge { --lit: linear-gradient(color-mix(in srgb,var(--nc) 30%,#fff),var(--nc) 55%,color-mix(in srgb,var(--nc) 75%,#000)); color: #0b0c22; }
+.button-raise > span, .button-forge { display: flex; align-items: center; justify-content: center; gap: 0.4em; font-family: var(--font-card); font-weight: 900; letter-spacing: 0.03em; }
+.button-raise { position: absolute; z-index: 3; right: 6cqi; bottom: 0; left: 6cqi; display: flex; align-items: flex-end; height: 2.75rem; filter: drop-shadow(0 0.2rem 0.25rem #000); text-decoration: none; }
+.button-raise > span { flex: 1; height: 1.35rem; padding: 0 0.6rem; background: linear-gradient(color-mix(in srgb,var(--nc) 30%,#1c1f48),#0b0d28); border-radius: 0.4rem; box-shadow: inset 0 0 0 1.5px var(--nc),inset 0 2px 0 rgba(255,255,255,0.25); color: #fff; font-size: 1rem; white-space: nowrap; }
 .button-raise em { padding: 0 0.3em; background: #0b0c22; border-radius: 99em; color: #fff; font-style: normal; }
 .button-raise:hover > span { filter: brightness(1.12); }
-@keyframes raise-shine { 0%, 55% { background-position: 130% 0,0 0; } 100% { background-position: -60% 0,0 0; } }
 
 .vault-empty { display: grid; justify-items: center; gap: var(--space-4); padding: var(--space-6) var(--space-4); }
 .vault-empty .empty-slot { width: 11rem; font-size: 3.6rem; }
@@ -128,9 +160,17 @@ main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; t
 .forge-undo { display: flex; gap: var(--space-2); color: var(--muted); font-size: var(--text-note); text-align: left; }
 .forge-undo .icon { margin-top: 3px; color: var(--signal); }
 
+@media (max-width: 44.99rem) {
+  .vault-meter { display: none; }
+  .vault-card.is-featured .vault-new { top: 47%; }
+}
+
 @media (min-width: 45rem) {
   .vault-bar { position: sticky; top: 0; z-index: 15; padding-block: 4px; background: linear-gradient(90deg,rgba(11,13,32,0.94),rgba(11,13,32,0.82)); border-radius: 12px; }
   .vault-bar nav { flex: 0 0 auto; }
+  .vault-bar nav + nav { flex: 1 0 auto; }
+  .vault-bar nav + nav li { flex: 1 0 auto; }
+  .vault-bar nav + nav a { justify-content: center; width: 100%; }
   .vault-bar .segmented a, .vault-bar .vault-roles a { flex-direction: row; gap: 0.4em; min-width: 0; padding: 0 0.8rem; font-size: 1.1rem; }
   .vault-tier h2 { top: 4rem; gap: var(--space-4); padding: 0 var(--space-4); }
   .vault-grid { grid-template-columns: repeat(auto-fill,minmax(9.5rem,1fr)); gap: 0.75rem 1rem; }
@@ -165,12 +205,12 @@ main:has(.vault-tier)::after { content: ""; position: sticky; bottom: 4rem; z-in
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button-raise > span { animation: none; }
+  .vault-card { transition: none; }
 }
 
 @media (forced-colors: active) {
   .gi { background: CanvasText; forced-color-adjust: none; }
   .vault-name { background: none; color: CanvasText; }
-  .vault-bay a, .vault-done, .vault-copies, .vault-detail, .vault-new, .button-forge, .button-raise > span { border: 2px solid CanvasText; }
-  :is(.tgem, .forge-flow .crest)::before, :is(.tgem, .forge-flow .crest)::after, .vault-tier h2::before, .vault-tier h2::after, main::after { display: none !important; }
+  .vault-bay a, .bay-act, .vault-done, .vault-meter, .vault-copies, .vault-detail, .vault-new, .button-forge, .button-raise > span { border: 2px solid CanvasText; }
+  :is(.tgem, .forge-flow .crest)::before, :is(.tgem, .forge-flow .crest)::after, .vault-tier h2::before, .vault-tier h2::after, .vault-meter::after, .bay-ghost, .vault-card::after, main::after { display: none !important; }
 }

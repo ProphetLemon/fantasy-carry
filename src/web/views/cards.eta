@@ -58,14 +58,14 @@
     <div class="vault-shelves<% if (it.show === 'coaches') { %> is-compact<% } %>">
 <% for (const group of it.groups) { %>
     <section class="vault-tier t<%= group.tier %><% if (group.hero) { %> has-hero<% } %>" id="<%= group.id %>" aria-labelledby="<%= group.id %>-heading">
-      <h2 id="<%= group.id %>-heading"><span class="tgem t<%= group.tier %>" aria-hidden="true"><%~ include('icon', { id: 't' + group.tier }) %></span><span class="vault-name"><%= group.heading %></span> <small><span class="visually-hidden">(</span><b><%= group.count %></b> <span><%= group.share %></span><span class="visually-hidden">)</span></small><svg class="vault-progress" viewBox="0 0 <%= group.total %> 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<%= group.count %>" height="1"/></svg> <em><%= it.t('card.cost') %> <b><%= group.cost %></b></em></h2>
+      <h2 id="<%= group.id %>-heading"><span class="tgem t<%= group.tier %>" aria-hidden="true"><%~ include('icon', { id: 't' + group.tier }) %></span><span class="vault-name"><%= group.heading %></span> <small><span class="visually-hidden">(</span><b><%= group.count %></b> <span><%= group.share %></span><span class="visually-hidden">)</span></small><span class="vault-meter" aria-hidden="true"><svg class="vault-progress" viewBox="0 0 <%= group.total %> 1" preserveAspectRatio="none" focusable="false"><rect width="<%= group.count %>" height="1"/></svg></span> <em><%= it.t('card.cost') %> <b><%= group.cost %></b></em></h2>
       <ul class="vault-grid">
 <% for (const entry of group.cards) { %>
         <li class="vault-card<% if (entry.next) { %> to-t<%= entry.next %><% } %><% if (entry.featured) { %> is-featured<% } %><% if (entry.foil) { %> is-foil<% } %><% if (entry.fresh) { %> is-new<% } %>"<% if (entry.spare) { %> tabindex="0"<% } %>>
           <%~ include('card', { t: it.t, card: entry.card }) %>
           <span class="vault-detail"><span><%= entry.copies %></span><% if (entry.spare) { %><span class="visually-hidden">. </span><span><%= entry.spare %></span><% } %></span>
 <% if (entry.count > 0 && !entry.tierUpHref) { %>
-          <span class="vault-copies" aria-hidden="true"><%~ include('icon', { id: 'cd' }) %><b><%= entry.stack %></b></span>
+          <span class="vault-copies<% if (entry.featured) { %> is-callout<% } %>" aria-hidden="true"><%~ include('icon', { id: 'cd' }) %><b><%= entry.stack %></b><% if (entry.featured) { %> <span><%= entry.callout %></span><% } %></span>
 <% } %>
 <% if (entry.fresh || entry.claim) { %>
           <span class="vault-new"><i class="gi gi-spark" aria-hidden="true"></i><%= it.t(entry.fresh ? 'cards.new' : 'cards.featured') %></span>
@@ -76,7 +76,7 @@
         </li>
 <% } %>
 <% if (group.bay) { %>
-        <li class="vault-bay span-<%= group.bay.span %><% if (group.bay.odd) { %> is-odd<% } %>"><a href="<%= group.bay.href %>"><span class="tgem t<%= group.tier %>" aria-hidden="true"><%~ include('icon', { id: 't' + group.tier }) %></span><span><%= group.bay.text %></span></a></li>
+        <li class="vault-bay span-<%= group.bay.span %><% if (group.bay.odd) { %> is-odd<% } %>"><a href="<%= group.bay.href %>"><span class="bay-ghost" aria-hidden="true"></span><span class="bay-ring" aria-hidden="true"><span class="tgem t<%= group.tier %>"><%~ include('icon', { id: 't' + group.tier }) %></span></span><% if (group.bay.ready) { %><span class="bay-ready"><b><%= group.bay.ready %></b> <%= it.t('cards.bayReady') %><span class="visually-hidden"> <%= group.bay.to %></span></span> <% } %><span class="bay-act"><% if (group.bay.ready) { %><i class="gi gi-up" aria-hidden="true"></i><% } %><%= group.bay.action %></span></a></li>
 <% } %>
       </ul>
     </section>

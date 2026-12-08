@@ -540,7 +540,11 @@ export const en = {
   'cards.emptyOpen': 'Open a pack',
   'cards.featured': 'Most copies',
   'cards.share': 'of your {total} cards',
-  'cards.bayRaise': 'Ready to become {tier}: {count}',
+  'cards.bayReady': 'ready',
+  'cards.bayTo': 'to become {tier}.',
+  'cards.bayAction': 'Raise',
+  'cards.calloutTop': 'copies held',
+  'cards.calloutNext': 'copies to {tier}',
   'cards.shareRole': 'of your {total} {role} cards',
   // E6 ranking
   'rk.openSeats': '{count} open seats',
