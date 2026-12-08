@@ -411,7 +411,7 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     const zooms = [0.25, 0.3, 0.35].map((eye) => /data-zoom="(\d+)"/.exec(img({ eye, head: 0.4, top: 0.06 }))?.[1]);
     assert.equal(new Set(zooms).size, 1, 'one head size whatever the crop');
 
-    assert.match(card, /\n\.card-in > \.card-club \{[^}]*width: var\(--role-size\);[^}]*border: var\(--badge-ring\) solid transparent;/, 'the club mark is the role badge’s size and ring');
+    assert.match(card, /\n\.card-in > \.card-club \{[^}]*width: var\(--crest-size\);[^}]*border: var\(--badge-ring\) solid transparent;/, 'the club mark has its own seal size and the shared ring');
     assert.match(/\n\.card-role \{([^}]*)\}/.exec(card)?.[1] ?? '', /border: var\(--badge-ring\) solid transparent;/);
     assert.doesNotMatch(card, /\.card\.t\d \.card-cost > \.icon \{[^}]*stroke-width/, 'one stroke for every gem');
     const single = Number(/\n\.card-cost > b \{[^}]*font-size: clamp\([^,]*, ([\d.]+)cqi/.exec(card)?.[1]);
@@ -431,6 +431,52 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     assert.doesNotMatch(/\n\.card-chin \{([^}]*)\}/.exec(card)?.[1] ?? '', /background/, 'no recess on a foot without sockets');
     assert.match(card, /\n\.card-chin:has\(\.card-slots i\) \{[^}]*background:/, 'the recess only where there are sockets');
     assert.doesNotMatch(card, /filigree\.svg/, 'a simple bevelled divider');
+  });
+
+  test('round 17: seated badges on the frame, struck lettering, dividers and plates in tier metal; ports from round 16', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const rule = (n: number) => (n === 1 ? /\n\.card \{([^}]*)\}/ : new RegExp(`(?<!,)\\n\\.card\\.t${n} \\{([^}]*)\\}`)).exec(card)?.[1] ?? assert.fail(`t${n}`);
+    const prop = (n: number, name: string) => new RegExp(`\\n {2}${name}: ([^;]*);`).exec(rule(n))?.[1];
+    const t1 = /(?<!,)\n\.card\.t1 \{([^}]*)\}/.exec(card)?.[1] ?? assert.fail('t1');
+
+    // Ports: pages may scale the portrait; the coach is framed in steel with an embossed emblem.
+    assert.match(/\n\.card-body > \.card-art-portrait \{([^}]*)\}/.exec(card)?.[1] ?? '', /scale: var\(--card-portrait-scale, 1\);[^}]*transform-origin: 50% 0;/);
+    const bezel = /\n\.card\.card-coach \{[^}]*--bezel: #([0-9a-f]{6});/.exec(card)?.[1] ?? assert.fail('coach bezel');
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(bezel.slice(i, i + 2), 16));
+    assert.ok(Math.max(r!, g!, b!) - Math.min(r!, g!, b!) <= 32, `steel, not gold (#${bezel})`);
+    assert.match(/(?<!,)\n\.card-body > \.card-logo \{([^}]*)\}/.exec(card)?.[1] ?? '', /drop-shadow\(-1px -1px 0 [^;]*var\(--rimglow\)/);
+
+    // 1. The badges are seated on the frame: the role seal sits on the left rail, smaller than the gem, with a contact shadow.
+    const role = /\n\.card-role \{([^}]*)\}/.exec(card)?.[1] ?? '';
+    assert.match(role, /left: calc\(var\(--gem-top\) \* 0\.5\);/, 'on the rail, not centred over the picture');
+    assert.match(/\n\.card-in \{[^}]*--role-size: calc\(var\(--gem-size\) \* 0\.(\d+)\);/.exec(card)?.[0] ?? '', /\* 0\.6\d\)/, 'a seal about two thirds of the gem');
+    assert.match(role, /box-shadow: [^;]*inset 0 0 0 [\d.]+px rgba\(0, 0, 0[^;]*0\.\d+rem 0\.\d+rem [\d.]+rem rgba\(0, 0, 0/, 'a seat line and a contact shadow');
+    assert.doesNotMatch(card, /card-corner/, 'no module cut out of the window');
+    // 2. The legendary numeral sits on dark enamel.
+    const enamel = /\n\.card\.t5 \.card-cost \{[^}]*color: #([0-9a-f]{6});/.exec(card)?.[1] ?? assert.fail('gold gem fill');
+    assert.ok(parseInt(enamel.slice(0, 2), 16) < 0x50, `a dark enamel (#${enamel})`);
+    // 3. One light struck fill below gold; the escalation is a foil sweep, none on steel.
+    const fills = [1, 2, 3, 4].map((n) => prop(n, '--ink-b') ?? prop(1, '--ink-b'));
+    assert.equal(new Set(fills).size, 1, `one light fill on every tier below gold: ${fills}`);
+    for (const n of [2, 3, 4, 5]) assert.match(prop(n, '--name-foil') ?? '', /gradient/, `t${n} has a foil sweep`);
+    assert.doesNotMatch(prop(1, '--name-foil') ?? '', /rgba\((?!0, 0, 0, 0\))/, 'plain on steel');
+    // 4. Dividers in five materials, tapered at both ends.
+    const blades = [1, 2, 3, 4, 5].map((n) => (n === 1 ? /--blade-fill: ([^;]*);/.exec(t1)?.[1] : prop(n, '--blade-fill')));
+    assert.ok(blades.every(Boolean) && new Set(blades).size === 5, 'five divider materials');
+    assert.match(card, /\n\.card-tier::before,\n\.card-tier::after \{[^}]*background: var\(--blade-fill\);[^}]*clip-path: polygon\(0 50%, 100% 0, 100% 100%\);/);
+    // 5. The team plaque: tier-tinted inner gradient, text about 10% larger.
+    const meta = /\n\.card-meta \{([^}]*)\}/.exec(card)?.[1] ?? '';
+    assert.match(meta, /font-size: var\(--card-team-size, clamp\([^,]*, 10\.4cqi, /);
+    assert.match(meta, /background: linear-gradient\(180deg, color-mix\(in srgb, var\(--tc\)/);
+    // 6. The sockets sit in a chamfered recess; no rail without sockets.
+    assert.match(card, /\n\.card-slots::before \{[^}]*clip-path: polygon\(/);
+    assert.match(card, /\n\.card-chin:not\(:has\(\.card-slots i\)\)::before,\n\.card-chin:not\(:has\(\.card-slots i\)\)::after \{\s*visibility: hidden;/);
+    // 7. Brushed grain and one raking light on steel; engraving on jade.
+    assert.match(t1, /--etch: repeating-linear-gradient\(0deg/);
+    assert.match(t1, /--streak: linear-gradient\(/);
+    assert.match(prop(2, '--etch') ?? '', /repeating-linear-gradient\(45deg/);
+    // 8. The crown casts a shadow onto the frame.
+    assert.match(prop(5, '--crown-mount') ?? '', /radial-gradient/);
   });
 
   test('every tier steps up in material and in ornament: its own inlay, and a crest that grows from jade to gold', async () => {
