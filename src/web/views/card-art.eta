@@ -1,16 +1,15 @@
 <%
   /* A portrait measured at build (`portrait.frame`, ADR 0013) is framed to one eye line and one head size: its width
      in steps of 4% of the window (`data-zoom`, 96–168) and its top in steps of 3% (`data-lift`, -90–30), so the eyes
-     sit at 44% of the window's width from its top and the head is 40% of it wide; the bust reaches at least 92% of
-     the way down and fades out on its own, and a head cut by the photo's top edge is never moved down. Without a measure it is framed by its proportions (`data-frame`). card.css has one rule per value. */
+     sit at 44% of the window's width from its top and the head is 40% of it wide; the bust reaches the plate and fades out on its own, and a head cut by the photo's top edge is never moved down. Without a measure it is framed by its proportions (`data-frame`). card.css has one rule per value. */
   const portrait = it.art && it.art.portrait;
   let framing = null;
   if (portrait && portrait.frame) {
     const ratio = portrait.height / portrait.width;
     const { eye, head, top } = portrait.frame;
-    let zoom = Math.max(0.4 / Math.max(head, 0.01), 0.48 / Math.max(ratio * (1 - eye), 0.01));
+    let zoom = Math.max(0.4 / Math.max(head, 0.01), 0.6 / Math.max(ratio * (1 - eye), 0.01));
     zoom = Math.min(1.68, Math.max(0.96, Math.round(zoom * 25) / 25));
-    let lift = Math.max(0.44 - eye * ratio * zoom, 0.92 - ratio * zoom);
+    let lift = Math.max(0.44 - eye * ratio * zoom, 1 - ratio * zoom);
     if (top < 0.05) lift = Math.min(lift, 0);
     framing = { zoom: Math.round(zoom * 100), lift: Math.min(30, Math.max(-90, Math.round((lift * 100) / 3) * 3)) };
   }
