@@ -1,0 +1,18 @@
+# Round 3 — E0 menus and global UI shell (2026-12-08)
+
+Blind composite `~/lol-fantasy-aaa/blind/E0-r3/pair-912c38.png`. Ours = A: the top 300 px (2×) of `E0/packs-top-casual@1400` from `aaa/e0` c083ba3, cropped as `~/lol-fantasy-aaa/shots/E0-r3/E0/packs-top-strip@1400.png`. The lineup now draws its own title plaque, so the packs page shows the shell's title band instead. Theirs = B: ref-01 cropped to 800×125. Fresh `opus #high` reviewer.
+
+**Verdict: ours better, clear — ours 6 (materials 6, lighting 6, typography 6, composition 6, polish 6, rarity 5) vs SuperFantasy 4. Impressed: no.** (r0–r1 6–4, r2 6–3.)
+
+**Recurring across reviewers (r2 and r3): the competition logo's light plate reads as "a pasted thumbnail".** The LEC file is dark navy on transparent. → Render the logo as a light monochrome mark on the bar's dark material, inside a bevelled slot that includes the caret, at a legible size, with no light box. Prefer a light/white variant from Leaguepedia if the pipeline finds one (`wiki-images.ts` supports candidate lists). Otherwise use a monochrome light rendering of the same mark (a standard mono usage; the shape is unaltered). Keep our tag as the fallback.
+
+Our-side defects (reviewer's words, most important first):
+1. The title band is "a wide empty strip" in the bar's hatch, with a bare title and nothing on the right 80%. → A designed title plate: an ornamental rule or small gold chevron at the title, a one-line context subtitle, a right-aligned context slot that pages fill (pack count, timer), and a tone or material distinct from the nav.
+2. The active tab's glow box looks clipped by the bar's top border; the notch floats over the separator without joining it. → The active light spilling out of the bar (gradient fading upward, falloff onto the surface); the notch joined to a thicker gold segment of the bottom rule under the tab.
+3. The red "3" badge overlaps the glow box edge and looks like a default web badge. → Fully inside or cleanly outside the tab; a bevelled gem or coin treatment matching the brand badge. *(Parent note: the badge counts packs plus the ready daily card, 3, while the wallet counts packs only, 2. Show the daily card with its own mark, e.g. a small sun/star pip, so two different numbers never sit side by side.)*
+4. The competition selector: see the recurring note above.
+5. The right capsule (pack counter, EN/ES, avatar): radii and strokes differ from the tab and the brand hex; EN/ES tiny and only underlined; "M" a generic letter disc. → One radius and stroke system across the bar; language as one compact toggle; the avatar in a framed ring so the account reads as a game profile. *(There is no level or rank to show unless real data backs it: use a neutral metal ring.)*
+6. Inactive tabs are plain text with identical spacing. → Small glyph icons or subtle separators, lower inactive opacity for stronger active contrast.
+7. Brand: thin grey "FANTASY" is weak against the bar; the divider after the brand is fainter than the other strokes. → More weight or contrast on "FANTASY", the divider at the gold rule's stroke.
+
+Reviewer's AAA direction for ours: "Keep the strong game-menu structure … but push it to a physical object. Use a beveled metal-edged bar with a real top highlight and bottom shadow onto the page. Make the active tab glow spill naturally out of the bar and join the gold rule. Give the right cluster crafted chips with one radius and stroke system: a legible competition crest on dark, a coin-style counter, a framed avatar. Turn the title band into a designed title plate with ornament, subtitle and right-side context, instead of an empty hatched strip."
