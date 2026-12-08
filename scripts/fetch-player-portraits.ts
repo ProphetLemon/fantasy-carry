@@ -3,11 +3,12 @@
 // It is also the last step of `npm run assets:champions`, so Render's build command needs no change.
 // A failure here never fails the build: it is logged, and cards without a portrait show their champion art.
 // Needs DATABASE_URL (the players to look up) and network access to lol.fandom.com. Honors PLAYER_PORTRAITS and
-// PORTRAIT_WITHHOLD (see README).
+// PORTRAIT_WITHHOLD (see README). With ImageMagick 7 (`magick`) on the machine, each portrait's eye line and head size
+// are measured into the manifest so every card frames the face the same way; without it the cards frame by proportions.
 // Usage: node --env-file-if-exists=.env scripts/fetch-player-portraits.ts
 import { fileURLToPath } from 'node:url';
 
-import { downloadPortraits, portraitConfig } from '../src/assets/portraits.ts';
+import { downloadPortraits, portraitConfig, readAlphaWithMagick } from '../src/assets/portraits.ts';
 import { createSql } from '../src/db/client.ts';
 import { createLeaguepediaClient } from '../src/leaguepedia/client.ts';
 
@@ -47,11 +48,12 @@ export async function fetchPlayerPortraits(outDir: string = PORTRAITS_DIR): Prom
       line = 'Player portraits skipped: DATABASE_URL is not set, so there is no roster to look up. Cards use champion art.';
     } else {
       const pages = await rosterPages();
-      const result = await downloadPortraits({ pages, client: createLeaguepediaClient(), outDir, config, log: () => undefined });
+      const result = await downloadPortraits({ pages, client: createLeaguepediaClient(), outDir, config, log: () => undefined, readAlpha: readAlphaWithMagick });
       line =
         `Player portraits ready: ${result.ready} of ${result.total} players ` +
         `(${result.downloaded} downloaded, ${result.kept} kept, ${result.failed} failed, ` +
-        `${result.total - result.ready} fall back to champion art, ${(result.bytes / 1024).toFixed(0)} KiB) in ${outDir}`;
+        `${result.total - result.ready} fall back to champion art, ${result.framed} framed by their eye line, ` +
+        `${(result.bytes / 1024).toFixed(0)} KiB) in ${outDir}`;
     }
   } catch (error) {
     line = `Player portraits failed (cards use champion art): ${error instanceof Error ? error.message : String(error)}`;

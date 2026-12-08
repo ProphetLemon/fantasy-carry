@@ -22,7 +22,7 @@ import type { ChampionManifest } from '../../assets/champions.ts';
 import { parseCompetitionLogoManifest } from '../../assets/competition-logos.ts';
 import type { CompetitionLogoConfig, CompetitionLogoEntry } from '../../assets/competition-logos.ts';
 import { parsePortraitManifest } from '../../assets/portraits.ts';
-import type { PortraitConfig, PortraitEntry } from '../../assets/portraits.ts';
+import type { PortraitConfig, PortraitEntry, PortraitFrame } from '../../assets/portraits.ts';
 import { parseTeamLogoManifest } from '../../assets/team-logos.ts';
 import type { TeamLogoConfig } from '../../assets/team-logos.ts';
 import type { ImageConfig, ImageEntry } from '../../assets/wiki-images.ts';
@@ -52,7 +52,7 @@ export interface CardArt {
   /** The portrait loading-screen art for large card faces; null or absent when there is none. */
   splash?: string | null;
   /** Set when `src` is the player's portrait (ADR 0013): the pixel size of that thumbnail. */
-  portrait?: { width: number; height: number } | null;
+  portrait?: { width: number; height: number; frame?: PortraitFrame } | null;
 }
 
 /** Portraits that may be shown, by canonical Leaguepedia page. */
@@ -178,7 +178,7 @@ async function loadPortraitArt(db: Db, portraits: Portraits, playerIds: readonly
     const entry = portraits.get(row.page);
     if (entry === undefined) continue;
     // File names are content hashes, so the URL never goes stale.
-    art.set(row.id, { src: `/players/${entry.file}`, alt: row.name, splash: null, portrait: { width: entry.width, height: entry.height } });
+    art.set(row.id, { src: `/players/${entry.file}`, alt: row.name, splash: null, portrait: { width: entry.width, height: entry.height, ...(entry.frame ? { frame: entry.frame } : {}) } });
   }
   return art;
 }
