@@ -165,13 +165,15 @@ describe('card face: cost gem, sockets, tier ornament', () => {
       assert.match(html, new RegExp(`<span class="card-tier"><svg[^>]*><use href="#t${tier}"></use></svg><span class="card-tier-name">${en[`tier.${tier}`]}</span></span>`));
     }
     const html = render({});
-    assert.match(html, /<span class="card-name">Caps<\/span>/);
+    assert.match(html, /<span class="card-name card-name-short">Caps<\/span>/);
     assert.match(html, /<span class="card-team">G2 Esports<\/span>/);
     assert.doesNotMatch(html, /\sstyle=/);
   });
 
   test('a long name is marked so it can be set smaller instead of breaking a word', async () => {
-    assert.match(render({ name: 'Caps' }), /<span class="card-name">Caps<\/span>/);
+    assert.match(render({ name: 'Caps' }), /<span class="card-name card-name-short">Caps<\/span>/, 'a short name is tracked open');
+    assert.match(render({ name: 'Elyoya' }), /<span class="card-name">Elyoya<\/span>/);
+    assert.match(render({ name: 'Caps', coach: true }), /<span class="card-name">Caps<\/span>/, 'a team name on a coach card is set as it is');
     assert.match(render({ name: 'Humanoid' }), /<span class="card-name">Humanoid<\/span>/, '8 characters fit');
     assert.match(render({ name: 'BrokenBlade' }), /<span class="card-name card-name-long">BrokenBlade<\/span>/);
     assert.match(render({ name: 'Nova Syndicate' }), /<span class="card-name card-name-xlong">Nova Syndicate<\/span>/);
@@ -318,6 +320,58 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     assert.match(socket, /border: [^;]*solid transparent/, 'a bezel ring');
     assert.match(socket, /box-shadow: inset /, 'an inner shadow');
     assert.match(/\n\.card-slots \.is-filled \{([^}]*)\}/.exec(card)?.[1] ?? '', /conic-gradient/, 'a cut stone');
+  });
+
+  test('a name is fitted by its tracking: open when short, tight when long, one cap height', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const spacing = (selector: string) => Number(new RegExp(`\\n${selector.replace('.', '\\.')} \\{[^}]*letter-spacing: (-?[\\d.]+)em`).exec(card)?.[1] ?? NaN);
+    assert.ok(spacing('.card-name-short') > spacing('.card-name') && spacing('.card-name') > spacing('.card-name-long'), 'short > base > long');
+    assert.doesNotMatch(/\n\.card-name-short \{([^}]*)\}/.exec(card)?.[1] ?? '', /font-size|transform/);
+  });
+
+  test('no switch makes a name of up to 11 letters larger than the base size: only a short name may grow', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const base = Number(/\n\.card-name \{[^}]*font-size: clamp\([^,]*, ([\d.]+)cqi/.exec(card)?.[1] ?? NaN);
+    assert.ok(base > 0);
+    const sizes = [...card.matchAll(/([^{};]*\.card-name[^{};]*)\{([^}]*)\}/g)].flatMap(([, selector, body]) =>
+      [...(body ?? '').matchAll(/font-size: (?:clamp\([^,]*, )?([\d.]+)cqi/g)].map((m) => ({ selector: (selector ?? '').trim(), size: Number(m[1]) })),
+    );
+    for (const { selector, size } of sizes) {
+      if (/card-name-short/.test(selector) && !/:not\(/.test(selector)) continue;
+      assert.ok(size <= base, `${selector}: ${size}cqi is larger than the base ${base}cqi`);
+    }
+  });
+
+  test('every tier steps up in material and in ornament: its own inlay, and a crest that grows from jade to gold', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const tier = (n: number) => new RegExp(`(?<!,)\\n\\.card\\.t${n} \\{([^}]*)\\}`).exec(card)?.[1] ?? assert.fail(`t${n}`);
+    const prop = (n: number, name: string) => new RegExp(`\\n {2}${name}: ([^;]*);`).exec(String(tier(n)))?.[1];
+    const inlays = [1, 2, 3, 4, 5].map((n) => prop(n, '--inlay') ?? (n === 5 ? 'gold groove' : undefined));
+    assert.ok(inlays.every(Boolean), 'each tier names its inlay');
+    assert.equal(new Set(inlays).size, 5, 'five materials');
+    const crests = [2, 3, 4, 5].map((n) => Number(prop(n, '--crest-w')?.replace('cqi', '')));
+    assert.ok(crests.every((w, i) => w > 0 && (i === 0 || w > crests[i - 1]!)), `crests grow: ${crests}`);
+    for (const n of [2, 3, 4, 5]) assert.match(prop(n, '--crest') ?? '', /url\("\/textures\/crest/, `t${n} has a crest`);
+  });
+
+  test('the role badge is set under the cost gem with a 4 px gap, and the plate lies over the foot of the picture', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const role = /\n\.card-role \{([^}]*)\}/.exec(card)?.[1] ?? assert.fail('no role badge');
+    assert.match(role, /top: calc\(var\(--gem-top\) \+ var\(--gem-size\) \* 1\.1 \+ 4px\);/, '4 px clear of the collar, which is 10% larger than the stone');
+    assert.match(role, /width: var\(--role-size\);/);
+    const cost = /\n\.card-cost \{([^}]*)\}/.exec(card)?.[1] ?? '';
+    assert.match(cost, /top: var\(--gem-top\);[\s\S]*width: var\(--gem-size\);/, 'the gem and the badge share their measures');
+    const z = (selector: string) => Number(new RegExp(`\\n${selector.replace(/[.>]/g, (c) => `\\${c}`)} \\{[^}]*z-index: (\\d+);`).exec(card)?.[1] ?? NaN);
+    assert.ok(z('.card-plate') > z('.card-body'), 'the plate overlaps the picture');
+    assert.match(/\n\.card-plate \{([^}]*)\}/.exec(card)?.[1] ?? '', /box-shadow: [^;]*, 0 -[^;]*rgba\(0, 0, 0/, 'and throws a shadow up onto it');
+  });
+
+  test('the team strip is a well: inset bevel, a lit lower lip and a border in the tier colour', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const meta = /\n\.card-meta \{([^}]*)\}/.exec(card)?.[1] ?? assert.fail('no team strip');
+    assert.match(meta, /border: 1px solid color-mix\(in srgb, var\(--tc\)/);
+    assert.match(meta, /box-shadow: inset 0 [^;]*#000/);
+    assert.match(meta, /font-size: var\(--card-team-size, /, 'the page switch keeps its name');
   });
 
   test('the gem and the five tier metals the stylesheet names are defined once in the page sprite', async () => {
