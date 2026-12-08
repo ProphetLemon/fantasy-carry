@@ -413,6 +413,30 @@ describe('week results: what comes next', () => {
   });
 });
 
+describe('week results: dates, ticks and the note', () => {
+  /** "31 Jan", in UTC, as the rail letters a lock date. */
+  const dayOf = (at: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(at);
+
+  test('a locked week says on its tile when it locks; a played week does not', async () => {
+    const { weeks } = railOf(await page('ann', seed.week2, WEEK2_LIVE));
+    assert.ok(weeks[2]!.text.includes(say('results.locks', { when: dayOf(WEEK3_LOCK) })), weeks[2]!.text);
+    assert.ok(weeks[3]!.text.includes(say('results.locks', { when: dayOf(WEEK4_LOCK) })), weeks[3]!.text);
+    assert.ok(!weeks[0]!.text.includes(dayOf(WEEK1_LOCK)), weeks[0]!.text);
+  });
+
+  test('the sparkline has a tick for every week of the strip', async () => {
+    const rank = windowOf(await page('ann', seed.week2, WEEK2_FINAL), 'rank');
+    assert.deepEqual([...rank.matchAll(/<text class="wr-tick[^"]*"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]), ['1', '2', '3', '4']);
+  });
+
+  test('the provisional rule sits inside the frame of what comes next', async () => {
+    const html = await page('ann', seed.week1, WEEK2_FINAL);
+    const frame = /<aside class="wr-next[^"]*"[^>]*>([\s\S]*?)<\/aside>/.exec(html)?.[1] ?? assert.fail('no next block');
+    assert.ok(textOf(frame).includes(say('results.rule')));
+    assert.equal(html.split(say('results.rule')).length, 2, 'said once');
+  });
+});
+
 describe('week results: what the page already did still holds', () => {
   test('one h1 with the week, the competition tabs, the rule and every card of the lineup by name', async () => {
     const html = await page('ann', seed.week1, WEEK2_FINAL);

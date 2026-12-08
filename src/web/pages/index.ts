@@ -955,6 +955,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       const stateOf = (candidate: CompetitionWeek) =>
         !isLocked(candidate, clock) ? 'upcoming' : isFinal(candidate.lastMatchAt, clock) ? 'final' : 'provisional';
       // The rail: every week with its state and, from its lock on, the viewer's own score (0 without a lineup).
+      const zone = timeZoneOf(request);
+      const lockDay = new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { timeZone: zone, day: 'numeric', month: 'short' });
       const rail = [];
       for (const candidate of weeks) {
         /** The viewer's points of the week; null until it locks. */
@@ -975,6 +977,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           stateLabel: t(`results.state.${state}`),
           points,
           value,
+          /** "Locks 31 Jan" on the tile of a week that has not locked; empty otherwise. */
+          locks: state === 'upcoming' && candidate.lockAt ? fill(t('results.locks'), { when: lockDay.format(candidate.lockAt) }) : '',
         });
       }
       // The rank after this week and its change against the week before: the ranking page's own computation and view
@@ -1000,7 +1004,6 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         }
       }
       const empties = rows.filter((row) => row.empty).length;
-      const zone = timeZoneOf(request);
       // The week's days in the title band (the rail names the week): "13 Feb – 14 Feb 2027", in the viewer's zone.
       const dayOf = (at: Date) =>
         new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
