@@ -1935,25 +1935,12 @@ body:has(.wr) main > h1 small {
   font-weight: 700;
 }
 
-/* ---------- Your standing, and the league's hero ---------- */
-.rk-hero {
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  padding: var(--space-5) var(--space-5);
-}
-
 .rk-hero > .rk-crest {
   width: 4.25rem;
   filter: drop-shadow(0 -1px 0 #fffc) drop-shadow(0 0 14px var(--en, #8f9cff)) drop-shadow(0 6px 5px #000c);
 }
 
 @media (min-width: 45rem) {
-  .rk-hero {
-    column-gap: var(--space-7);
-  }
-
   .rk-hero > .rk-crest {
     width: 6rem;
   }
@@ -1965,42 +1952,6 @@ body:has(.wr) main > h1 small {
   .rk-mini .is-me {
     border: 2px solid CanvasText;
   }
-}
-
-.rk-help summary {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  background: linear-gradient(#4b518e, #272b59);
-  box-shadow: inset 0 1.5px 0 #ffffff6b, 0 0 0 1px #05060f, 0 4px 10px #0008;
-  cursor: pointer;
-  font: 900 1.375rem / 1 var(--font-card);
-  list-style: none;
-}
-
-.rk-help summary::-webkit-details-marker {
-  display: none;
-}
-
-.rk-help p {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 8;
-  width: min(100%, 22rem);
-  margin-top: var(--space-2);
-  padding: var(--space-4);
-  border-radius: 10px;
-  background: #262a5e;
-  box-shadow: inset 0 1.5px 0 #fff5, 0 0 0 1px var(--line-strong), 0 14px 30px #000b;
-  font-size: var(--text-note);
-}
-
-@keyframes rk-twinkle {
-  from { opacity: 0.35; }
-  to { opacity: 1; }
 }
 
 /* ---------- Medal and the two league numbers: one block, 8px apart ---------- */
@@ -2045,151 +1996,10 @@ body:has(.rk, .rk-page) {
   box-shadow: inset 0 2px 0 #fffc, inset 0 -3px 5px #0007, 0 0 0 2px #5b657a, 0 0 20px 2px #dfe9ff80;
 }
 
-/* A pennant hung inside the bevel, with its own cast shadow. */
-.rk-ribbon {
-  position: absolute;
-  top: 0;
-  left: 0.875rem;
-  z-index: 1;
-  filter: drop-shadow(0 5px 4px #000c);
-}
-
-.rk-ribbon > span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 4.25rem;
-  padding: 0.5rem 0.5rem 1rem;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  background: linear-gradient(#6b4704 0 4px, #fff8 4px 5.5px, transparent 0), linear-gradient(90deg, #0004, transparent 22% 78%, #0004), linear-gradient(#ffeea6, #f2bd3c 55%, #b97f0f);
-  color: #2a1c00;
-  font: 900 1.0625rem / 1 var(--font-card);
-  letter-spacing: 0.07em;
-  text-shadow: 0 1px 0 #fff8;
-  text-transform: uppercase;
-}
-
-/* ---------- This league's numbers: two rows of equal weight ---------- */
-.rk-facts {
-  display: grid;
-  flex: 1;
-  gap: var(--space-2);
-  max-width: 13rem;
-}
-
-.rk-facts p {
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 var(--space-2);
-  min-height: 2.75rem;
-  padding: 3px 0.5rem;
-  border-radius: 8px;
-  background: #090b24d1;
-  box-shadow: inset 0 2px 6px #000a, 0 1px 0 #fff2;
-  text-align: left;
-}
-
-.rk-facts small {
-  letter-spacing: 0.04em;
-}
-
-.rk-facts b {
-  font: 900 1.625rem / 1 var(--font-card);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.rk-facts p:has(.rk-up) {
-  background: linear-gradient(#0f4a35, #0a2f26);
-  box-shadow: inset 0 1px 0 #6ee7a880, 0 0 12px #6ee7a840;
-}
-
-.rk-facts p:has(.rk-down) {
-  background: linear-gradient(#55202c, #35121d);
-  box-shadow: inset 0 1px 0 #ff9d8e80, 0 0 12px #ff9d8e40;
-}
-
-.rk-facts .rk-move {
-  gap: 5px;
-  min-width: 0;
-  font-size: 1.625rem;
-  text-transform: uppercase;
-}
-
-.rk-facts .rk-move svg {
-  width: 1.125rem;
-  height: 1.125rem;
-  stroke-width: 2.4;
-}
-
-@media (forced-colors: active) {
-  .rk-ribbon > span {
-    border: 2px solid CanvasText;
-    fill: CanvasText;
-  }
-}
-
-/* ---------- Page: the shell's title band, then the view toggle on the same left line ---------- */
-.rk-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.rk-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.rk-help summary {
-  width: 2.75rem;
-}
-
-/* The viewer's points: an embossed gold plate in the title band. */
-.rk-total {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 5px 5px 5px var(--space-4);
-  border-radius: 11px;
-  background: linear-gradient(#4c5296, #252955);
-  box-shadow: inset 0 1.5px 0 #ffffff80, inset 0 -3px 0 #0008, 0 0 0 1px #05060f, 0 0 20px #ffc94d59;
-}
-
-.rk-total small {
-  color: #fff;
-  font: 900 1.0625rem / 1 var(--font-card);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.rk-total b {
-  padding: 0.3rem 0.75rem 0.2rem;
-  border-radius: 7px;
-  background: linear-gradient(#03040f, #15183c);
-  box-shadow: inset 0 3px 8px #000, inset 0 0 0 1px #ffd66ea6, 0 1px 0 #ffffff40;
-  color: var(--gold-hi);
-  font: 900 1.875rem / 1 var(--font-card);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 14px #ffc94d99;
-}
-
-@media (min-width: 45rem) {
-  .rk-head {
-    margin-left: calc(50% - 50vw + var(--shell-line));
-  }
-}
-
 /* ---------- One corner language: four equal chamfers, one frame weight ---------- */
 .rk-card::before,
 .rk-card::after,
-.rk-plate::before,
-.rk-sheen,
-.rk-banner {
+.rk-plate::before {
   -webkit-mask: none;
   mask: none;
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
@@ -2200,30 +2010,6 @@ body:has(.rk, .rk-page) {
   border-radius: 0;
   background: radial-gradient(ellipse 80% 40% at 15% 0, #ffffff14, transparent 70%), url("/textures/grain.svg"), linear-gradient(170deg, #2e336b, #1f2249 40%, #141634);
   background-blend-mode: normal, soft-light, normal;
-}
-
-/* ---------- The row ---------- */
-.rk-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: stretch;
-  gap: var(--space-4);
-}
-
-.rk-grid > li {
-  flex: 1 1 16rem;
-  max-width: 23rem;
-  margin-block: 0.875rem;
-}
-
-/* The floor the cards stand on. */
-.rk-stage::after {
-  content: "";
-  display: block;
-  height: 1.25rem;
-  margin-top: -0.75rem;
-  background: radial-gradient(closest-side, #000004d9, transparent), radial-gradient(closest-side, #8190ff40, transparent);
 }
 
 /* Title, toggle and content share the shell's left line. */
@@ -2250,21 +2036,6 @@ body:has(.rk-stage) main {
   transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
-.rk-f1 {
-  --metal: conic-gradient(from 315deg, #fff6c8, #e8b230 26deg, #7a4c05 64deg, #ffe27a 112deg, #b97f12 158deg, #6a4204 206deg, #ffd963 256deg, #9a690c 304deg, #fff6c8);
-  --light: #ffc94d;
-}
-
-.rk-f2 {
-  --metal: conic-gradient(from 315deg, #ffffff, #c6cfdd 26deg, #525b6d 64deg, #f1f5fc 112deg, #8d97aa 158deg, #454e60 206deg, #e4eaf3 256deg, #737d90 304deg, #ffffff);
-  --light: #d6e2ff;
-}
-
-.rk-f3 {
-  --metal: conic-gradient(from 315deg, #ffe3ca, #dd8c4c 26deg, #5e2f10 64deg, #f6b782 112deg, #a35b27 158deg, #4f260c 206deg, #eaa46a 256deg, #84451b 304deg, #ffe3ca);
-  --light: #ff9a52;
-}
-
 .rk-card::before,
 .rk-card::after {
   content: "";
@@ -2288,23 +2059,6 @@ body:has(.rk-stage) main {
   box-shadow: inset 0 0 0 1.5px #000a, inset 0 4px 8px #000a, inset 0 -2px 0 #fff4;
 }
 
-.rk-card.rk-pinned {
-  --metal: conic-gradient(from 315deg, #fff1b8, #6a4bd6 40deg, #151233 80deg, #ffd66e 125deg, #2a1c66 175deg, #0e0b26 215deg, #8fe0ff 262deg, #3b2a90 310deg, #fff1b8);
-}
-
-.rk-card.rk-pinned::after {
-  background: linear-gradient(#ffd66e24, transparent 6rem), url("/textures/grain.svg"), linear-gradient(#2c2670, #191543 46%, #09071c);
-  background-blend-mode: normal, soft-light, normal;
-}
-
-.rk-card:has(h3 a):hover {
-  transform: translateY(-6px);
-}
-
-.rk-card:focus-within::before {
-  background: var(--gold-hi);
-}
-
 .rk-card h3 {
   font-size: 2.125rem;
   font-weight: 900;
@@ -2326,80 +2080,6 @@ body:has(.rk-stage) main {
   z-index: 2;
 }
 
-/* The others step back: duller metal, no halo. */
-.rk-grid > .rk-card:not(.rk-featured, .rk-new)::before {
-  filter: brightness(0.8) saturate(0.85);
-}
-
-/* ---------- The featured league: larger, rim lit, a slow foil ---------- */
-.rk-grid > .rk-featured {
-  flex: 1.2 1 18rem;
-  max-width: 25rem;
-  margin-block: 0;
-  filter: drop-shadow(0 0 3px var(--light)) drop-shadow(0 0 26px var(--light)) drop-shadow(0 22px 20px #000004cc);
-}
-
-.rk-card.rk-featured::after {
-  background: linear-gradient(115deg, transparent 22%, #ffe27a1f 36%, #ff9ad51c 47%, #8fe9ff1c 58%, transparent 72%), linear-gradient(#ffffff26, transparent 6rem), url("/textures/grain.svg"), linear-gradient(#3a418c, #252a68 46%, #10122f);
-  background-blend-mode: normal, normal, soft-light, normal;
-}
-
-.rk-sheen {
-  --cut: 20px;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(112deg, transparent 41%, #fff7d42e 47%, #ffffff4d 50%, #9fe8ff2e 53%, transparent 59%) 130% 0 / 260% 100% no-repeat;
-  animation: rk-sweep 5.5s ease-in-out infinite;
-  pointer-events: none;
-}
-
-/* ---------- Crest well: calm light; rays only on the featured card ---------- */
-.rk-banner {
-  --cut: 8px;
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 8.5rem;
-  overflow: hidden;
-  background: radial-gradient(ellipse 24% 7% at 50% 91%, #000 35%, transparent), radial-gradient(circle at 50% 44%, #ffffff1f, transparent 36%), radial-gradient(ellipse 62% 86% at 50% 46%, var(--en, #4a56c0), #0b0d26 100%);
-  box-shadow: inset 0 6px 16px #000b, inset 0 -8px 14px #0007;
-}
-
-.rk-featured .rk-banner {
-  height: 9.25rem;
-  background: radial-gradient(ellipse 24% 7% at 50% 91%, #000 35%, transparent), radial-gradient(ellipse 60% 82% at 50% 44%, transparent 24%, #0b0d26 100%), url("/textures/ranking-burst.svg") 50% 50% / cover, radial-gradient(circle at 50% 44%, #ffffff4d, transparent 34%), radial-gradient(ellipse 80% 96% at 50% 44%, var(--en, #4a56c0) 30%, #0b0d26 100%);
-}
-
-.rk-pinned .rk-banner {
-  --en: #6a47d8;
-}
-
-.rk-banner .rk-crest {
-  width: 5.75rem;
-  margin-bottom: 0.375rem;
-  filter: drop-shadow(0 -1.5px 0 #fffd) drop-shadow(0 8px 5px #000d);
-}
-
-.rk-featured .rk-banner .rk-crest {
-  width: 6.5rem;
-  filter: drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 0 14px #ffffff80) drop-shadow(0 9px 6px #000d);
-}
-
-.rk-featured.rk-f1 .rk-banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, #fff7cf 0 1.5px, transparent 3px) 8% 12% / 5.5rem 4.75rem, radial-gradient(circle, #ffd66e 0 2px, transparent 4px) 60% 70% / 7.5rem 6.25rem;
-  animation: rk-twinkle 3.2s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
-.rk-pinned .rk-ribbon > span {
-  background: linear-gradient(#24135c 0 4px, #fff8 4px 5.5px, transparent 0), linear-gradient(90deg, #0004, transparent 22% 78%, #0004), linear-gradient(#e6dcff, #a98cf5 55%, #6a47d8);
-  color: #150a3d;
-}
-
 .rk-card:not(.rk-hero) .rk-medal {
   width: 5.25rem;
   height: 5.25rem;
@@ -2419,221 +2099,10 @@ body:has(.rk-stage) main {
   white-space: nowrap;
 }
 
-/* ---------- Who is in: discs with air, the counts on one line ---------- */
-.rk-seats {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: auto;
-}
-
-.rk-who-in {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.rk-dots {
-  display: flex;
-  padding-left: 4px;
-}
-
-.rk-dots i,
-.rk-free {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  font: 900 1.0625rem / 1 var(--font-card);
-  font-style: normal;
-}
-
-.rk-dots i {
-  margin-left: -4px;
-  border: 2px solid #cdd3f2;
-  border-bottom-color: #666e9c;
-  background: radial-gradient(circle at 35% 22%, #ffffff4d, transparent 55%), var(--en, #2b2f66);
-  box-shadow: inset 0 3px 6px #0007, 0 0 0 1.5px #10122c, 0 4px 8px #000a;
-  color: #fff;
-}
-
-.rk-dots .rk-more {
-  background: #323874;
-}
-
-.rk-free {
-  border: 2px dashed #cdd3f2;
-  color: #cdd3f2;
-  font-size: 1.5rem;
-}
-
-.rk-seats p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--space-3);
-}
-
-.rk-seats b {
-  font-size: 1.0625rem;
-  white-space: nowrap;
-}
-
-.rk-seats small {
-  color: #e2e5ff;
-  font-size: var(--text-note);
-  white-space: nowrap;
-}
-
-.rk-pinned .rk-seats p {
-  justify-content: center;
-  min-height: 2.75rem;
-  align-items: center;
-  border-radius: 8px;
-  background: #07061ac7;
-  box-shadow: inset 0 3px 8px #000b, inset 0 0 0 1px #ffd66e40;
-}
-
-.rk-card.rk-hero {
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
-  padding: calc(var(--frame) + 14px) calc(var(--frame) + 18px);
-}
-
-.rk-hero .rk-seats {
-  flex: 0 1 17rem;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.rk-hero {
-  filter: drop-shadow(0 0 14px #9fb0ff59) drop-shadow(0 18px 18px #000004b3);
-}
-
-.rk-hero.rk-f1,
-.rk-hero.rk-f2,
-.rk-hero.rk-f3 {
-  filter: drop-shadow(0 0 3px var(--light)) drop-shadow(0 0 18px var(--light)) drop-shadow(0 18px 18px #000004b3);
-}
-
-/* ---------- Add a league: a recessed tray, dashed inside its lip ---------- */
-.rk-grid > .rk-new {
-  justify-content: space-between;
-  gap: var(--space-4);
-  filter: none;
-}
-
-.rk-card.rk-new::before {
-  background: url("/textures/grain.svg"), linear-gradient(#07081d, #131640);
-  background-blend-mode: soft-light, normal;
-  box-shadow: inset 0 16px 30px #000e, inset 0 0 0 2px #000a, inset 0 -3px 0 #ffffff3d;
-  filter: none;
-}
-
-.rk-card.rk-new::after {
-  inset: 11px;
-  border: 2px dashed #b4bbec8c;
-  background: none;
-  box-shadow: none;
-}
-
-.rk-new details,
-.rk-new summary {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.rk-new summary {
-  justify-content: center;
-  cursor: pointer;
-  list-style: none;
-}
-
-.rk-new summary::-webkit-details-marker {
-  display: none;
-}
-
-.rk-card.rk-new .rk-banner {
-  height: 6.5rem;
-  background: none;
-  box-shadow: none;
-  clip-path: none;
-}
-
-.rk-new .rk-banner .rk-crest {
-  width: 5rem;
-  margin: 0;
-  filter: grayscale(0.6) drop-shadow(0 6px 5px #000c);
-}
-
-.rk-new-title {
-  font: 900 1.875rem / 1.05 var(--font-card);
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.rk-perk {
-  --knock: #10123a;
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  color: #ffffffd9;
-  font-size: 0.9375rem;
-}
-
-.rk-perk .icon {
-  width: 1.125rem;
-  height: 1.125rem;
-  color: var(--gold-hi);
-}
-
-.rk-new summary .button {
-  margin-top: var(--space-2);
-}
-
-.rk-new details[open] summary {
-  flex: none;
-}
-
-.rk-new details[open] summary .button,
-.rk-new details[open] .rk-perk {
-  display: none;
-}
-
-.rk-code {
-  display: grid;
-  gap: var(--space-2);
-  padding-top: var(--space-4);
-  border-top: 2px solid #8a90d040;
-}
-
-.rk-code label {
-  font: 900 1.375rem / 1 var(--font-card);
-  letter-spacing: 0.03em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.rk-code .button {
-  width: 100%;
-}
-
 .rk-note {
   margin-block: auto;
   padding: var(--space-3);
   text-align: center;
-}
-
-.rk-new > .rk-note {
-  display: grid;
-  flex: 1;
-  place-items: center;
 }
 
 /* The invite page keeps its own centred title (the shell's band skips `.rk`). */
@@ -2643,15 +2112,6 @@ body:has(.rk-join) h1 {
   text-align: center;
   text-shadow: 0 3px 0 #0008, 0 0 2rem #8a90d073;
   text-transform: uppercase;
-}
-
-.rk-invite .rk-banner {
-  --en: #4b55b8;
-  height: 13rem;
-}
-
-.rk-invite .rk-banner .rk-crest {
-  width: 8rem;
 }
 
 @media (min-width: 45rem) {
@@ -2668,26 +2128,577 @@ body:has(.rk-join) h1 {
   font-size: 1rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* The foil stays, at rest. */
-  .rk-sheen {
-    animation: none;
-    background-position: 32% 0;
+@media (forced-colors: active) {
+  .rk-card {
+    border: 2px solid CanvasText;
   }
+}
 
-  .rk-featured.rk-f1 .rk-banner::after {
+/* ---------- Page: the title band names the section, the toggle under it names the view ---------- */
+.rk-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rk-head {
+  display: flex;
+}
+
+@media (min-width: 45rem) {
+  .rk-head {
+    margin-left: calc(50% - 50vw + var(--shell-line));
+  }
+}
+
+/* The band's slot: the points plate and the help, on one row. */
+body:has(.rk-page) .title-aside {
+  position: relative;
+  z-index: 5;
+}
+
+.rk-total {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: 4px 4px 4px var(--space-4);
+  border-radius: var(--shell-radius);
+  background: linear-gradient(#4c5296, #252955);
+  box-shadow: inset 0 1.5px 0 #ffffff80, inset 0 -3px 0 #0008, 0 0 0 1px #05060f, 0 4px 12px #000a;
+}
+
+.rk-total small {
+  color: #fff;
+  font: 900 1.125rem / 1 var(--font-card);
+}
+
+.rk-total b {
+  padding: 0.3rem 0.75rem 0.2rem;
+  border-radius: 6px;
+  background: linear-gradient(#03040f, #15183c);
+  box-shadow: inset 0 3px 8px #000, 0 1px 0 #ffffff40;
+  font-size: 1.875rem;
+}
+
+.rk-help summary {
+  list-style: none;
+}
+
+.rk-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.rk-help p {
+  position: absolute;
+  top: calc(100% - 0.5rem);
+  right: 0;
+  width: min(20rem, 100%);
+  padding: var(--space-4);
+  border-radius: var(--shell-radius);
+  background: #262a5e;
+  box-shadow: inset 0 1.5px 0 #fff5, 0 0 0 1px var(--line-strong), 0 14px 30px #000b;
+  color: var(--chalk);
+  font-size: var(--text-note);
+}
+
+@media (min-width: 45rem) {
+  .rk-help p {
+    top: calc(100% - 0.75rem);
+    width: 20rem;
+  }
+}
+
+/* ---------- The row: one size, one baseline, one frame material ---------- */
+.rk-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.rk-grid > li {
+  flex: 1 1 16rem;
+  max-width: 23rem;
+  margin-top: 0.625rem;
+}
+
+body:has(.rk-stage) .site-footer {
+  margin-top: var(--space-2);
+}
+
+/* ---------- Your numbers in this league ---------- */
+.rk-card:not(.rk-hero) .rk-medal {
+  flex: none;
+  width: 4.75rem;
+  height: 4.75rem;
+  font-size: 2.875rem;
+}
+
+.rk-card .rk-medal.rk-long {
+  font-size: 2rem;
+}
+
+/* ---------- One footer: who is in, then two counts on one baseline ---------- */
+.rk-seats {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid #8a90d040;
+}
+
+.rk-dots {
+  display: flex;
+  padding-left: 4px;
+}
+
+.rk-dots i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-left: -4px;
+  border: 2px solid #cdd3f2;
+  border-bottom-color: #666e9c;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 22%, #ffffff4d, transparent 55%), var(--en, #2b2f66);
+  box-shadow: inset 0 3px 6px #0007, 0 0 0 1.5px #10122c, 0 4px 8px #000a;
+  color: #fff;
+  font: 900 1.0625rem / 1 var(--font-card);
+  font-style: normal;
+}
+
+.rk-dots .rk-more {
+  background: #323874;
+}
+
+.rk-seats p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+
+.rk-seats b,
+.rk-seats small {
+  color: #fff;
+  font: 800 1.25rem / 1.2 var(--font-card);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.rk-seats small {
+  color: #c6cbf6;
+}
+
+/* ---------- Your standing (ranking) and the league's own header ---------- */
+.rk-card.rk-hero {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: calc(var(--frame) + 14px) calc(var(--frame) + 18px);
+  filter: drop-shadow(0 0 14px #9fb0ff40) drop-shadow(0 18px 18px #000004b3);
+}
+
+.rk-hero .rk-seats {
+  flex: 0 1 17rem;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+@media (forced-colors: active) {
+  .rk-card,
+  .rk-dots i {
+    border: 2px solid CanvasText;
+  }
+}
+
+/* ---------- Frames: metal keyed to my rank, lit from the top left ---------- */
+.rk-card {
+  --metal: linear-gradient(135deg, #f1f3ff, #a7aeda 9%, #565d94 26%, #c7cdf0 40%, #5a6199 56%, #8c93c4 70%, #333966 86%, #1e2244);
+}
+
+.rk-f1 {
+  --metal: linear-gradient(135deg, #fffbe4, #ffe27a 9%, #c98f17 25%, #fff0a8 39%, #b27a0e 55%, #f0bd3c 70%, #7a4c05 86%, #452900);
+}
+
+.rk-f2 {
+  --metal: linear-gradient(135deg, #ffffff, #e3e9f2 9%, #8b95a8 25%, #fbfdff 39%, #7d879b 55%, #c7d0de 70%, #4a5364 86%, #2a313f);
+}
+
+.rk-f3 {
+  --metal: linear-gradient(135deg, #fff0e2, #ffc089 9%, #c2672a 25%, #ffd9b5 39%, #a8521c 55%, #ea9455 70%, #6e300c 86%, #3a1602);
+}
+
+/* Two hard speculars and a fine brushed grain keep it metal, bronze included. */
+.rk-card::before {
+  background: linear-gradient(112deg, transparent 11%, #ffffffa6 14%, transparent 18%, transparent 57%, #ffffff73 60%, transparent 64%), url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--metal);
+  background-blend-mode: normal, soft-light, normal;
+  box-shadow: inset 0 2px 0 #fffffff2, inset 2px 0 0 #ffffffa6, inset 0 -2px 0 #000b, inset -2px 0 0 #0008;
+}
+
+/* ---------- The featured league, the pointer and the keyboard: a rim of light inside the frame ---------- */
+.rk-rim {
+  position: absolute;
+  inset: calc(var(--frame) - 1px);
+  z-index: 1;
+  clip-path: polygon(evenodd, 14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px, 14px 0, 15px 3px, 3px 15px, 3px calc(100% - 15px), 15px calc(100% - 3px), calc(100% - 15px) calc(100% - 3px), calc(100% - 3px) calc(100% - 15px), calc(100% - 3px) 15px, calc(100% - 15px) 3px, 15px 3px);
+  background: linear-gradient(115deg, #4f6dff 22%, #e6eeff 46%, #e6eeff 54%, #4f6dff 78%) 0 0 / 200% 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rk-featured .rk-rim,
+.rk-card:has(h3 a):hover .rk-rim,
+.rk-card:has(h3 a:focus-visible) .rk-rim {
+  opacity: 1;
+}
+
+.rk-card.rk-featured::after,
+.rk-card:has(h3 a):hover::after,
+.rk-card:has(h3 a:focus-visible)::after {
+  box-shadow: inset 0 0 26px #9fb2ff8c, inset 0 4px 8px #000a;
+}
+
+.rk-featured .rk-rim {
+  animation: rk-run 4.5s linear infinite;
+}
+
+@keyframes rk-run {
+  to { background-position: -200% 0; }
+}
+
+/* ---------- Tabs set into the top edge: the role (in its own enamel) and, once, "best rank" ---------- */
+.rk-ribbon,
+.rk-best {
+  position: absolute;
+  top: -0.625rem;
+  z-index: 3;
+  filter: drop-shadow(0 4px 3px #000c);
+}
+
+.rk-ribbon {
+  left: 1rem;
+}
+
+.rk-best {
+  right: 1.75rem;
+}
+
+.rk-ribbon > span,
+.rk-best > span {
+  display: block;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  background: linear-gradient(#ffffffd9 0 1.5px, #ffffff3d 1.5px 46%, transparent 46%), linear-gradient(var(--e1), var(--e2));
+  box-shadow: inset 0 0 0 2px #ffffff59, inset 0 -4px 0 #0004;
+  color: var(--ink);
+  font: 900 1.4375rem / 2.125rem var(--font-card);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rk-r-public {
+  --e1: #a98af8;
+  --e2: #4f2fb4;
+  --ink: #fff;
+}
+
+.rk-r-owner {
+  --e1: #ffe68c;
+  --e2: #d1941a;
+  --ink: #241700;
+}
+
+.rk-r-member {
+  --e1: #35b8c6;
+  --e2: #0c5c6c;
+  --ink: #fff;
+}
+
+.rk-best {
+  --e1: #ffffff;
+  --e2: #aebcff;
+  --ink: #10143a;
+}
+
+/* ---------- Crest panel: one structure, lit in the league's colour ---------- */
+.rk-pinned {
+  --en: #6a47d8;
+}
+
+.rk-banner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 9rem;
+  overflow: hidden;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  background: radial-gradient(ellipse 24% 7% at 50% 91%, #000 35%, transparent), radial-gradient(ellipse 64% 90% at 50% 44%, transparent 34%, #0b0d26 100%), url("/textures/ranking-burst.svg") 50% 50% / cover, radial-gradient(circle at 50% 40%, #ffffff66, transparent 30%), radial-gradient(ellipse 82% 102% at 50% 44%, var(--en, #4a56c0) 34%, #0b0d26 100%);
+  box-shadow: inset 0 6px 16px #000b, inset 0 -8px 14px #0007;
+}
+
+.rk-banner .rk-crest {
+  width: 6rem;
+  margin-bottom: 0.25rem;
+  filter: drop-shadow(0 -1.5px 0 #fffd) drop-shadow(0 0 14px var(--en, #8f9cff)) drop-shadow(0 8px 5px #000d);
+}
+
+.rk-invite .rk-banner {
+  height: 13rem;
+}
+
+.rk-invite .rk-banner .rk-crest {
+  width: 8rem;
+}
+
+.rk-crest-bevel {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.5;
+  stroke-width: 2.5;
+}
+
+.rk-crest-spec {
+  fill: #fff;
+  opacity: 0.5;
+}
+
+/* ---------- Your numbers: label and figure on one baseline ---------- */
+.rk-facts {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rk-facts p {
+  flex-flow: row wrap;
+  align-items: baseline;
+  align-content: center;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  min-height: 3rem;
+  padding: 6px 0.625rem;
+  border-radius: 8px;
+  background: #090b24d1;
+  box-shadow: inset 0 2px 6px #000a, 0 1px 0 #fff2;
+  text-align: left;
+}
+
+.rk-facts small {
+  color: #eef0ff;
+  font: 800 1.25rem / 1 var(--font-card);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.rk-facts b {
+  font: 900 1.75rem / 1 var(--font-card);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+.rk-facts .rk-move {
+  gap: 4px;
+  min-width: 0;
+  font-size: 1.75rem;
+  text-transform: uppercase;
+}
+
+.rk-facts .rk-move svg {
+  align-self: center;
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2.4;
+}
+
+.rk-facts p:has(.rk-up) {
+  background: linear-gradient(#0f4a35, #0a2f26);
+  box-shadow: inset 0 1px 0 #6ee7a880;
+}
+
+.rk-facts p:has(.rk-down) {
+  background: linear-gradient(#55202c, #35121d);
+  box-shadow: inset 0 1px 0 #ff9d8e80;
+}
+
+/* ---------- Standings: struck discs, and my row cannot be missed ---------- */
+.rk-m0 {
+  --disc: conic-gradient(from 200deg, #6f77bd, #2b2f66, #565da4, #23265a, #6f77bd);
+}
+
+.rk-m1 {
+  --disc: conic-gradient(from 200deg, #fff3b8, #b9820f, #ffe27a, #a06c08, #fff3b8);
+}
+
+.rk-m2 {
+  --disc: conic-gradient(from 200deg, #ffffff, #8792a8, #eef3fb, #6f7a90, #ffffff);
+}
+
+.rk-m3 {
+  --disc: conic-gradient(from 200deg, #ffd6b0, #a5551f, #ffb67c, #8a4214, #ffd6b0);
+}
+
+.rk-mini .rk-coin {
+  background: radial-gradient(circle at 34% 26%, #ffffffe6 0 6%, transparent 36%), var(--disc);
+  box-shadow: 0 0 0 1.5px #000a, inset 0 0 0 2px #ffffff59, inset 0 -2px 3px #0007, 0 2px 4px #000a;
+}
+
+.rk-mini li.is-me {
+  background: linear-gradient(90deg, #5b76ff8c, #5b76ff24);
+  box-shadow: inset 6px 0 0 #7d97ff, inset 0 1px 0 #ffffff4d;
+  font-weight: 700;
+}
+
+/* ---------- The stage: a spot behind the row and a polished floor ---------- */
+.rk-stage {
+  position: relative;
+  isolation: isolate;
+}
+
+.rk-stage::before {
+  content: "";
+  position: absolute;
+  inset: -2rem 0 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 48% 56% at 50% 40%, #b4c2ff80, #6a7dff2e 52%, transparent 76%);
+  pointer-events: none;
+}
+
+.rk-stage::after {
+  content: "";
+  display: block;
+  height: 1.75rem;
+  background: radial-gradient(ellipse 50% 100% at 50% 0, #8f9cff3d, transparent 72%);
+}
+
+@media (min-width: 75rem) {
+  .rk-grid > li:not(.rk-new) {
+    -webkit-box-reflect: below 3px linear-gradient(transparent 96%, #0000006b);
+  }
+}
+
+/* ---------- Add a league: an empty card slot, two equal zones ---------- */
+.rk-grid > .rk-new {
+  gap: 0;
+  filter: none;
+}
+
+.rk-card.rk-new::before {
+  background: url("/textures/grain.svg"), linear-gradient(#02030f, #0d1030);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 22px 36px #000, inset 8px 0 18px #000a, inset -8px 0 18px #000a, inset 0 0 0 3px #000, inset 0 -3px 0 #ffffff59;
+  filter: none;
+}
+
+.rk-card.rk-new::after {
+  inset: 12px;
+  clip-path: none;
+  background: none;
+  box-shadow: none;
+  border: 2px solid transparent;
+  border-image: url("/textures/ranking-socket.svg") 24 / 24px round;
+  filter: drop-shadow(0 -1.5px 0 #000) drop-shadow(0 1px 0 #ffffff33);
+}
+
+.rk-new details,
+.rk-code {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.rk-code {
+  padding-top: var(--space-4);
+  border-top: 2px solid #000;
+  box-shadow: inset 0 1px 0 #ffffff29;
+}
+
+.rk-new summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  cursor: pointer;
+  list-style: none;
+}
+
+.rk-new summary::-webkit-details-marker {
+  display: none;
+}
+
+.rk-card.rk-new .rk-banner {
+  height: 5.5rem;
+  background: radial-gradient(closest-side, #8f9cff40, transparent);
+  box-shadow: none;
+  clip-path: none;
+}
+
+.rk-new .rk-banner .rk-crest {
+  width: 4.5rem;
+  margin: 0;
+}
+
+.rk-new-title,
+.rk-code label {
+  font: 900 1.625rem / 1.05 var(--font-card);
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.rk-line {
+  color: #ffffffd9;
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.rk-new summary:active .button {
+  transform: translateY(2px);
+  filter: brightness(0.94);
+}
+
+.rk-new details[open] summary .button,
+.rk-new details[open] summary .rk-line,
+.rk-new details[open] summary .rk-banner {
+  display: none;
+}
+
+.rk-new .input {
+  border: 2px solid;
+  border-color: #3d4380 #565c9f #a3aae6;
+  border-radius: var(--shell-radius);
+  background: linear-gradient(#000008, #10132f);
+  box-shadow: inset 0 4px 10px #000;
+}
+
+.rk-code .button {
+  width: 100%;
+}
+
+.rk-new > .rk-note {
+  margin: 0 0 var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-featured .rk-rim {
     animation: none;
   }
 }
 
 @media (forced-colors: active) {
-  .rk-card,
   .rk-ribbon > span,
-  .rk-dots i {
+  .rk-best > span {
     border: 2px solid CanvasText;
-  }
-
-  .rk-featured {
-    border-width: 4px;
   }
 }

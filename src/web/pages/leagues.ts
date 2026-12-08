@@ -87,10 +87,20 @@ function generalCard(request: FastifyRequest, competition: string, ranking: read
     crest: { letters: competition.slice(0, 3).toUpperCase(), hue: 2, shape: 0, mark: 3 },
     scored: mine !== null && ranking.some((entry) => entry.total !== 0),
     mine,
+    place: mine?.place ?? 0,
     gap: leadGap(request, ranking, userId),
     move: entries.find((entry) => entry.you)?.move,
     top: entries.filter((entry, index) => index < 3 || entry.you),
-    ahead: fill(request.t(behind > 0 ? 'rk.ahead' : 'rk.field'), { ahead: String(behind), count: String(ranking.length) }),
+    // The same footer as a league card: who leads, how many play, how many are behind me.
+    seat:
+      ranking.length === 0
+        ? null
+        : {
+            dots: ranking.slice(0, 3).map((entry) => crestOf(entry.displayName)),
+            more: Math.max(0, ranking.length - 3),
+            count: fill(request.t('rk.players'), { count: String(ranking.length) }),
+            left: fill(request.t(behind === 0 ? 'rk.allToPlay' : behind === 1 ? 'rk.aheadOne' : 'rk.ahead'), { ahead: String(behind) }),
+          },
   };
 }
 
@@ -101,7 +111,6 @@ function seatsOf(request: FastifyRequest, names: readonly string[]) {
   return {
     dots: names.slice(0, 3).map(crestOf),
     more: Math.max(0, names.length - 3),
-    open,
     count: fill(t('leagues.members'), { count: String(names.length), max: String(LEAGUE_MAX_MEMBERS) }),
     left: fill(t(open === 0 ? 'rk.full' : open === 1 ? 'rk.openSeat' : 'rk.openSeats'), { count: String(open) }),
   };
@@ -120,11 +129,15 @@ export function standings(
   const { t, lang } = request;
   const best = ranking[0]?.total ?? 0;
   const before = new Map(previous?.map((entry) => [entry.userId, entry.rank]));
+  const placed = (rank: number) => {
+    const medal = medalOf(request, rank);
+    return best > 0 ? medal : { ...medal, place: 0 };
+  };
   const entries = ranking.map((entry) => {
     const was = before.get(entry.userId);
     const change = was === undefined ? null : was - entry.rank;
     return {
-      ...medalOf(request, entry.rank),
+      ...placed(entry.rank),
       name: entry.displayName,
       you: entry.userId === userId,
       points: formatPoints(entry.total, lang),
@@ -146,7 +159,7 @@ export function standings(
   const above = own && ranking.findLast((entry) => entry.total > own.total);
   const mine = own
     ? {
-        ...medalOf(request, own.rank),
+        ...placed(own.rank),
         points: formatPoints(own.total, lang),
         crest: crestOf(own.displayName),
         // How far the viewer is towards the rank above (full at the top).
@@ -251,9 +264,10 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         };
       }),
     );
-    // One focal card: the best placed league; among equals (or before anyone scores) the one I own.
+    // "Best rank" means something only between several leagues, once one of them has points; a tie goes to my own.
     const place = (tile: (typeof tiles)[number]) => (typeof tile.mine.rank === 'number' ? tile.mine.rank : Number.MAX_SAFE_INTEGER);
-    const featured = [...tiles].sort((a, b) => place(a) - place(b) || Number(b.isOwner) - Number(a.isOwner))[0];
+    const first = [...tiles].sort((a, b) => place(a) - place(b) || Number(b.isOwner) - Number(a.isOwner))[0];
+    const featured = tiles.length > 1 && first && typeof first.mine.rank === 'number' ? first : undefined;
     return reply
       .code(refused ? ERROR_STATUS[refused.reason] : 200)
       .header('cache-control', NO_STORE)
@@ -267,7 +281,7 @@ export function registerLeaguePages(app: FastifyInstance, kit: PageKit, options:
         leagues: tiles.map((tile) => ({ ...tile, featured: tile === featured })),
         general: generalCard(request, competition.name, general, before, user.id),
         total: own ? formatPoints(own.total, request.lang) : '',
-        perks: [t('rk.perkTable'), t('rk.perkWeeks'), fill(t('rk.perkInvite'), { max: caps.max })],
+        createLine: fill(t('rk.createLine'), { max: caps.max }),
         atCap: leagues.length >= LEAGUES_PER_USER_PER_COMPETITION,
         capText: fill(t('leagues.capReached'), { max: caps.leagues }),
         left: !refused && lastOf(query.left) === '1',

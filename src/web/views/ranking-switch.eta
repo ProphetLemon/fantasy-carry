@@ -5,10 +5,4 @@
         <li><a href="/c/<%= it.slug %>/leagues"<% if (it.view === 'leagues') { %> aria-current="true"<% } %>><%~ include('icon', { id: 'cd' }) %><%= it.t('leagues.switch.leagues') %></a></li>
       </ul>
     </nav>
-<% if (it.help) { %>
-      <details class="rk-help">
-        <summary><span aria-hidden="true">?</span><span class="visually-hidden"><%= it.t('rk.about') %></span></summary>
-        <p><%= it.help %></p>
-      </details>
-<% } %>
     </div>

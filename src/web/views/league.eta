@@ -10,7 +10,8 @@
     </div>
 <% } %>
     <div class="rk-card rk-hero rk-f<%= it.mine ? it.mine.place : 0 %> rk-c<%= it.crest.hue %>">
-<%~ include('ranking', { part: 'crest', crest: it.crest, metal: it.isOwner ? 'm5' : 'm1' }) %>
+<%~ include('ranking', { part: 'metals' }) %>
+<%~ include('ranking', { part: 'crest', crest: it.crest, metal: ['rk-steel', 'rk-gold', 'rk-silver', 'rk-bronze'][it.mine ? it.mine.place : 0], ornament: true }) %>
 <% if (it.mine) { %>
 <%~ include('ranking', { part: 'stats', stat: it.mine }) %>
 <%~ include('ranking', { part: 'gap' }) %>
@@ -42,7 +43,7 @@
       <ul class="member-list">
 <% for (const member of it.members) { %>
         <li>
-<%~ include('ranking', { part: 'crest', crest: member.crest, metal: member.isOwner ? 'm5' : 'm1' }) %>
+<%~ include('ranking', { part: 'crest', crest: member.crest, metal: 'm1' }) %>
           <span class="member-name"><b><%= member.name %></b><% if (member.you) { %> <%= it.t('ranking.you') %><% } %><% if (member.isOwner) { %> <span class="rk-pill"><%~ include('icon', { id: 'n-ok' }) %><%= it.t('leagues.owner') %></span><% } %></span>
 <% if (member.removeId !== null) { %>
           <form method="post" action="<%= it.base %>/remove">
