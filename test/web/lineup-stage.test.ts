@@ -105,22 +105,22 @@ describe('lineup stage (E2)', () => {
     assert.match(ok, /<div class="meter">/);
     assert.ok(textOf(ok).includes('Cost 17 / 48') && textOf(ok).includes('31 left'), textOf(ok));
     assert.match(ok, /<svg class="meter-bar" viewBox="0 0 48 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">/);
-    assert.doesNotMatch(ok, /meter-ticks|stroke-dasharray/, 'no marks that map to nothing');
-    assert.match(ok, /<path class="meter-zone" d="M43\.2 \.5H48"\/>/, 'the last tenth is marked on the empty trough');
-    assert.doesNotMatch(ok, /meter-amber|meter-free/, 'nothing amber is lit far from the cap');
-    assert.match(ok, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H17"\/>/);
-    assert.match(ok, /<path class="meter-edge" d="M17 0V1"\/>/, 'the leading edge');
+    const socket = 'stroke-dasharray="\\.74 \\.26" stroke-dashoffset="-\\.13"';
+    assert.match(ok, new RegExp(`<path class="meter-sockets" ${socket} d="M0 \\.5H48"/>`), 'one socket a point, up to the cap');
+    assert.doesNotMatch(ok, /meter-zone|meter-amber|meter-free/, 'what is left is only empty sockets, never a colour');
+    assert.match(ok, new RegExp(`<path class="meter-fill" stroke="url\\(#meter-glow\\)" ${socket} d="M0 \\.5H17"/>`), 'one lit socket a point spent');
+    assert.match(ok, new RegExp(`<path class="meter-edge" ${socket.replace('-\\.13', '-\\.13')} d="M16 \\.5H17"/>`), 'the last lit socket leads');
     assert.match(ok, /<p class="meter-note"><b>31<\/b><span> left<\/span><\/p>/, 'what is left stands out as a number');
     assert.doesNotMatch(ok, /<use href="#n-[ew]">/);
 
     const near = meter(47, 'near', '1 left');
     assert.match(near, /<div class="meter meter-near[ "]/);
-    assert.match(near, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H47"\/>/);
+    assert.match(near, /<path class="meter-fill" stroke="url\(#meter-glow\)" [^>]*d="M0 \.5H47"\/>/);
     assert.doesNotMatch(near, /<use href="#n-[ew]">/, 'a valid cost near the cap is not a warning');
 
     const over = meter(50, 'over', '2 over the cap');
     assert.match(over, /<div class="meter meter-over">/);
-    assert.match(over, /<path class="meter-fill" stroke="url\(#meter-glow\)" d="M0 \.5H48"\/>/, 'the bar never leaves its track');
+    assert.match(over, /<path class="meter-fill" stroke="url\(#meter-glow\)" [^>]*d="M0 \.5H48"\/>/, 'the bar never leaves its track');
     assert.match(over, /<use href="#n-e">/);
     assert.ok(textOf(over).includes('2 over the cap'));
 
@@ -131,11 +131,6 @@ describe('lineup stage (E2)', () => {
     assert.match(meter(48, 'near', '0 left'), /<div class="meter meter-near meter-tight">/);
     assert.match(meter(46, 'near', '2 left'), /<div class="meter meter-near">/);
     assert.doesNotMatch(over, /meter-tight/);
-    // Inside the last tenth the fill turns amber there, up to the value; over the maximum there is no band at all.
-    assert.match(near, /<path class="meter-amber" d="M43\.2 \.5H47"\/>/);
-    assert.ok(near.indexOf('meter-amber') > near.indexOf('class="meter-fill"'), 'the band lies on the fill');
-    assert.match(meter(48, 'near', '0 left'), /<path class="meter-amber" d="M43\.2 \.5H48"\/>/);
-    assert.doesNotMatch(over, /meter-zone|meter-amber/);
   });
 
   test('lock timer: segmented digits mirror the text countdown and stay out of the accessibility tree', async () => {
@@ -194,7 +189,7 @@ describe('lineup stage (E2)', () => {
     const done = await browser.post('/c/lec/lineup', full);
     assert.equal(done.statusCode, 200, textOf(done.body));
     const saved = stateOf(done.body);
-    assert.match(done.body, new RegExp(`<span class="save-rest" aria-hidden="true"><svg[^>]*><use href="#n-ok"></use></svg>${say('lineup.state.saved')}</span>`));
+    assert.match(done.body, new RegExp(`<span class="save-rest" aria-hidden="true"><svg[^>]*><use href="#lu"></use></svg>${say('lineup.state.saved')}<svg[^>]*><use href="#n-ok"></use></svg></span>`));
     assert.equal(saved[1], 'saved');
     assert.ok(textOf(saved[3] ?? '').includes(say('lineup.state.saved')));
 
@@ -229,6 +224,19 @@ describe('lineup stage (E2)', () => {
     assert.ok(html.indexOf('class="slot-role ') > html.indexOf('id="slot-coach"'), 'inside the coach slot');
     // The week's results are one step from the save.
     assert.match(html, /<div class="save-bar">\s*<a class="button button-small stage-link" href="\/c\/lec\/weeks\/[^"]+">/);
+  });
+
+  test('what needs attention sits above the cards, so the action bar stays docked under the tray', async () => {
+    clock.now = new Date('2027-01-15T12:00:00Z');
+    const browser = await member();
+    const week1 = (await browser.get('/c/lec/lineup')).body;
+    assert.equal((await browser.post('/c/lec/lineup', { ...formFields(week1), Mid: String(seed.player('Alpha', 'Mid')) })).statusCode, 200);
+    clock.now = WEEK2_OPEN;
+    const html = (await browser.get('/c/lec/lineup')).body;
+    const notes = html.indexOf('class="stage-notes"');
+    assert.ok(notes > 0 && textOf(html).includes(say('lineup.copied')));
+    assert.ok(notes < html.indexOf('<div class="board">'), 'notes before the tray');
+    assert.match(html, /<\/fieldset>\s*<\/div>\s*<div class="save-bar">/, 'the bar follows the tray directly');
   });
 
   test('every new string exists in both catalogs', () => {
