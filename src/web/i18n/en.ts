@@ -438,7 +438,6 @@ export const en = {
   'privacy.contactPending':
     'The contact address for privacy requests is pending: it will be published here before public sign-up opens.',
   'leagues.documentTitle': '{name} leagues · Fantasy Carry',
-  'leagues.heading': '{name} leagues',
   'leagues.intro':
     'A private league ranks you against your friends with the same points as the general ranking. Leagues give no extra rewards.',
   'leagues.switch.label': 'Ranking view',
@@ -542,7 +541,7 @@ export const en = {
   'rk.full': 'No open seats',
   'rk.about': 'About private leagues',
   'rk.perkTable': 'Your own table, same points',
-  'rk.perkWeeks': 'Season and week-by-week ranking',
+  'rk.perkWeeks': 'Season and weekly ranking',
   'rk.perkInvite': 'Invite link for up to {max} players',
   'rk.ord.one': 'st',
   'rk.ord.two': 'nd',

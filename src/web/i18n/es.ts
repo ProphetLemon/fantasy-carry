@@ -444,7 +444,6 @@ export const es: Record<MessageKey, string> = {
   'privacy.contactPending':
     'La dirección de contacto para solicitudes de privacidad está pendiente: se publicará aquí antes de que se abra el registro público.',
   'leagues.documentTitle': 'Ligas de {name} · Fantasy Carry',
-  'leagues.heading': 'Ligas de {name}',
   'leagues.intro':
     'Una liga privada te clasifica frente a tus amigos con los mismos puntos que la clasificación general. Las ligas no dan recompensas extra.',
   'leagues.switch.label': 'Vista de la clasificación',
@@ -548,7 +547,7 @@ export const es: Record<MessageKey, string> = {
   'rk.full': 'Sin plazas libres',
   'rk.about': 'Sobre las ligas privadas',
   'rk.perkTable': 'Tu propia tabla, mismos puntos',
-  'rk.perkWeeks': 'Clasificación general y por semana',
+  'rk.perkWeeks': 'Ranking total y semanal',
   'rk.perkInvite': 'Invitación para hasta {max} jugadores',
   'rk.ord.one': '.º',
   'rk.ord.two': '.º',

@@ -1,5 +1,5 @@
 <%~ include('competition-nav') %>
-<div class="rk">
+<div class="rk-page">
 <%~ include('ranking-switch') %>
 <% if (it.error) { %>
     <div class="notice notice-error" role="alert" id="league-error"><%~ include('icon', { id: 'n-e' }) %><div><p class="notice-title"><%= it.t('leagues.errorTitle') %></p><p><%= it.error %></p></div></div>
