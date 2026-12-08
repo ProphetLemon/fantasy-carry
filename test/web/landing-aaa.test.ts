@@ -104,37 +104,62 @@ describe('the hero cards', () => {
 
 describe('the hand of cards', () => {
   const read = () => readFile(new URL('../../public/css/pages.css', import.meta.url), 'utf8');
+  const wideOf = (css: string) => /@media \(min-width: 45rem\) \{[\s\S]*?\n\}\n/.exec(css)?.[0] ?? '';
 
-  test('the team bar is off on the fan through the card\'s own switch, and the team and role are still read', async () => {
-    assert.match(await read(), /\n\.hero-fan \{[^}]*\n {2}--card-team: none;/);
+  test('the team line and the sockets are off through the card\'s own switches, and the team is read once, from the card', async () => {
+    const css = await read();
+    assert.match(css, /\n\.hero-fan \{[^}]*\n {2}--card-team: none;/);
+    assert.match(css, /\n\.hero-fan \{[^}]*\n {2}--card-sockets: none;/);
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    assert.match(card, /@container style\(--card-team: none\) \{\s*\.card-meta \{\s*position: absolute;/, 'the switch hides it from sight only');
     const html = (await app.inject({ method: 'GET', url: '/?lang=en' })).body;
-    for (const card of fanOf(html).cards) {
-      const team = /<span class="card-team">([^<]+)</.exec(card)?.[1] ?? '';
-      const role = /<span class="card-role">[\s\S]*?<span>([^<]+)<\/span>/.exec(card)?.[1] ?? '';
-      assert.ok(team && role, card);
-      assert.ok(card.includes(`<span class="visually-hidden">${team}, ${role}</span>`), `${team}, ${role}`);
+    for (const item of fanOf(html).cards) {
+      const team = /<span class="card-team">([^<]+)</.exec(item)?.[1] ?? '';
+      assert.ok(team, item);
+      assert.doesNotMatch(item, new RegExp(`<span class="visually-hidden">${team},`), 'no second copy for assistive technology');
     }
   });
 
-  test('the cards fan out in an arc of twelve degrees either side, the gold one raised and larger than its neighbours', async () => {
-    const wide = /@media \(min-width: 45rem\) \{[\s\S]*?\n\}\n/.exec(await read())?.[0] ?? '';
-    assert.match(wide, /--turn: 3deg;/, 'four places of three degrees');
+  test('a hand in three dimensions: yawed in perspective, the gold card 1.15 times its neighbours, then about 5% a step', async () => {
+    const wide = wideOf(await read());
+    assert.match(wide, /li:nth-child\(n\) \{[^}]*perspective\([^)]+\) rotateY\(calc\(var\(--i\) \* var\(--yaw\)\)\)/);
+    assert.match(wide, /--yaw: \d+deg;/);
+    assert.match(wide, /--turn: [\d.]+deg;/);
     assert.match(wide, /li:nth-child\(1\) \{ --i: -4;/);
     assert.match(wide, /li:nth-child\(9\) \{ --i: 4;/);
     const scale = (n: number) => Number(new RegExp(`li:nth-child\\(${n}\\) \\{[^}]*--s: ([\\d.]+);`).exec(wide)?.[1]);
     assert.ok(Math.abs(scale(5) / scale(4) - 1.15) < 0.01, `centre/neighbour ${scale(5)}/${scale(4)}`);
-    assert.ok(scale(4) > scale(3) && scale(3) > scale(2) && scale(2) > scale(1), 'smaller towards the ends');
+    for (const n of [4, 3, 2]) {
+      const step = scale(n) / scale(n - 1);
+      assert.ok(step >= 1.04 && step <= 1.06, `step ${n}: ${step}`);
+    }
   });
 
   test('the reflection is gone within a quarter of the card', async () => {
     assert.match(await read(), /-webkit-box-reflect: below [^;]*linear-gradient\(rgba\(0, 0, 0, 0\) 7[5-9]%/);
   });
 
-  test('the badge and the privacy link are one row under the action, and the stage aims a light at the gold card', async () => {
+  test('the alpha tag sits on the action, and the privacy link waits with the sign-in options, not in the hero', async () => {
+    const panel = signInOf((await bare.inject({ method: 'GET', url: '/?lang=en' })).body);
+    assert.match(panel, /<div class="gate">\s*<p class="alpha-badge">[^<]+<\/p>\s*<a class="cta cta-gold play"/);
+    const tray = /<div class="ways">[\s\S]*?<\/div>/.exec(panel)?.[0] ?? '';
+    assert.match(tray, /<p class="hero-legal"><a href="\/privacy">/, 'with the options, before anyone signs in');
+    assert.equal(panel.match(/href="\/privacy"/g)?.length, 1);
+    const invite = buildApp({ auth: { config: testAuthConfig({ ALPHA_INVITE_CODE: 'sesame' }) } });
+    extra.push(invite);
+    const closed = signInOf((await invite.inject({ method: 'GET', url: '/?lang=en' })).body);
+    assert.match(/<form class="ways ways-invite"[\s\S]*?<\/form>/.exec(closed)?.[0] ?? '', /<a href="\/privacy">/);
+  });
+
+  test('one light on an arena: a single cone and our own arena art and ornament, and the sheen stands still on request', async () => {
     const html = (await bare.inject({ method: 'GET', url: '/?lang=en' })).body;
-    assert.match(signInOf(html), /<div class="hero-after">\s*<p class="alpha-badge">[^<]+<\/p>\s*<p class="hero-legal"><a href="\/privacy">[^<]+<\/a><\/p>\s*<\/div>/);
-    assert.match(html, /<div class="hero-stage own-title" aria-hidden="true">[\s\S]*?<i class="stage-spot"><\/i>/);
-    const still = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}\n/.exec(await read())?.[1] ?? '';
+    const stage = /<div class="hero-stage own-title" aria-hidden="true">[\s\S]*?<\/div>/.exec(html)?.[0] ?? '';
+    assert.match(stage, /<i class="stage-arena"><\/i>[\s\S]*<i class="stage-spot"><\/i>/);
+    assert.doesNotMatch(stage, /stage-shafts/, 'no fan of stock shafts on the landing');
+    const css = await read();
+    assert.match(css, /url\("\/textures\/landing-arena\.svg"\)/);
+    assert.match(css, /> h1::before,\s*main:has\(> \.hero-fan\) > h1::after \{[^}]*url\("\/textures\/landing-ornament\.svg"\)/);
+    const still = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? '';
     assert.match(still, /\.play::after[^{]*\{[^}]*animation: none;/, 'the sheen stands still');
   });
 });
