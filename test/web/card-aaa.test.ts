@@ -183,15 +183,51 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     }
   });
 
-  test('a long name is never squeezed tighter than three quarters of its width: the rest is a smaller size', async () => {
-    const css = await readStyles();
-    const rules = [...css.matchAll(/\.card-name-x?long\b[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
+  test('one cap height on every card: a long name is tracked tighter and mildly condensed, only a very long one is set smaller', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const rules = [...card.matchAll(/\.card-name-x?long\b[^{]*\{([^}]*)\}/g)].map((m) => m[1] ?? '');
     const squeezes = rules.flatMap((body) => [...body.matchAll(/scaleX\(([\d.]+)\)/g)].map((m) => Number(m[1])));
     assert.ok(squeezes.length >= 2, 'long and very long names are condensed');
-    for (const squeeze of squeezes) assert.ok(squeeze >= 0.75, `scaleX(${squeeze}) is tighter than 75%`);
-    for (const name of ['card-name-long', 'card-name-xlong']) {
-      assert.match(css, new RegExp(`\\n\\.${name} \\{[^}]*font-size: `), `${name} steps down in size`);
+    for (const squeeze of squeezes) assert.ok(squeeze >= 0.88, `scaleX(${squeeze}) is tighter than 88%`);
+    const long = /\n\.card-name-long \{([^}]*)\}/.exec(card)?.[1] ?? assert.fail('no rule for a long name');
+    assert.doesNotMatch(long, /font-size/, 'a long name keeps the cap height of a short one');
+    assert.match(long, /letter-spacing: /, 'a long name is fitted by its tracking first');
+    assert.match(card, /\n\.card-name-xlong \{[^}]*font-size: /, 'only a very long name steps down in size');
+    assert.doesNotMatch(card, /\.card-coach \.card-name/, 'a coach card sets its name like any other card');
+    assert.match(card, /@container card \(min-width: 1px\) \{[^@]*\.card-name \{\s*text-align: center;/, 'the name is centred over the tier stone, on the card face only');
+  });
+
+  test('a page can switch off the cost, the crown, the club mark and the team line of its cards', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    assert.match(card, /\n\.card-cost \{[^}]*display: var\(--card-cost, grid\);/);
+    assert.match(card, /\.card-orn::after \{[^}]*display: var\(--card-crown, block\);/);
+    assert.match(card, /\.card-body > \.card-club \{\s*display: var\(--card-club, grid\);/);
+    assert.match(card, /\n\.card-meta \{[^}]*display: var\(--card-team, flex\);/);
+  });
+
+  test('a small card (about 150 px wide) keeps a readable name, tier stone and crest', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const small = /@container card \(max-width: (\d+)px\) \{([\s\S]*?)\n\}/.exec(card) ?? assert.fail('no rule for a small card');
+    assert.ok(Number(small[1]) >= 150 && Number(small[1]) <= 200, `small means up to ${small[1]} px`);
+    for (const part of ['.card-name', '.card-tier', '.card-orn::before', '.card-meta']) {
+      assert.ok((small[2] ?? '').includes(`${part} {`) || (small[2] ?? '').includes(`${part},`), `${part} is adapted`);
     }
+  });
+
+  test('only the crown of gold leaves the body: no fin, and crest and corner pieces lie on the frame', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    assert.doesNotMatch(card, /fins/, 'no fins');
+    const leaving = [...card.matchAll(/\n(\.card[^{\n]*) \{[^}]*(?:inset: [^;]*-\d|translate: [^;]*\s-\d[^;]*;)[^}]*\}/g)].map((m) => m[1]);
+    assert.deepEqual(leaving.filter((selector) => /card-orn/.test(selector ?? '')), ['.card-orn::after'], 'the crown only');
+  });
+
+  test('a coach card has a frame of its own, in no tier metal', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const coach = /\n\.card\.card-coach \{([^}]*)\}/.exec(card)?.[1] ?? assert.fail('no coach frame');
+    for (const property of ['--metal', '--inlay', '--bezel', '--trim']) assert.match(coach, new RegExp(`\\n {2}${property}: `), property);
+    const tiers = [...card.matchAll(/\n\.card\.t[1-5] \{([^}]*)\}/g)].map((m) => /--metal: ([^;]*);/.exec(m[1] ?? '')?.[1]);
+    assert.ok(!tiers.includes(/--metal: ([^;]*);/.exec(coach)?.[1]), 'not the metal of a tier');
+    assert.ok(card.indexOf('\n.card.card-coach {') > card.lastIndexOf('\n.card.t5 {'), 'it follows the tiers, so it wins over them');
   });
 
   test('the card hides its club mark, coach logo and outline ornaments by itself, without a class of the lineup', async () => {
