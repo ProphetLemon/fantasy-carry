@@ -147,19 +147,23 @@ main:focus {
 }
 
 /* ---------- Game shell: materials ---------- */
-/* One lit plate of brushed indigo metal (the card frames' material, its grain at half strength): a 1 px top
-   highlight, a slight vertical gradient, a darker lip at the bottom. Controls on it are either raised plates
-   (things you press) or wells cut into it (things you own or are). Gold marks where you are. */
+/* One lit plate of brushed indigo metal (the card frames' material, its grain at half strength): a 1 px rim light on
+   top, a vertical gradient, a dark lip and a cast shadow below. Controls on it are raised plates (things you press)
+   or sit in one tray cut into it (what you are in, own, read and are). Gold marks where you are.
+   One grid: the brand, the tabs beside it and the page title start on the same left line (`--shell-line`). */
 :root {
   --bar: 4rem;
+  --band: 3.75rem;
+  --shell-line: var(--space-4);
   --shell-radius: 10px;
   --gold-hi: #fff1bd;
   --gold: #ffd66e;
-  --metal-bar: linear-gradient(#ffffff1c, #ffffff00 46%), linear-gradient(#3b407496, #23264f96 55%, #15173496), url("/textures/brushed.webp") 0 0 / 18rem 6rem, linear-gradient(#3b4074, #23264f 55%, #151734);
+  --gold-plate: linear-gradient(#fff3c4, #f6c844 46%, #d99a1c);
+  --metal-bar: linear-gradient(#ffffff26, #ffffff00 44%), linear-gradient(#484e8e96, #262a5896 52%, #11132d96), url("/textures/brushed.webp") 0 0 / 18rem 6rem, linear-gradient(#484e8e, #262a58 52%, #11132d);
   --metal-blend: normal, normal, overlay, normal;
   --plate: linear-gradient(#ffffff5c, #ffffff5c) 0 0 / 100% 1px no-repeat, linear-gradient(#00000066, #00000066) 0 100% / 100% 3px no-repeat, linear-gradient(#4a508f, #282c5b);
-  --well: linear-gradient(#090b20, #171a40);
-  --well-edge: inset 0 2px 5px #000000cc, inset 0 0 0 1px #05060f, 0 1px 0 #ffffff38;
+  --well: linear-gradient(#070818, #15183c);
+  --well-edge: inset 0 2px 5px #000000d9, inset 0 0 0 1px #04050d, inset 0 -1px 0 #ffffff1a;
 }
 
 /* ---------- Game shell: header ---------- */
@@ -170,48 +174,60 @@ main:focus {
   align-items: center;
   gap: var(--space-3);
   min-height: var(--bar);
-  padding: 0 var(--space-4);
+  padding: 0 var(--shell-line);
   background: var(--metal-bar);
   background-blend-mode: var(--metal-blend);
-  box-shadow: inset 0 1px 0 #ffffff8f, inset 0 2px 0 #ffffff1c, inset 0 -1px 0 #000, inset 0 -4px 0 #0c0d24, inset 0 -5px 0 #b4bcf030, inset 0 -18px 16px -14px #050613a6, 0 1px 0 #000, 0 10px 22px #000008b3;
+  box-shadow: inset 0 1px 0 #ffffffe6, inset 0 2px 0 #ffffff38, inset 0 -1px 0 #000, inset 0 -3px 0 #0a0b20, inset 0 -4px 0 #c3caff40, inset 0 -18px 16px -14px #050613b3, 0 1px 0 #000, 0 3px 0 #00000899, 0 14px 22px -4px #000008e6;
 }
 
-/* Our own lockup: the FC coin and a two-weight wordmark. Nothing else is ever part of it. */
+/* Our own lockup: the struck FC coin and a two-weight wordmark. Nothing else is ever part of it. */
 .brand {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.5625rem;
   min-height: 2.75rem;
   color: var(--chalk);
   text-decoration: none;
   white-space: nowrap;
   filter: drop-shadow(0 2px 2px #000000b3);
+  transition: filter 0.15s;
+}
+
+.brand:hover {
+  filter: drop-shadow(0 2px 2px #000000b3) brightness(1.12);
+}
+
+.brand:active .brand-mark {
+  transform: translateY(1px);
 }
 
 .brand-name {
-  font: 600 1.25rem / 1 var(--font-card);
-  letter-spacing: 0.06em;
+  font: 600 1.125rem / 1 var(--font-card);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .brand-name span {
-  color: #e4e6ff;
+  color: #c3c8f2;
 }
 
 .brand-name b {
+  margin-left: -0.06em;
   color: #f6c844;
+  font-size: 1.14em;
   font-weight: 900;
-  letter-spacing: 0.04em;
+  letter-spacing: -0.005em;
 }
 
-/* Gold foil on the heavy word. */
+/* Gold foil on the heavy word, with a dark edge under it. */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .brand-name b {
-    background: linear-gradient(#fff6c8 18%, #f6c844 50%, #c98a12 54%, #ffe27a 88%);
+    background: linear-gradient(#fffbe0 12%, #ffd95a 44%, #c98a12 52%, #f6c844 60%, #ffe890 92%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+    filter: drop-shadow(0 1px 0 #6a4105);
   }
 }
 
@@ -227,24 +243,37 @@ main:focus {
   text-shadow: 0 1px 0 #fff8;
 }
 
-/* In the header the coin is struck deeper: a turned rim around a face lit from the top left. */
+/* In the header the coin is embossed: a turned rim, an inner stroke, a face lit from the top left with a specular
+   sweep, and the letters struck into it. */
 .brand .brand-mark {
   position: relative;
   isolation: isolate;
   width: 2.5rem;
   height: 2.75rem;
   background: conic-gradient(from 300deg, #fffbe0, #e8b230 16%, #7a4c06 34%, #f6c844 52%, #9a6408 70%, #ffe890 86%, #fffbe0);
+  color: #2b1b00;
   font: 900 1.3125rem / 1 var(--font-card);
   letter-spacing: 0.01em;
+  text-shadow: 0 1px 0 #fff3b0d9, 0 -1px 0 #7a4c0699;
+}
+
+.brand .brand-mark::before,
+.brand .brand-mark::after {
+  content: "";
+  position: absolute;
+  clip-path: inherit;
 }
 
 .brand .brand-mark::before {
-  content: "";
-  position: absolute;
-  inset: 3px;
+  inset: 2.5px;
+  z-index: -2;
+  background: #4d3000;
+}
+
+.brand .brand-mark::after {
+  inset: 3.5px;
   z-index: -1;
-  clip-path: inherit;
-  background: linear-gradient(150deg, #fff3b0 8%, #f2bb35 38%, #c98a12 70%, #e9ae2a);
+  background: linear-gradient(122deg, #ffffffe6 4%, #ffffff00 30%), linear-gradient(122deg, #ffffff00 47%, #ffffff8c 51%, #ffffff00 56%), radial-gradient(ellipse 90% 60% at 50% 112%, #a86a08, #a86a0800 72%), linear-gradient(165deg, #ffe89a 6%, #f6c844 42%, #d99a1c 78%, #f0b732);
 }
 
 .site-nav {
@@ -275,8 +304,6 @@ main:focus {
 
   .shell-glyph-pack {
     --g: 4;
-    width: 1.5rem;
-    height: 1.5rem;
   }
 
   .shell-glyph-cup {
@@ -296,19 +323,65 @@ main:focus {
   }
 }
 
-/* The competition this page belongs to and the way to another: a raised plate. Its emblem is our own type on a
-   cut tag; a competition's own logo takes the emblem's place (never the brand's). */
+/* ---------- Game shell: the tray ---------- */
+/* One well cut into the bar holds the whole cluster: every cell has the tray's height, a hairline groove divides
+   them, and the tray's inner bevel is drawn over them all. */
+.shell-tray {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--well);
+  box-shadow: 0 1px 0 #ffffff4d, 0 -1px 0 #00000099;
+}
+
+.shell-tray::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--well-edge);
+  pointer-events: none;
+}
+
+.shell-tray > * + * {
+  border-left: 1px solid #000;
+  box-shadow: inset 1px 0 0 #ffffff1f;
+}
+
+.shell-tray a {
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.shell-tray a:hover {
+  background-color: #ffffff17;
+}
+
+.shell-tray a:active {
+  background-color: #00000073;
+}
+
+.shell-tray a:active > * {
+  transform: translateY(1px);
+}
+
+.shell-tray a:focus-visible {
+  outline-offset: -4px;
+}
+
+/* The competition this page belongs to and the way to another. Its own logo on a light plate (ADR 0015), or our
+   typographic tag; outside a competition, the plain link to the list. */
 .shell-switch {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  min-height: 2.75rem;
-  padding: 0 0.6875rem;
-  border: 1px solid #05060f;
-  border-radius: var(--shell-radius);
-  background: var(--plate);
-  box-shadow: 0 3px 8px #00000080;
+  min-height: 3rem;
+  padding: 0 0.75rem;
   color: var(--chalk);
   font: 800 1.0625rem / 1 var(--font-card);
   letter-spacing: 0.05em;
@@ -322,20 +395,31 @@ main:focus {
   display: grid;
   place-items: center;
   min-width: 2.75rem;
-  height: 1.625rem;
+  height: 1.75rem;
   padding: 1px 0.4375rem 0;
   clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
   background: linear-gradient(#ffffff, #f4f1e8 30%, #c3c6e4);
   color: #14162f;
-  font: 900 1.1875rem / 1 var(--font-card);
+  font: 900 1.25rem / 1 var(--font-card);
   letter-spacing: 0.05em;
   text-shadow: none;
 }
 
-.shell-switch img {
+.shell-logo {
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  padding: 0 0.4375rem;
+  border-radius: 6px;
+  background: linear-gradient(#ffffff, #f1f2fa 55%, #cfd3ec);
+  box-shadow: inset 0 -2px 0 #0000002e, 0 1px 3px #000000b3;
+}
+
+.shell-logo img {
+  display: block;
   width: auto;
-  max-width: 4rem;
-  height: 1.75rem;
+  max-width: 4.75rem;
+  height: 1.375rem;
   object-fit: contain;
 }
 
@@ -348,44 +432,56 @@ main:focus {
   transform: rotate(45deg);
 }
 
-/* What you own: the unopened packs, in a well. No currency, nothing to buy. */
+.shell-tray a:active > .shell-caret {
+  transform: translateY(1px) rotate(45deg);
+}
+
+/* What you own: the unopened packs. The hero cell: a lit pack, large numerals, light rising from its lower edge.
+   There is no currency and nothing to buy. */
 .shell-wallet {
   display: none;
   flex: none;
   align-items: center;
-  gap: 0.375rem;
-  min-height: 2.75rem;
-  padding: 0 0.75rem 0 0.5625rem;
-  border-radius: var(--shell-radius);
-  background: var(--well);
-  box-shadow: var(--well-edge);
+  gap: 0.4375rem;
+  min-height: 3rem;
+  padding: 0 0.9375rem 0 0.6875rem;
+  background-image: linear-gradient(90deg, #ffd66e00, #ffd66e 30%, #fff6d6 50%, #ffd66e 70%, #ffd66e00), radial-gradient(ellipse 80% 95% at 50% 118%, #ffc94d80, #ffc94d00 72%), linear-gradient(#ffd66e1f, #ffd66e00 50%);
+  background-repeat: no-repeat;
+  background-position: 50% 100%, 0 0, 0 0;
+  background-size: 86% 2px, auto, auto;
   color: var(--gold-hi);
-  font: 900 1.4375rem / 1 var(--font-card);
+  font: 900 1.875rem / 1 var(--font-card);
   font-variant-numeric: tabular-nums;
   text-decoration: none;
-  text-shadow: 0 0 10px #ffc94d73;
+  text-shadow: 0 1px 0 #6a4105, 0 0 12px #ffc94db3;
 }
 
 .shell-wallet b {
-  padding-top: 1px;
+  padding-top: 2px;
+}
+
+.shell-wallet .shell-glyph {
+  width: 1.75rem;
+  height: 1.75rem;
+  filter: drop-shadow(0 1px 0 #6a4105) drop-shadow(0 0 6px #ffc94dcc);
 }
 
 .shell-wallet.is-empty {
+  background-image: none;
   color: #9aa0d0;
   text-shadow: none;
 }
 
 .shell-wallet.is-empty .shell-glyph {
   background: currentColor;
+  filter: none;
 }
 
-/* Language: both codes in a well, the current one on a raised key. Wide screens; the footer has it everywhere. */
+/* Language: both codes, the current one on a raised key. Wide screens; the footer has it everywhere. */
 .shell-lang {
   display: none;
   flex: none;
-  border-radius: var(--shell-radius);
-  background: var(--well);
-  box-shadow: var(--well-edge);
+  padding: 0 3px;
 }
 
 .shell-lang a {
@@ -393,13 +489,16 @@ main:focus {
   isolation: isolate;
   display: grid;
   place-items: center;
-  min-width: 2.5rem;
-  min-height: 2.75rem;
-  border-radius: var(--shell-radius);
-  color: #d9dcffa6;
+  min-width: 2.375rem;
+  min-height: 3rem;
+  color: #c9cdf2;
   font: 800 1rem / 1 var(--font-card);
   letter-spacing: 0.06em;
   text-decoration: none;
+}
+
+.shell-lang a:hover {
+  color: #fff;
 }
 
 .shell-lang a[aria-current] {
@@ -410,25 +509,22 @@ main:focus {
 .shell-lang a[aria-current]::before {
   content: "";
   position: absolute;
-  inset: 4px;
+  inset: 8px 3px;
   z-index: -1;
   border-radius: 7px;
   background: var(--plate);
   box-shadow: 0 0 0 1px #05060f, 0 2px 4px #00000099;
 }
 
-/* Who is signed in: a coin with the initial and the name, in a well. It opens the account page. */
+/* Who is signed in: a coin with the initial, and the name. It opens the account page. */
 .shell-profile {
   display: inline-flex;
   flex: 0 1 auto;
   align-items: center;
   gap: var(--space-2);
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  padding: 0 0.3125rem;
-  border-radius: 1.375rem var(--shell-radius) var(--shell-radius) 1.375rem;
-  background: var(--well);
-  box-shadow: var(--well-edge);
+  min-width: 3rem;
+  min-height: 3rem;
+  padding: 0 0.4375rem;
   color: var(--chalk);
   font: 600 0.9375rem / 1.2 var(--font-text);
   text-decoration: none;
@@ -459,27 +555,18 @@ main:focus {
   white-space: nowrap;
 }
 
-.shell-switch[aria-current] {
-  box-shadow: 0 3px 8px #00000080, 0 0 0 1.5px var(--gold), 0 0 14px #ffc94d59;
-}
-
+/* The cell of the page you are on (the competitions list, your account) is lit from its lower edge, like a tab. */
+.shell-switch[aria-current],
 .shell-profile[aria-current] {
-  box-shadow: var(--well-edge), 0 0 0 1.5px var(--gold), 0 0 14px #ffc94d59;
+  background: linear-gradient(90deg, #ffd66e00, #ffd66e 30%, #fff6d6 50%, #ffd66e 70%, #ffd66e00) 50% 100% / 86% 2px no-repeat, radial-gradient(ellipse 80% 95% at 50% 118%, #ffc94d59, #ffc94d00 72%);
+  color: var(--gold-hi);
 }
 
-.shell-switch:hover,
-.shell-wallet:hover,
-.shell-profile:hover,
-.shell-lang a:hover {
-  filter: brightness(1.18);
-}
-
-.shell-lang a:hover {
-  color: #fff;
-}
-
-.shell-lang a:focus-visible {
-  outline-offset: -3px;
+/* Beside the tray, at its height. */
+.shell-signin {
+  flex: none;
+  min-height: 3rem;
+  border-radius: 12px;
 }
 
 /* ---------- Sub-tabs: a segmented toggle in a well, for any page ---------- */
@@ -566,18 +653,20 @@ main > p,
 }
 
 /* ---------- Title band ---------- */
-/* The page's name on a trough cut under the bar, edge to edge: darker than the bar and than any content panel, lit
-   from the bar's lip, the name in caps of the display face, its sub-line on a seal. The band is drawn on a pseudo
-   element as wide as the screen, so the title itself stays in the page column.
-   A page that draws its own title plate opts out: its root class is listed here (or it carries `.own-title`). */
+/* The page's name on a trough cut under the bar, edge to edge: darker than the bar and than any content panel, in
+   the bar's cast shadow, etched with a fine hatch; the name in caps of the display face on the shell's left line,
+   its sub-line on a gold tag as tall as the capitals. The band is drawn on a pseudo element as wide as the screen.
+   A page that draws its own title plate opts out: its root class is listed here (or it carries `.own-title`).
+   The band's right-hand slot: a page fills it with one `.title-aside` element placed first in its content (a `small`
+   label and a `b` value, or anything else); from 45rem up it sits in the band, on a phone it follows it. */
 :where(body:not(:has(.rk, .stage, .vault, .forge, .own-title)) main) > h1 {
   position: relative;
   isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  min-height: 3.75rem;
+  gap: var(--space-2) 0.75rem;
+  min-height: var(--band);
   margin: calc(-1 * var(--space-4)) 0 var(--space-1);
   padding: 0.75rem 0 0.625rem;
   color: #f1f0fb;
@@ -592,21 +681,44 @@ main > p,
   position: absolute;
   inset: 0 calc(50% - 50vw);
   z-index: -1;
-  background: linear-gradient(#000008c7, #00000800 0.875rem), radial-gradient(ellipse 34rem 4.5rem at 50% 0, #7f8dff2b, #7f8dff00 72%), repeating-linear-gradient(115deg, #ffffff07 0 1px, #ffffff00 1px 6px), linear-gradient(#0b0d24, #14173a);
-  box-shadow: inset 0 -1px 0 #9aa0e04d, 0 1px 0 #04050d, 0 12px 20px -10px #000008;
+  background: linear-gradient(#000008f2, #00000899 5px, #00000800 1.25rem), radial-gradient(ellipse 38rem 5rem at 30% 0, #7f8dff33, #7f8dff00 72%), repeating-linear-gradient(115deg, #ffffff17 0 1px, #ffffff00 1px 3px, #00000852 3px 4px, #00000800 4px 7px), linear-gradient(#0d0f29, #171a40);
+  box-shadow: inset 0 -1px 0 #9aa0e059, inset 0 -2px 0 #04050d, 0 1px 0 #04050d, 0 12px 20px -10px #000008;
 }
 
 :where(body:not(:has(.rk, .stage, .vault, .forge, .own-title)) main) > h1 small {
   display: inline-flex;
+  align-items: center;
+  height: 1.42em;
   margin: 0;
-  padding: 0.3125rem 0.625rem 0.25rem;
-  border-radius: 6px;
-  background: linear-gradient(#04050d, #0f1130);
-  box-shadow: inset 0 2px 4px #000, inset 0 0 0 1px #ffd66e66, 0 1px 0 #ffffff29;
-  color: #ffe9a3;
-  font: 800 0.9375rem / 1 var(--font-card);
+  padding: 0.0625em 0.7em 0 0.6em;
+  clip-path: polygon(0 0, calc(100% - 0.45em) 0, 100% 0.45em, 100% 100%, 0 100%);
+  background: var(--gold-plate);
+  color: #241700;
+  font: 900 0.5em / 1 var(--font-card);
+  letter-spacing: 0.1em;
+  text-shadow: 0 1px 0 #ffffff80;
+}
+
+.title-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.title-aside small {
+  color: #c9cdf2;
+  font: 800 0.875rem / 1 var(--font-card);
   letter-spacing: 0.12em;
-  text-shadow: none;
+  text-transform: uppercase;
+}
+
+.title-aside b {
+  color: var(--gold-hi);
+  font: 900 1.75rem / 1 var(--font-card);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 0 #6a4105, 0 0 12px #ffc94d80;
 }
 
 /* Plain-language lists (the privacy policy): bullets come back, which the global reset removes. */
@@ -664,8 +776,8 @@ main > p,
 
 /* ---------- Competition tabs ---------- */
 /* A bottom bar on phones (the same plate, clear of the home indicator); a rail under the header on tablets; inside
-   the header's bar on wide screens. Tabs that are not the current one sit at 60%. The current one is gold and
-   carries a drawn mark on the edge that faces the page. */
+   the header's bar, right after the brand, on wide screens. The current tab is a lit plate: gold, with a bar on the
+   edge that faces the page and light rising from it. The others are a clear lavender and take a plate on hover. */
 .tabs {
   position: fixed;
   inset: auto 0 0;
@@ -674,7 +786,7 @@ main > p,
   padding-bottom: max(4px, env(safe-area-inset-bottom));
   background: var(--metal-bar);
   background-blend-mode: var(--metal-blend);
-  box-shadow: inset 0 1px 0 #ffffff8f, inset 0 2px 0 #ffffff1c, 0 -1px 0 #000, 0 -10px 22px #000008b3;
+  box-shadow: inset 0 1px 0 #ffffffe6, inset 0 2px 0 #ffffff38, 0 -1px 0 #000, 0 -3px 0 #00000899, 0 -12px 22px -4px #000008e6;
 }
 
 .tabs ul {
@@ -692,14 +804,15 @@ main > p,
   gap: 4px;
   min-height: 3.5rem;
   padding: 3px 1px;
-  border-radius: var(--shell-radius);
-  color: #d9dcffa6;
+  border-radius: 0 0 var(--shell-radius) var(--shell-radius);
+  color: #c9cdf2;
   font: 800 0.8125rem / 1 var(--font-card);
   letter-spacing: 0.05em;
   text-decoration: none;
   text-shadow: 0 1px 0 #000a;
   text-transform: uppercase;
   white-space: nowrap;
+  transition: color 0.15s, background-color 0.15s;
 }
 
 .tabs .icon {
@@ -711,39 +824,39 @@ main > p,
    layout only: there the tabs are labels alone.) */
 @supports ((mask-image: none) or (-webkit-mask-image: none)) {
   @media (max-width: 74.99rem) {
-  .tabs a:is([href$="/lineup"], [href*="/weeks/"], [href$="/ranking"], [href$="/cards"], [href$="/packs"]) > .icon {
-    display: none;
-  }
+    .tabs a:is([href$="/lineup"], [href*="/weeks/"], [href$="/ranking"], [href$="/cards"], [href$="/packs"]) > .icon {
+      display: none;
+    }
 
-  .tabs a:is([href$="/lineup"], [href*="/weeks/"], [href$="/ranking"], [href$="/cards"], [href$="/packs"])::before {
-    content: "";
-    width: 1.5rem;
-    height: 1.5rem;
-    background: currentColor;
-    -webkit-mask: url("/textures/shell-glyphs.svg") calc(var(--g) * 20%) 0 / 600% 100% no-repeat;
-    mask: url("/textures/shell-glyphs.svg") calc(var(--g) * 20%) 0 / 600% 100% no-repeat;
-  }
+    .tabs a:is([href$="/lineup"], [href*="/weeks/"], [href$="/ranking"], [href$="/cards"], [href$="/packs"])::before {
+      content: "";
+      width: 1.5rem;
+      height: 1.5rem;
+      background: currentColor;
+      -webkit-mask: url("/textures/shell-glyphs.svg") calc(var(--g) * 20%) 0 / 600% 100% no-repeat;
+      mask: url("/textures/shell-glyphs.svg") calc(var(--g) * 20%) 0 / 600% 100% no-repeat;
+    }
 
-  .tabs a[href*="/weeks/"] {
-    --g: 1;
-  }
+    .tabs a[href*="/weeks/"] {
+      --g: 1;
+    }
 
-  .tabs a[href$="/ranking"] {
-    --g: 2;
-  }
+    .tabs a[href$="/ranking"] {
+      --g: 2;
+    }
 
-  .tabs a[href$="/cards"] {
-    --g: 3;
-  }
+    .tabs a[href$="/cards"] {
+      --g: 3;
+    }
 
-  .tabs a[href$="/packs"] {
-    --g: 4;
-  }
+    .tabs a[href$="/packs"] {
+      --g: 4;
+    }
 
-  .tabs a[aria-current]::before {
-    background: linear-gradient(#fff1bd, #f6c844 55%, #c98a12);
-    filter: drop-shadow(0 0 5px #ffc94dbf);
-  }
+    .tabs a[aria-current]::before {
+      background: linear-gradient(#fff1bd, #f6c844 55%, #c98a12);
+      filter: drop-shadow(0 0 5px #ffc94dbf);
+    }
   }
 }
 
@@ -757,11 +870,17 @@ main > p,
 }
 
 .tabs a:hover {
+  background-color: #ffffff14;
   color: #fff;
 }
 
+.tabs a:active {
+  transform: translateY(1px);
+}
+
 .tabs a[aria-current] {
-  background: radial-gradient(ellipse 72% 78% at 50% 0, #ffc94d47, #ffc94d00 72%);
+  background: radial-gradient(ellipse 78% 90% at 50% 0, #ffc94d73, #ffc94d00 72%), linear-gradient(#ffffff26, #ffffff0a);
+  box-shadow: inset 1px 0 0 #ffffff24, inset -1px 0 0 #ffffff24, inset 0 -1px 0 #ffffff24;
   color: var(--gold-hi);
   text-shadow: 0 1px 0 #000a, 0 0 12px #ffc94d8c;
 }
@@ -770,21 +889,48 @@ main > p,
   filter: drop-shadow(0 0 5px #ffc94d);
 }
 
-/* The mark of the current tab: a gold bar on the bar's edge towards the page. */
+/* The mark of the current tab: a gold bar on the bar's edge towards the page. It is struck in when the page opens. */
 .tabs a[aria-current]::after {
   content: "";
   position: absolute;
   top: -5px;
-  right: 16%;
-  left: 16%;
+  right: 8%;
+  left: 8%;
   height: 3px;
   border-radius: 0 0 3px 3px;
   background: linear-gradient(90deg, #ffd66e00, #ffd66e 18%, #fff6d6 50%, #ffd66e 82%, #ffd66e00);
   box-shadow: 0 0 10px #ffc94d, 0 2px 14px #ffc94d99;
+  animation: shell-mark 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@keyframes shell-mark {
+  from {
+    opacity: 0;
+    transform: scaleX(0.25);
+  }
+}
+
+/* Something waits behind a tab: a warm core in a dark ring and a gold ring, breathing. */
+@keyframes shell-pulse {
+  50% {
+    box-shadow: 0 0 0 2px #0a0b1e, 0 0 0 3.5px var(--gold-hi), 0 0 9px 5px #ffc94dcc;
+  }
 }
 
 .tabs a:focus-visible {
   outline-offset: -3px;
+}
+
+/* Moving between pages: where the browser can, the new page cross-fades in under the bar instead of blinking. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.18s;
+  }
 }
 
 /* Room for the bar under the footer; everywhere when :has() is not supported. */
@@ -833,6 +979,7 @@ main > p,
 
 .button:active {
   filter: brightness(0.94);
+  transform: translateY(1px);
 }
 
 /* The primary action: gold. One per screen. */
@@ -877,8 +1024,10 @@ main > p,
   cursor: default;
 }
 
-.button[aria-disabled="true"]:hover {
+.button[aria-disabled="true"]:hover,
+.button[aria-disabled="true"]:active {
   filter: none;
+  transform: none;
 }
 
 .actions {
@@ -1056,17 +1205,18 @@ h3 {
 .badge {
   position: absolute;
   top: 1px;
-  left: calc(50% + 6px);
-  min-width: 18px;
-  padding: 0 4px;
-  background: linear-gradient(#ffa99b, var(--signal) 60%);
-  border-radius: 9px;
-  box-shadow: 0 0 0 2px #1a1c40, 0 0 8px #ff7a6699;
-  color: var(--signal-ink);
-  font: 700 0.6875rem / 18px var(--font-text);
+  left: calc(50% + 11px);
+  min-width: 19px;
+  padding: 0 5px;
+  background: radial-gradient(circle at 35% 28%, #ffd9d2, #ff7a66 48%, #e0503c);
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #0a0b1e, 0 0 0 3.5px var(--gold), 0 0 4px 4px #ffc94d40;
+  color: #2a0700;
+  font: 800 0.75rem / 19px var(--font-text);
   letter-spacing: 0;
   text-align: center;
   text-shadow: none;
+  animation: shell-pulse 2.4s ease-in-out infinite;
 }
 
 .check {
@@ -1098,6 +1248,7 @@ h3 {
   color: var(--muted);
   cursor: default;
   filter: none;
+  transform: none;
 }
 
 @media (max-width: 22.5rem) {
@@ -1107,11 +1258,20 @@ h3 {
   }
 
   .brand-name {
-    font-size: 1.0625rem;
+    font-size: 0.9375rem;
+  }
+
+  .shell-switch {
+    padding-inline: 0.5rem;
   }
 }
 
 @media (min-width: 45rem) {
+  :root {
+    --band: 4.25rem;
+    --shell-line: var(--space-5);
+  }
+
   html {
     scroll-padding-bottom: 0;
   }
@@ -1120,9 +1280,19 @@ h3 {
     font-size: 2.375rem;
   }
 
+  /* The title leaves the page column for the shell's left line: it stands under the brand. */
   :where(body:not(:has(.rk, .stage, .vault, .forge, .own-title)) main) > h1 {
-    min-height: 4.25rem;
+    margin-inline: calc(50% - 50vw + var(--shell-line));
     font-size: 2.125rem;
+  }
+
+  :where(body:not(:has(.rk, .stage, .vault, .forge, .own-title)) main) > .title-aside {
+    position: relative;
+    z-index: 1;
+    align-self: flex-end;
+    flex-wrap: nowrap;
+    height: var(--band);
+    margin: calc(-1 * (var(--band) + var(--space-3) + var(--space-1))) calc(50% - 50vw + var(--shell-line)) var(--space-1) 0;
   }
 
   main {
@@ -1132,11 +1302,10 @@ h3 {
   /* The header spans the screen; the footer lines up with the page column. */
   .site-header {
     gap: var(--space-4);
-    padding-inline: var(--space-5);
   }
 
   .brand-name {
-    font-size: 1.5rem;
+    font-size: 1.375rem;
   }
 
   .brand .brand-mark {
@@ -1150,7 +1319,7 @@ h3 {
     content: "";
     width: 2px;
     height: 2.25rem;
-    margin-left: 0.375rem;
+    margin-left: auto;
     background: linear-gradient(90deg, #04050d 50%, #ffffff33 50%);
   }
 
@@ -1159,7 +1328,7 @@ h3 {
   }
 
   .shell-profile {
-    padding-right: 0.75rem;
+    padding-right: 0.875rem;
   }
 
   .shell-name {
@@ -1200,19 +1369,19 @@ h3 {
     grid-row: 2 / span 3;
   }
 
-  /* A rail cut under the header, edge to edge. */
+  /* A rail cut under the header, edge to edge; its first label starts on the shell's left line. */
   .tabs {
     position: static;
     order: -1;
     margin: calc(-1 * var(--space-4)) calc(50% - 50vw) 0;
-    padding: 0 var(--space-4);
-    background: linear-gradient(#000008a6, #00000800 0.75rem), linear-gradient(#1d2049, #15173a);
+    padding: 0 var(--space-4) 0 calc(var(--shell-line) - var(--space-3));
+    background: linear-gradient(#000008c7, #00000800 0.875rem), linear-gradient(#1d2049, #15173a);
     box-shadow: inset 0 -1px 0 #000, inset 0 -2px 0 #9aa0e02e, 0 8px 16px #000008a6;
   }
 
   .tabs ul {
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     gap: var(--space-1);
   }
 
@@ -1234,7 +1403,8 @@ h3 {
   }
 
   .tabs a[aria-current] {
-    background: radial-gradient(ellipse 70% 64% at 50% 100%, #ffc94d47, #ffc94d00 72%);
+    background: radial-gradient(ellipse 75% 80% at 50% 100%, #ffc94d80, #ffc94d00 72%), linear-gradient(#ffffff1f, #ffffff0a 55%, #ffd66e1f);
+    box-shadow: inset 1px 0 0 #ffffff29, inset -1px 0 0 #ffffff29;
   }
 
   /* The mark moves to the rail's lower edge: it faces the page. */
@@ -1250,17 +1420,20 @@ h3 {
 
   .badge {
     position: static;
+    margin-left: 2px;
   }
 
-  /* The header's wallet carries the number: on the tab one lit pip says "something waits here". */
+  /* The tray's wallet carries the number: on the tab one ringed pip, clear of the label, says "something waits". */
   body:has(.shell-wallet) .tabs .badge {
-    align-self: flex-start;
+    position: absolute;
+    top: calc(50% - 1.1875rem);
+    right: 0;
+    left: auto;
+    width: 10px;
     min-width: 0;
-    width: 9px;
-    height: 9px;
-    margin: 0.875rem 0 0 -0.25rem;
+    height: 10px;
+    margin: 0;
     padding: 0;
-    box-shadow: 0 0 0 2px #1a1c40, 0 0 9px #ff7a66;
     font-size: 0;
   }
 
@@ -1303,14 +1476,20 @@ h3 {
   }
 }
 
-/* Wide enough for one bar: the tabs sit in the header, between our lockup and the cluster. They are labels alone;
-   the current one is tied to the page by a gold bar on the lip and a notch that drops into the title band. */
+/* Wide enough for one bar: the tabs sit in the header, right after our lockup's groove, on the same line as the
+   title below. They are labels alone; the current one is a plate lit from the bar's lip, with a gold bar on the lip
+   and a notch that drops into the title band. */
 @media (min-width: 75rem) {
   :root {
     --bar: 4.5rem;
-    /* What the header keeps on each side of the tabs: the lockup, and the widest cluster of this width. */
-    --shell-left: 19.5rem;
-    --shell-right: 16.5rem;
+    /* The lockup's width (fixed, so the tabs start at the same place whatever font is loaded) and the widest
+       cluster of this width. */
+    --shell-brand: 13.25rem;
+    --shell-right: 18.5rem;
+  }
+
+  .brand {
+    width: var(--shell-brand);
   }
 
   .shell-name {
@@ -1321,17 +1500,16 @@ h3 {
   }
 
   .shell-profile {
-    padding-right: 0.3125rem;
+    padding-right: 0.4375rem;
   }
 
   .tabs {
     position: absolute;
     top: 0;
     right: var(--shell-right);
-    left: var(--shell-left);
+    left: calc(var(--shell-line) + var(--shell-brand) + 0.25rem);
     z-index: 21;
     display: flex;
-    justify-content: safe center;
     height: var(--bar);
     margin: 0;
     padding: 0;
@@ -1340,6 +1518,7 @@ h3 {
   }
 
   .tabs ul {
+    align-items: flex-end;
     gap: 2px;
     min-width: 0;
   }
@@ -1351,7 +1530,9 @@ h3 {
 
   .tabs a {
     min-width: 0;
-    padding-inline: 0.75rem;
+    height: calc(var(--bar) - 9px);
+    padding: 0 0.8125rem 9px;
+    border-radius: 9px 9px 0 0;
     font-size: 1.125rem;
     letter-spacing: 0.05em;
   }
@@ -1360,8 +1541,14 @@ h3 {
     display: none;
   }
 
+  .tabs a:not([aria-current]):hover {
+    background: linear-gradient(#ffffff21, #ffffff0a);
+    box-shadow: inset 0 1px 0 #ffffff4d;
+  }
+
   .tabs a[aria-current] {
-    background: radial-gradient(ellipse 78% 56% at 50% 100%, #ffc94d4d, #ffc94d00 74%);
+    background: radial-gradient(ellipse 78% 82% at 50% 100%, #ffc94d99, #ffc94d00 72%), linear-gradient(#ffffff33, #ffffff12 55%, #ffd66e29);
+    box-shadow: inset 0 1px 0 #ffffffa6, inset 1px 0 0 #ffffff33, inset -1px 0 0 #ffffff33, 0 -8px 20px -10px #ffc94d99;
   }
 
   .tabs a[aria-current]::after {
@@ -1379,16 +1566,18 @@ h3 {
     background: linear-gradient(135deg, #ffd66e00 50%, #ffd66e 50%, #fff1bd);
     filter: drop-shadow(0 3px 5px #ffc94dcc);
     transform: rotate(45deg);
+    animation: none;
   }
 
   body:has(.shell-wallet) .tabs .badge {
-    margin-top: 1.5rem;
+    top: calc(50% - 1.4375rem);
+    right: 2px;
   }
 }
 
 @media (min-width: 87.5rem) {
   :root {
-    --shell-right: 31rem;
+    --shell-right: 33rem;
   }
 
   .shell-name {
@@ -1399,49 +1588,18 @@ h3 {
   }
 
   .shell-profile {
-    padding-right: 0.75rem;
+    padding-right: 0.875rem;
   }
 
   .tabs a {
-    padding-inline: 0.875rem;
+    padding-inline: 0.9375rem;
     font-size: 1.1875rem;
-  }
-
-  /* Spanish labels are a third longer: the name waits for a wider screen. */
-  :lang(es) {
-    --shell-right: 22.5rem;
-  }
-
-  :lang(es) .shell-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip: rect(0, 0, 0, 0);
-  }
-
-  :lang(es) .shell-profile {
-    padding-right: 0.3125rem;
   }
 }
 
 @media (min-width: 100rem) {
-  :lang(es) {
-    --shell-right: 31rem;
-  }
-
-  :lang(es) .shell-name {
-    position: static;
-    width: auto;
-    height: auto;
-    clip: auto;
-  }
-
-  :lang(es) .shell-profile {
-    padding-right: 0.75rem;
-  }
-
   .tabs a {
-    padding-inline: var(--space-4);
+    padding-inline: 1.125rem;
     font-size: 1.25rem;
   }
 }
@@ -1467,12 +1625,18 @@ h3 {
   .badge,
   .tabs a[aria-current],
   .segmented a[aria-current],
-  .shell-switch,
+  .shell-tray,
   .shell-wallet,
   .shell-profile,
   .shell-avatar,
-  .shell-lang a[aria-current] {
+  .shell-lang a[aria-current],
+  main > h1 small {
     border: 2px solid CanvasText;
+  }
+
+  /* A competition's logo keeps its light plate: it is drawn for one. */
+  .shell-logo {
+    forced-color-adjust: none;
   }
 
   .brand-name b {

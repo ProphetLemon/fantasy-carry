@@ -545,12 +545,13 @@ describe('constraints (S5)', () => {
       ['lineup', await browser.get('/c/lec/lineup')],
     ] as const) {
       assert.equal(res.statusCode, 200);
-      // Every same-origin file the page requests, other than card art (champion art, player portraits, ADR 0013, and
-      // team logos, ADR 0014),
+      // Every same-origin file the page requests, other than card art (champion art, player portraits, ADR 0013,
+      // team logos, ADR 0014, and competition logos, ADR 0015),
       // must be one of the counted assets.
       const requested = [...res.body.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? '');
       for (const url of requested) {
-        assert.ok(url.startsWith('/champions/') || url.startsWith('/players/') || url.startsWith('/teams/') || url in assets, `${label}: unexpected request ${url}`);
+        const art = ['/champions/', '/players/', '/teams/', '/competitions/'].some((dir) => url.startsWith(dir));
+        assert.ok(art || url in assets, `${label}: unexpected request ${url}`);
       }
       // NFR-PERF-3 is a transfer budget: everything a first visit transfers, compressed (the font already is), card
       // art excluded. (An earlier extra check on uncompressed HTML+CSS+JS was stricter than the requirement and was

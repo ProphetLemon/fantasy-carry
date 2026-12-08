@@ -246,6 +246,22 @@ const e0: ElementSpec = {
     { url: lec('lineup'), lang: 'es', viewports: ['mobile', 'laptop', 'desktop'], shots: [{ name: 'lineup-top-es', clip: ['#vc-top'], pad: 0, viewports: ['laptop', 'desktop'], actions: [topStrip(220)] }, { name: 'phone-bar-es', clip: ['.tabs'], pad: 10, keepFixed: true, viewports: ['mobile'] }] },
     // A newcomer: nothing unopened but the welcome pack, a short name.
     { url: lec('packs'), as: 'casual', viewports: ['mobile', 'desktop'], shots: [{ name: 'packs-top-casual', clip: ['#vc-top'], pad: 0, viewports: ['desktop'], actions: [topStrip(220)] }, { name: 'packs-first-screen-casual', viewportOnly: true, viewports: ['mobile'] }] },
+    {
+      // Design preview only: the band's right-hand slot (`.title-aside`) filled the way a page would fill it.
+      url: lec('packs'),
+      viewports: ['mobile', 'desktop'],
+      shots: [
+        {
+          name: 'band-slot-preview',
+          clip: ['#vc-top'],
+          pad: 0,
+          actions: [
+            { do: 'eval', script: "document.querySelector('main > h1').insertAdjacentHTML('afterend', '<p class=\"title-aside\"><small>Next pack in</small> <b>3d 04h</b></p>')" },
+            topStrip(220),
+          ],
+        },
+      ],
+    },
     // Signed in, outside a competition: the switch is the plain link, there are no tabs and no wallet.
     { url: '/competitions', viewports: ['mobile', 'desktop'], shots: [{ name: 'competitions-top', clip: ['#vc-top'], pad: 0, actions: [topStrip(220)] }] },
     { url: '/account', viewports: ['desktop'], shots: [{ name: 'account-top', clip: ['#vc-top'], pad: 0, actions: [topStrip(220)] }] },
