@@ -895,6 +895,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         share: number;
         /** The slot that scored the most (and more than nothing). */
         best: boolean;
+        /** One of the three highest scores (ties included), above nothing. */
+        top: boolean;
         /** Tier of the slot's card as the lineup holds it, 1 to 5 (the lineup page's rule); null for an empty slot. */
         tier: number | null;
       }[] = [];
@@ -924,6 +926,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             ? new Map<number, CoachSubtitle>()
             : await loadCoachSubtitles(db, { tournamentId, teamIds: [coachTeamId], at: week.lockAt ?? clock });
         const top = score.slots.reduce((a, b) => (b.points > a.points ? b : a));
+        const third = score.slots.map((s) => s.points).sort((a, b) => b - a)[2] ?? 0;
         if (top.points > 0) best = { label: t(`slot.${top.slot}`), points: `+${formatPoints(top.points, lang)}` };
         rows = score.slots.map((s) => {
           const isPlayer = s.slot !== 'Coach';
@@ -940,6 +943,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             teamLogo: teamLogoOf(logos, isPlayer ? player?.teamName : s.cardId === null ? null : names.teams.get(s.cardId)),
             share: top.points > 0 ? Math.round((Math.max(0, s.points) / top.points) * 100) : 0,
             best: top.points > 0 && s === top,
+            top: s.points > 0 && s.points >= third,
             tier: s.cardId === null ? null : tierNumber(lineup.slotTiers[s.slot] ?? 'gray'),
           };
         });
