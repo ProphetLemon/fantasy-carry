@@ -25,6 +25,17 @@ Branch: `feat/aaa-visual` (from `feat/m4-public-beta`) · Delivery: `ask-on-risk
 
 ## Log
 
+- L28 (2026-12-08 night, parent):
+  - **Merged:** E0 r10, E3 r10, E6 r9, E7 r5.
+  - **Not merged:** E1 r16, which lost slightly to r15. E1 r17 runs on the new branch `aaa/e1-r17`, cut from r15, and ports r16's `--card-portrait-scale` switch and coach frame.
+  - **`feat/aaa-visual` 9df683f:** 1187/1187 tests, typecheck clean.
+  - **Running:**
+    - E1 r17: `ses_db2d6b09dffeggVdhlN0LthDq8`.
+    - E8 r6: fresh session `ses_da9a801abffe0p9y7bBcqJYuLU`.
+    - E4 r4: fresh session `ses_da9a068caffeWNx7x37MgrhONa`.
+  - **Queue:**
+    - E2 r10, after E1 r17 for the portrait-scale switch;
+    - E0 r11, E3 r11, E5 r9, E6 r10, E7 r6.
 - L27 (2026-12-08 evening, parent):
   - **Merged into `feat/aaa-visual`:** E1 r14 and r15, E5 r8, E2 r9. Head d43bc0d: 1181/1181 tests, typecheck clean.
   - **Not merged:** E0 r8 and r9, each lost the head-to-head to the shipped r7 by a slight margin. E0 r10 runs on the new branch `aaa/e0-r10`, cut from `feat/aaa-visual`; r8 and r9 stay on `aaa/e0`.
