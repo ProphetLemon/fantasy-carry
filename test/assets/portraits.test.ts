@@ -131,7 +131,7 @@ describe('downloadPortraits', () => {
       log: quiet,
     });
 
-    assert.deepEqual(result, { total: 6, withImage: 4, withThumbnail: 3, ready: 2, downloaded: 2, kept: 0, failed: 1, bytes: result.bytes });
+    assert.deepEqual(result, { total: 6, withImage: 4, withThumbnail: 3, ready: 2, downloaded: 2, kept: 0, failed: 1, bytes: result.bytes, framed: 0 });
     assert.ok(result.bytes > 0);
     assert.equal(queries.length, 1);
     assert.match(queries[0]!.tables, /^PlayerImages=/);
@@ -265,5 +265,81 @@ describe('downloadPortraits', () => {
     };
     await assert.rejects(downloadPortraits({ pages: ['A'], client: broken, fetch: fakeFetch().fn, outDir: out, config: enabled, log: quiet }), /Leaguepedia is down/);
     assert.equal(await readFile(join(out, 'manifest.json'), 'utf8'), before);
+  });
+});
+
+describe('portrait framing (eye line and head size, measured at build)', () => {
+  /** A 64×64 alpha mask of a bust: the head (rows `top`…27, 20 wide), the neck (28…31, 12 wide), the shoulders. */
+  function bust(top = 6): Uint8Array {
+    const size = 64;
+    const mask = new Uint8Array(size * size);
+    for (let y = top; y < size; y += 1) {
+      const width = y < 28 ? 20 : y < 32 ? 12 : 56;
+      const left = Math.floor((size - width) / 2);
+      mask.fill(255, y * size + left, y * size + left + width);
+    }
+    return mask;
+  }
+
+  test('each downloaded portrait gets its eye line, head width and head top in the manifest', async () => {
+    const out = join(dir, 'framed');
+    const { client } = fakeClient({ Caps: 'Caps.png', Upset: 'Upset.png', Flat: 'Flat.png' }, { 'Caps.png': thumb('Caps.png'), 'Upset.png': thumb('Upset.png'), 'Flat.png': thumb('Flat.png') });
+    const read: { file: string; size: number }[] = [];
+    const masks = new Map<string, Uint8Array | null>();
+    const result = await downloadPortraits({
+      pages: ['Caps', 'Upset', 'Flat'],
+      client,
+      fetch: fakeFetch().fn,
+      outDir: out,
+      config: enabled,
+      log: quiet,
+      readAlpha: async (file, size) => {
+        read.push({ file, size });
+        const manifest = await readManifest(out);
+        const page = Object.keys(manifest.players).find((key) => file.endsWith(manifest.players[key]!.file));
+        if (!masks.has(page!)) masks.set(page!, page === 'Caps' ? bust() : page === 'Flat' ? new Uint8Array(size * size).fill(255) : null);
+        return masks.get(page!)!;
+      },
+    });
+    const { players } = await readManifest(out);
+    const frame = players['Caps']!.frame ?? assert.fail('Caps is framed');
+    // 400×500: the chin at row 28.5 of 64, the head 20 of 64 wide, the eyes 0.42 head widths above the chin.
+    assert.ok(Math.abs(frame.eye - (222.66 - 0.42 * 125) / 500) < 0.002, `eye ${frame.eye}`);
+    assert.ok(Math.abs(frame.head - 0.3125) < 0.002, `head ${frame.head}`);
+    assert.ok(Math.abs(frame.top - 6 / 64) < 0.002, `top ${frame.top}`);
+    assert.equal(players['Upset']!.frame, undefined, 'no mask, no frame: the card keeps its default framing');
+    assert.equal(players['Flat']!.frame, undefined, 'an opaque picture has no bust to measure');
+    assert.equal(result.framed, 1);
+    assert.ok(read.every(({ file, size }) => file.startsWith(out) && size === 64));
+    assert.deepEqual(parsePortraitManifest(await readManifest(out)).get('Caps')?.frame, frame, 'the app reads the frame back');
+  });
+
+  test('without a mask reader, with the kill switch off or for a withheld page, nothing is measured', async () => {
+    const { client } = fakeClient({ Caps: 'Caps.png' }, { 'Caps.png': thumb('Caps.png') });
+    const out = join(dir, 'unframed');
+    const plain = await downloadPortraits({ pages: ['Caps'], client, fetch: fakeFetch().fn, outDir: out, config: enabled, log: quiet });
+    assert.equal(plain.framed, 0);
+    assert.equal((await readManifest(out)).players['Caps']!.frame, undefined);
+    let calls = 0;
+    const readAlpha = async () => {
+      calls += 1;
+      return null;
+    };
+    await downloadPortraits({ pages: ['Caps'], client, fetch: fakeFetch().fn, outDir: join(dir, 'off'), config: { enabled: false, withhold: new Set() }, log: quiet, readAlpha });
+    await downloadPortraits({ pages: ['Caps'], client, fetch: fakeFetch().fn, outDir: join(dir, 'held'), config: { enabled: true, withhold: new Set(['Caps']) }, log: quiet, readAlpha });
+    assert.equal(calls, 0);
+  });
+
+  test('parsePortraitManifest keeps a valid frame and drops a malformed one', () => {
+    const entry = { file: '0123456789abcdef.webp', width: 400, height: 400, source: 'x.png' };
+    const parsed = parsePortraitManifest({
+      players: {
+        Good: { ...entry, frame: { eye: 0.31, head: 0.3, top: 0.05 } },
+        Bad: { ...entry, frame: { eye: 'high', head: 2, top: -1 } },
+      },
+    });
+    assert.deepEqual(parsed.get('Good')?.frame, { eye: 0.31, head: 0.3, top: 0.05 });
+    assert.ok(parsed.has('Bad'), 'the portrait itself stays');
+    assert.equal(parsed.get('Bad')?.frame, undefined);
   });
 });

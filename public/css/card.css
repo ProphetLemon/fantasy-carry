@@ -27,7 +27,7 @@
   --metal: linear-gradient(135deg, #ffffff 0%, #b4bac6 10%, #5f6571 36%, #cfd4dc 52%, #3d414b 76%, #7f8591 100%);
   --metal-map: url("/textures/brushed.webp") 0 0 / 9rem 3rem;
   --metal-blend: hard-light;
-  --spec: 0.8;
+  --spec: 0.3;
   --lip: rgba(255, 255, 255, 0.92);
   --bezel: #9aa1ae;
   --trim: linear-gradient(90deg, #555b68, #eef1f5 26%, #979eac 56%, #454a56);
@@ -68,6 +68,8 @@
   --tint: 8 9 22;
   --window-holo: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
   --streak: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
+  --wash: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
+  --wash-h: 205;
 }
 
 /* Enamel: glass fused into a channel of the bezel. It sits lower than the metal (the rim throws a shadow into
@@ -89,7 +91,7 @@
   --lip: rgba(230, 245, 236, 0.85);
   --bezel: #8e9c95;
   --trim: linear-gradient(90deg, #3c4742, #d6e2db 26%, #7f8d86 56%, #2f3935);
-  --inlay: linear-gradient(135deg, #3f9a74 0%, #17624a 20%, #0a3a2b 52%, #05241a 82%, #0a3024 100%);
+  --inlay: url("/textures/scroll.svg") 0 0 / 0.6rem 0.38rem, linear-gradient(135deg, #3f9a74 0%, #17624a 20%, #0a3a2b 52%, #05241a 82%, #0a3024 100%);
   --ink-b: #b4e8d0;
   --ink-c: #63c39b;
   --stage: radial-gradient(ellipse 88% 82% at 50% 38%, rgba(8, 9, 24, 0) 42%, rgba(8, 9, 24, 0.82) 100%), radial-gradient(ellipse 62% 56% at 50% 38%, rgba(255, 255, 255, 0.1) 0, rgba(84, 190, 140, 0.4) 24%, rgba(14, 31, 23, 0) 74%);
@@ -103,7 +105,7 @@
   --rays: 0.24;
   --backdrop: linear-gradient(rgba(10, 11, 28, 0.8), rgba(10, 11, 28, 0.8)), url("/textures/guilloche.svg") 50% 40% / 150% no-repeat;
   --gem: 0.7em;
-  --spec: 0.42;
+  --spec: 0.75;
   --tint: 3 16 11;
 }
 
@@ -126,7 +128,7 @@
   --plate: #0a1330;
   --plate-shine: 0.11;
   --crest: url("/textures/crest-silver.svg");
-  --crest-w: 34cqi;
+  --crest-w: 40cqi;
   --backdrop: linear-gradient(rgba(10, 11, 28, 0.8), rgba(10, 11, 28, 0.8)), url("/textures/guilloche.svg") 50% 40% / 150% no-repeat;
   --gem: 0.78em;
   --spec: 1;
@@ -153,14 +155,14 @@
   --plate-shine: 0.13;
   --holo: linear-gradient(104deg, rgba(0, 0, 0, 0) 38%, rgba(110, 205, 255, 0.3) 45%, rgba(255, 255, 255, 0.4) 49%, rgba(150, 120, 255, 0.3) 54%, rgba(0, 0, 0, 0) 61%) calc(70% + var(--mx, 0) * -45%) 50% / 240% 100% no-repeat;
   --crest: url("/textures/crest-silver.svg");
-  --crest-w: 46cqi;
+  --crest-w: 50cqi;
   --plate-holo: linear-gradient(104deg, rgba(0, 0, 0, 0) 38%, rgba(110, 205, 255, 0.13) 45%, rgba(255, 255, 255, 0.2) 49%, rgba(150, 120, 255, 0.14) 54%, rgba(0, 0, 0, 0) 61%) calc(70% + var(--mx, 0) * -45%) 50% / 240% 100% no-repeat;
   --inlay-gloss: linear-gradient(112deg, rgba(255, 255, 255, 0) 31.5%, rgba(255, 255, 255, 0.95) 33.5%, rgba(255, 255, 255, 0) 36%);
   --backdrop: linear-gradient(rgba(10, 11, 28, 0.8), rgba(10, 11, 28, 0.8)), url("/textures/guilloche.svg") 50% 40% / 150% no-repeat;
   --gem: 0.88em;
   --tint: 16 8 38;
   --window-holo: linear-gradient(115deg, rgba(0, 0, 0, 0) 52%, rgba(110, 205, 255, 0.15) 56.5%, rgba(255, 255, 255, 0.2) 59.5%, rgba(190, 140, 255, 0.15) 62.5%, rgba(0, 0, 0, 0) 67%) calc(50% + var(--mx, 0) * -45%) 50% / 220% 100% no-repeat;
-  --streak: linear-gradient(125deg, rgba(255, 255, 255, 0) 13%, rgba(255, 255, 255, 0.9) 14.5%, rgba(255, 255, 255, 0) 16.5%, rgba(255, 255, 255, 0) 81%, rgba(255, 255, 255, 0.55) 82.5%, rgba(255, 255, 255, 0) 84%);
+  --streak: linear-gradient(125deg, rgba(255, 255, 255, 0) 13%, rgba(255, 255, 255, 0.9) 14.5%, rgba(255, 255, 255, 0) 16.5%);
 }
 
 /* Gold is solid: the same fall of light as every other frame, under horizontal brushing, a hot edge, a groove half
@@ -195,14 +197,14 @@
   --holo: linear-gradient(104deg, rgba(0, 0, 0, 0) 36%, rgba(255, 150, 110, 0.4) 43%, rgba(255, 255, 255, 0.55) 48%, rgba(150, 255, 225, 0.38) 53%, rgba(190, 160, 255, 0.3) 58%, rgba(0, 0, 0, 0) 65%) calc(70% + var(--mx, 0) * -45%) 50% / 240% 100% no-repeat;
   --sparkle: url("/textures/sparkle.svg");
   --etch: url("/textures/scroll.svg") 0 0 / 0.8rem 0.5rem;
-  --crest-w: 56cqi;
+  --crest-w: 58cqi;
   --crown: url("/textures/crown.svg");
   --feet: url("/textures/feet-gold.svg");
   --backdrop: linear-gradient(rgba(10, 11, 28, 0.8), rgba(10, 11, 28, 0.8)), url("/textures/guilloche.svg") 50% 40% / 150% no-repeat;
   --gem: 1em;
   --plate-holo: linear-gradient(104deg, rgba(0, 0, 0, 0) 38%, rgba(255, 170, 110, 0.3) 45%, rgba(255, 255, 255, 0.5) 49%, rgba(150, 255, 225, 0.3) 54%, rgba(0, 0, 0, 0) 61%) calc(70% + var(--mx, 0) * -45%) 50% / 240% 100% no-repeat;
   --tint: 20 12 3;
-  --streak: linear-gradient(125deg, rgba(255, 255, 255, 0) 13%, rgba(255, 255, 255, 0.95) 14.5%, rgba(255, 255, 255, 0) 16.5%, rgba(255, 255, 255, 0) 81%, rgba(255, 255, 255, 0.6) 82.5%, rgba(255, 255, 255, 0) 84%);
+  --streak: linear-gradient(125deg, rgba(255, 255, 255, 0) 13%, rgba(255, 255, 255, 0.95) 14.5%, rgba(255, 255, 255, 0) 16.5%);
 }
 
 /* A coach card is framed in dark iron with gold trim, in no tier's metal; its tier is told by the ornament, the
@@ -272,7 +274,7 @@
   /* The metal. From the top: the specular band (it slides as the card turns), the hot spot of the key light, the
      fall of the light across the card, the material map, the metal itself. Only the bezel shows it: the inlay,
      the window, the plate and the housing cover the rest. */
-  background: var(--etch), var(--streak), linear-gradient(104deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, var(--spec)) 48.5%, rgba(255, 255, 255, calc(var(--spec) * 0.5)) 52%, rgba(255, 255, 255, 0) 62%) calc(30% + var(--mx, 0) * -42%) 50% / 240% 100% no-repeat, var(--holo), radial-gradient(ellipse 46% 30% at 4% 3%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.3) 38%, rgba(255, 255, 255, 0) 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.62) 100%), var(--metal-map), var(--metal);
+  background: var(--etch), var(--streak), linear-gradient(135deg, rgba(255, 255, 255, 0) 8%, rgba(255, 255, 255, var(--spec)) 17%, rgba(255, 255, 255, calc(var(--spec) * 0.35)) 22%, rgba(255, 255, 255, 0) 34%) calc(var(--mx, 0) * -30%) calc(var(--my, 0) * -30%) / 170% 170% no-repeat, var(--holo), radial-gradient(ellipse 46% 30% at 4% 3%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.3) 38%, rgba(255, 255, 255, 0) 70%), linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.62) 100%), var(--metal-map), var(--metal);
   background-blend-mode: normal, normal, normal, normal, normal, normal, var(--metal-blend), normal;
   border-radius: 0 0 var(--round) var(--round);
   /* The hot top edge, the lit left edge, the shaded right and bottom edges. */
@@ -375,9 +377,9 @@
   right: 0;
   left: 0;
   width: var(--crest-w);
-  aspect-ratio: 120 / 20;
+  aspect-ratio: 120 / 24;
   margin-inline: auto;
-  background: var(--sparkle) 50% 30% / 16% auto no-repeat, var(--crest) 50% 0 / 100% auto no-repeat;
+  background: var(--sparkle) 50% 30% / 16% auto no-repeat, var(--crest) 50% 0 / 100% 100% no-repeat;
   filter: drop-shadow(0 0.1rem 0.1rem rgba(0, 0, 0, 0.85));
 }
 
@@ -408,11 +410,11 @@
   margin-bottom: calc(-1 * var(--over));
   padding-bottom: var(--over);
   overflow: hidden;
-  background: var(--holo), var(--stage), var(--backdrop), linear-gradient(180deg, #1c1f42 0%, #0a0b1c 100%);
+  background: var(--holo), var(--wash), var(--stage), var(--backdrop), linear-gradient(180deg, #1c1f42 0%, #0a0b1c 100%);
   background-clip: content-box;
-  -webkit-mask: linear-gradient(225deg, transparent var(--cut), #000 calc(var(--cut) + 0.7px)), linear-gradient(135deg, transparent var(--cut), #000 calc(var(--cut) + 0.7px));
+  -webkit-mask: linear-gradient(225deg, transparent var(--cut), #000 calc(var(--cut) + 0.7px)), linear-gradient(135deg, transparent var(--cut), #000 calc(var(--cut) + 0.7px)), linear-gradient(to bottom, #000 calc(100% - var(--over) * 1.6), rgba(0, 0, 0, 0) calc(100% - var(--over) * 0.3));
   -webkit-mask-composite: source-in;
-  mask: linear-gradient(225deg, transparent var(--cut), #000 calc(var(--cut) + 0.7px)) intersect, linear-gradient(135deg, transparent var(--cut), #000 calc(var(--cut) + 0.7px));
+  mask: linear-gradient(225deg, transparent var(--cut), #000 calc(var(--cut) + 0.7px)) intersect, linear-gradient(135deg, transparent var(--cut), #000 calc(var(--cut) + 0.7px)) intersect, linear-gradient(to bottom, #000 calc(100% - var(--over) * 1.6), rgba(0, 0, 0, 0) calc(100% - var(--over) * 0.3));
 }
 
 .card-body > * {
@@ -456,7 +458,7 @@
   position: absolute;
   inset: 0 0 var(--over);
   z-index: 4;
-  background: linear-gradient(225deg, transparent var(--cut), var(--lip) var(--cut), var(--bezel) calc(var(--cut) + 1px), var(--bezel) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0.6) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0) calc(var(--cut) + 7px)), linear-gradient(135deg, transparent var(--cut), var(--lip) var(--cut), var(--bezel) calc(var(--cut) + 1px), var(--bezel) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0.7) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0) calc(var(--cut) + 9px)), var(--corner) 50% calc(100% - 2px) / calc(100% - 9px) auto no-repeat, var(--window-holo), radial-gradient(ellipse 78% 72% at 50% 36%, rgb(var(--tint) / 0) 50%, rgb(var(--tint) / 0.62) 100%), linear-gradient(to bottom, rgb(var(--tint) / 0.32) 0, rgb(var(--tint) / 0) 16%, rgb(var(--tint) / 0) 40%, rgb(var(--tint) / 0.5) 64%, rgb(var(--tint) / 0.9) 88%, rgb(var(--tint) / 0.96) 100%);
+  background: linear-gradient(225deg, transparent var(--cut), var(--lip) var(--cut), var(--bezel) calc(var(--cut) + 1px), var(--bezel) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0.6) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0) calc(var(--cut) + 7px)), linear-gradient(135deg, transparent var(--cut), var(--lip) var(--cut), var(--bezel) calc(var(--cut) + 1px), var(--bezel) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0.7) calc(var(--cut) + 2.5px), rgba(0, 0, 0, 0) calc(var(--cut) + 9px)), var(--corner) 50% calc(100% - 2px) / calc(100% - 9px) auto no-repeat, var(--window-holo), radial-gradient(ellipse 94% 88% at 50% 40%, rgb(var(--tint) / 0) 62%, rgb(var(--tint) / 0.55) 100%), linear-gradient(to bottom, rgb(var(--tint) / 0.28) 0, rgb(var(--tint) / 0) 14%, rgb(var(--tint) / 0) 64%, rgb(var(--tint) / 0.42) 82%, rgb(var(--tint) / 0.86) 100%);
   box-shadow: inset 0 1.5px 0 #000, inset 1.5px 0 0 #000, inset -1.5px 0 0 #000, inset 0 2.5px 0 var(--lip), inset 4px 0 0 var(--bezel), inset -4px 0 0 var(--bezel), inset 0 4px 0 var(--bezel), inset 5px 0 0 rgba(0, 0, 0, 0.75), inset -5px 0 0 rgba(0, 0, 0, 0.75), inset 0 5px 0 rgba(0, 0, 0, 0.75), inset 0 0.45rem 0.45rem -0.05rem rgba(0, 0, 0, 0.8), inset 0.4rem 0 0.4rem -0.2rem rgba(0, 0, 0, 0.6), inset -0.2rem 0 0.3rem -0.2rem rgba(0, 0, 0, 0.4), inset 0 0 0.9rem var(--glow);
   pointer-events: none;
 }
@@ -506,13 +508,81 @@
   height: calc(93% + var(--over));
   margin-bottom: calc(-1 * var(--over));
   object-position: 50% 0;
-  filter: brightness(0.9) contrast(1.08) saturate(0.96) drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1.8px var(--rim-hot)) drop-shadow(0 0 0.45rem var(--rimglow)) drop-shadow(0 0.5rem 0.5rem rgba(0, 0, 0, 0.6));
-  /* The shoulders stay solid under the shade the window lays over the foot of every picture (one exposure,
-     whatever the kit) and are gone at the lip of the plate: no flat cut, nothing of the kit printed over it. */
-  -webkit-mask: linear-gradient(to bottom, #000 70%, rgba(0, 0, 0, 0.5) calc(100% - var(--over) * 1.6), rgba(0, 0, 0, 0) calc(100% - var(--over) * 0.4));
-  mask: linear-gradient(to bottom, #000 70%, rgba(0, 0, 0, 0.5) calc(100% - var(--over) * 1.6), rgba(0, 0, 0, 0) calc(100% - var(--over) * 0.4));
+  filter: contrast(1.05) drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1.8px var(--rim-hot)) drop-shadow(0 0 0.45rem var(--rimglow)) drop-shadow(0 0.5rem 0.5rem rgba(0, 0, 0, 0.6));
   transform: none;
 }
+
+/* A portrait measured at build (card-art.eta, ADR 0013) hangs from the top of the window at its own width and height:
+   its width and its top, in steps, put the eyes and the head of every player at the same place. */
+.card-body > .card-art-portrait[data-zoom] {
+  place-self: start center;
+  height: auto;
+  margin-bottom: 0;
+  -webkit-mask: linear-gradient(to bottom, #000 84%, rgba(0, 0, 0, 0) 100%);
+  mask: linear-gradient(to bottom, #000 84%, rgba(0, 0, 0, 0) 100%);
+}
+
+.card-body > .card-art-portrait[data-zoom="96"] { width: 96%; }
+.card-body > .card-art-portrait[data-zoom="100"] { width: 100%; }
+.card-body > .card-art-portrait[data-zoom="104"] { width: 104%; }
+.card-body > .card-art-portrait[data-zoom="108"] { width: 108%; }
+.card-body > .card-art-portrait[data-zoom="112"] { width: 112%; }
+.card-body > .card-art-portrait[data-zoom="116"] { width: 116%; }
+.card-body > .card-art-portrait[data-zoom="120"] { width: 120%; }
+.card-body > .card-art-portrait[data-zoom="124"] { width: 124%; }
+.card-body > .card-art-portrait[data-zoom="128"] { width: 128%; }
+.card-body > .card-art-portrait[data-zoom="132"] { width: 132%; }
+.card-body > .card-art-portrait[data-zoom="136"] { width: 136%; }
+.card-body > .card-art-portrait[data-zoom="140"] { width: 140%; }
+.card-body > .card-art-portrait[data-zoom="144"] { width: 144%; }
+.card-body > .card-art-portrait[data-zoom="148"] { width: 148%; }
+.card-body > .card-art-portrait[data-zoom="152"] { width: 152%; }
+.card-body > .card-art-portrait[data-zoom="156"] { width: 156%; }
+.card-body > .card-art-portrait[data-zoom="160"] { width: 160%; }
+.card-body > .card-art-portrait[data-zoom="164"] { width: 164%; }
+.card-body > .card-art-portrait[data-zoom="168"] { width: 168%; }
+
+.card-body > .card-art-portrait[data-lift="-90"] { margin-top: -90%; }
+.card-body > .card-art-portrait[data-lift="-87"] { margin-top: -87%; }
+.card-body > .card-art-portrait[data-lift="-84"] { margin-top: -84%; }
+.card-body > .card-art-portrait[data-lift="-81"] { margin-top: -81%; }
+.card-body > .card-art-portrait[data-lift="-78"] { margin-top: -78%; }
+.card-body > .card-art-portrait[data-lift="-75"] { margin-top: -75%; }
+.card-body > .card-art-portrait[data-lift="-72"] { margin-top: -72%; }
+.card-body > .card-art-portrait[data-lift="-69"] { margin-top: -69%; }
+.card-body > .card-art-portrait[data-lift="-66"] { margin-top: -66%; }
+.card-body > .card-art-portrait[data-lift="-63"] { margin-top: -63%; }
+.card-body > .card-art-portrait[data-lift="-60"] { margin-top: -60%; }
+.card-body > .card-art-portrait[data-lift="-57"] { margin-top: -57%; }
+.card-body > .card-art-portrait[data-lift="-54"] { margin-top: -54%; }
+.card-body > .card-art-portrait[data-lift="-51"] { margin-top: -51%; }
+.card-body > .card-art-portrait[data-lift="-48"] { margin-top: -48%; }
+.card-body > .card-art-portrait[data-lift="-45"] { margin-top: -45%; }
+.card-body > .card-art-portrait[data-lift="-42"] { margin-top: -42%; }
+.card-body > .card-art-portrait[data-lift="-39"] { margin-top: -39%; }
+.card-body > .card-art-portrait[data-lift="-36"] { margin-top: -36%; }
+.card-body > .card-art-portrait[data-lift="-33"] { margin-top: -33%; }
+.card-body > .card-art-portrait[data-lift="-30"] { margin-top: -30%; }
+.card-body > .card-art-portrait[data-lift="-27"] { margin-top: -27%; }
+.card-body > .card-art-portrait[data-lift="-24"] { margin-top: -24%; }
+.card-body > .card-art-portrait[data-lift="-21"] { margin-top: -21%; }
+.card-body > .card-art-portrait[data-lift="-18"] { margin-top: -18%; }
+.card-body > .card-art-portrait[data-lift="-15"] { margin-top: -15%; }
+.card-body > .card-art-portrait[data-lift="-12"] { margin-top: -12%; }
+.card-body > .card-art-portrait[data-lift="-9"] { margin-top: -9%; }
+.card-body > .card-art-portrait[data-lift="-6"] { margin-top: -6%; }
+.card-body > .card-art-portrait[data-lift="-3"] { margin-top: -3%; }
+.card-body > .card-art-portrait[data-lift="0"] { margin-top: 0%; }
+.card-body > .card-art-portrait[data-lift="3"] { margin-top: 3%; }
+.card-body > .card-art-portrait[data-lift="6"] { margin-top: 6%; }
+.card-body > .card-art-portrait[data-lift="9"] { margin-top: 9%; }
+.card-body > .card-art-portrait[data-lift="12"] { margin-top: 12%; }
+.card-body > .card-art-portrait[data-lift="15"] { margin-top: 15%; }
+.card-body > .card-art-portrait[data-lift="18"] { margin-top: 18%; }
+.card-body > .card-art-portrait[data-lift="21"] { margin-top: 21%; }
+.card-body > .card-art-portrait[data-lift="24"] { margin-top: 24%; }
+.card-body > .card-art-portrait[data-lift="27"] { margin-top: 27%; }
+.card-body > .card-art-portrait[data-lift="30"] { margin-top: 30%; }
 
 .card.is-live .card-body > .card-art-portrait {
   transform: translate(calc(var(--mx, 0) * -2%), calc(var(--my, 0) * -1.2%));
@@ -788,16 +858,17 @@
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9);
   text-transform: uppercase;
   white-space: nowrap;
+  margin-inline: 1.3cqi;
 }
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .card-name {
-    background: linear-gradient(180deg, var(--ink-a) 10%, var(--ink-b) 44%, var(--ink-c) 54%, var(--ink-b) 60%, var(--ink-b) 100%);
+    background: linear-gradient(180deg, var(--ink-a) 0 28%, var(--ink-b) 47%, var(--ink-c) 50%, var(--ink-a) 52%, var(--ink-b) 76%, var(--ink-c) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    -webkit-text-stroke: 1px rgba(0, 0, 0, 0.72);
-    filter: drop-shadow(0 -1px 0 var(--ink-a)) drop-shadow(0 1px 0 #000) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.95)) drop-shadow(0.04em 0.1em 0.08em rgba(0, 0, 0, 0.75));
+    -webkit-text-stroke: 1px rgba(0, 0, 0, 0.8);
+    filter: drop-shadow(-0.5px -1px 0 rgba(255, 255, 255, 0.7)) drop-shadow(1px 1.5px 0 #000) drop-shadow(0.03em 0.08em 0.05em rgba(0, 0, 0, 0.7));
     text-shadow: none;
   }
 }
@@ -806,14 +877,14 @@
    long name (its box is wider than its line by the same factor, so it still ends where the line ends); only a name
    of twelve characters or more is set smaller, its baseline kept. Never a broken word. */
 .card-name-long {
-  width: 111.1%;
-  letter-spacing: 0;
-  transform: scaleX(0.9);
+  width: calc((100% - 2.6cqi) / 0.88);
+  letter-spacing: -0.01em;
+  transform: scaleX(0.88);
   transform-origin: 0 50%;
 }
 
 .card-name-xlong {
-  width: 111.1%;
+  width: calc((100% - 2.6cqi) / 0.9);
   margin-top: 0.304em;
   font-size: clamp(0.62rem, 13cqi, 2.1rem);
   letter-spacing: 0;
@@ -908,7 +979,7 @@
    frame's metal with the glyph engraved in it, nothing like the round glass over the club's mark. Its word is read,
    not shown. */
 .card-meta {
-  display: var(--card-team, flex);
+  display: flex;
   align-items: stretch;
   overflow: hidden;
   background: linear-gradient(180deg, #010207, #0a0b18);
@@ -916,7 +987,7 @@
   box-shadow: inset 0 0.12em 0.14em #000, 0 -1px 0 rgba(0, 0, 0, 0.85), 0 -2px 0 var(--bezel), 0 1px 0 rgba(255, 255, 255, 0.16);
   color: #ffffff;
   font: 800 0.8rem / 1.4 var(--font-card);
-  font-size: clamp(0.5rem, 7.9cqi, 1.26rem);
+  font-size: var(--card-team-size, clamp(0.5rem, 7.9cqi, 1.26rem));
   letter-spacing: 0.05em;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9);
   text-transform: uppercase;
@@ -927,26 +998,34 @@
   display: block;
   flex: 1;
   min-width: 0;
-  padding: 0.24em 0.4em 0.16em;
+  padding: 0.26em 0.6em 0.18em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: center;
 }
 
 .card-role {
+  position: absolute;
+  top: clamp(20px, 30.5cqi, 74px);
+  left: clamp(4px, 9.8cqi, 24px);
+  z-index: 5;
   display: grid;
-  flex: none;
   place-items: center;
-  width: 1.9em;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0, rgba(0, 0, 0, 0.25) 45%, rgba(255, 255, 255, 0.1) 100%), var(--trim);
-  box-shadow: inset 0 0.1em 0.14em rgba(0, 0, 0, 0.85), inset 1px 0 0 #000, inset 0 -1px 0 rgba(255, 255, 255, 0.3);
-  color: rgba(0, 0, 0, 0.82);
+  box-sizing: border-box;
+  width: clamp(1rem, 14cqi, 2.2rem);
+  height: clamp(1rem, 14cqi, 2.2rem);
+  background: radial-gradient(circle at 50% 34%, #2a2f4a 0, #10121f 70%) padding-box, linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.55) 100%) border-box, var(--trim) border-box;
+  border: clamp(1.5px, 1.4cqi, 3px) solid transparent;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), 0.06rem 0.16rem 0.2rem rgba(0, 0, 0, 0.7);
+  color: var(--ink-b);
 }
 
 .card-role .icon {
-  width: 1.12em;
-  height: 1.12em;
-  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.42));
+  width: 58%;
+  height: 58%;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 0.2rem var(--rimglow));
 }
 
 .card-role > span {
@@ -990,10 +1069,9 @@
 }
 
 /* ---------- Foot of the frame and item sockets ---------- */
-/* The foot is the frame itself, deeper. The sockets are set in a clasp of the frame's metal, whole and clear of
-   the bevel along the bottom edge: as long as three sockets on every card, lit on its upper edge, and in it one
-   dark well per socket whose lower rim catches the key light. A filled well holds
-   a stone. A card without sockets has no groove. Two wires are inlaid either side. */
+/* The foot is the frame itself, deeper. The sockets are settings forged into it, whole and clear of the bevel along
+   the bottom edge, room for three on every card: a ring of the frame's metal lit from the top left, a dark well with
+   an inner shadow whose lower rim catches the key light, and, filled, a cut stone. Two wires are inlaid either side. */
 .card-chin {
   position: relative;
   z-index: 5;
@@ -1028,15 +1106,10 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 0.34em;
+  gap: 0.3em;
   box-sizing: content-box;
-  min-width: calc(3 * 0.9em + 2 * 0.34em);
-  height: 0.9em;
-  padding: 0.22em 0.4em;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.5) 100%), var(--trim);
-  border-radius: 0.24em;
-  box-shadow: inset 0 1px 0 var(--lip), inset 0 -1px 0 rgba(0, 0, 0, 0.75), 0 0 0 1px #000, 0 0.1em 0.14em 0.02em rgba(0, 0, 0, 0.85);
-  translate: 0 -1px;
+  min-width: calc(3 * 1.1em + 2 * 0.3em);
+  height: 1.1em;
 }
 
 .card-slots:not(:has(i)) {
@@ -1046,22 +1119,25 @@
 .card-slots i {
   position: relative;
   display: block;
-  width: 0.9em;
-  height: 0.9em;
-  background: radial-gradient(circle at 50% 120%, var(--stud-deep) 0, rgba(0, 0, 0, 0) 55%), radial-gradient(circle at 50% 30%, #000 0, #07080f 60%, #14172a 100%);
+  box-sizing: border-box;
+  width: 1.1em;
+  height: 1.1em;
+  background: radial-gradient(circle at 50% 130%, var(--stud-deep) 0, rgba(0, 0, 0, 0) 60%) padding-box, radial-gradient(circle at 50% 35%, #000 0, #06070e 62%, #151829 100%) padding-box, linear-gradient(135deg, #fff 0, var(--lip) 18%, var(--bezel) 45%, rgba(0, 0, 0, 0.75) 100%) border-box;
+  border: 0.16em solid transparent;
   border-radius: 50%;
-  box-shadow: inset 0 0.16em 0.14em #000, inset -0.05em -0.07em 0.02em rgba(255, 255, 255, 0.55), 0 0 0 0.07em #000, 0 0.07em 0 0.07em rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0.12em 0.12em #000, inset -0.04em -0.06em 0.02em rgba(255, 255, 255, 0.45), 0 0 0 0.04em rgba(0, 0, 0, 0.85), 0.03em 0.05em 0.04em rgba(0, 0, 0, 0.6), -0.02em -0.03em 0 rgba(255, 255, 255, 0.25);
 }
 
 .card-slots .is-filled {
-  background: radial-gradient(circle at 34% 28%, #fff 0, var(--tc) 32%, var(--tc) 56%, #0c0d20 125%);
-  box-shadow: inset 0 -0.1em 0.12em rgba(0, 0, 0, 0.55), 0 0 0 0.09em var(--bezel), 0 -0.06em 0 0.09em var(--lip), 0 0 0.5em 0.1em var(--tc);
+  background: radial-gradient(circle at 36% 30%, rgba(255, 255, 255, 0.95) 0 8%, rgba(255, 255, 255, 0) 22%) padding-box, conic-gradient(from 22.5deg, color-mix(in srgb, var(--tc) 55%, #fff) 0 45deg, var(--tc) 45deg 90deg, color-mix(in srgb, var(--tc) 70%, #000) 90deg 135deg, color-mix(in srgb, var(--tc) 50%, #000) 135deg 180deg, color-mix(in srgb, var(--tc) 65%, #000) 180deg 225deg, var(--tc) 225deg 270deg, color-mix(in srgb, var(--tc) 70%, #fff) 270deg 315deg, color-mix(in srgb, var(--tc) 40%, #fff) 315deg 360deg) padding-box, linear-gradient(135deg, #fff 0, var(--lip) 18%, var(--bezel) 45%, rgba(0, 0, 0, 0.75) 100%) border-box;
+  box-shadow: inset 0 0 0.08em rgba(0, 0, 0, 0.6), 0 0 0 0.04em rgba(0, 0, 0, 0.85), 0 0 0.45em 0.04em var(--tc);
 }
 
 /* ---------- Light ---------- */
 /* Sparkles (gold only) sit where a stone catches the key light: the stone of the crest and the two stones set in
    the frame. Nowhere else.
-   Above everything, clipped by the card: the two corner caps of the foot (a gusset of the frame's metal with a
+   Above everything, clipped by the card: a page's own light (`--card-light`), the rim of the key light along the
+   outer edge (lit top and left, shaded right and bottom), the two corner caps of the foot (a gusset of the frame's metal with a
    rivet, on every tier: the cut corners above, the capped corners below), what is set on the frame (the crest of gold; rivets on iron, studs on
    jade, stones from sapphire up), the lit chamfers of the two cut corners (the bezel's metal runs along them),
    and the highlight under the pointer. Nothing here crosses the picture or the plate at rest. */
@@ -1075,7 +1151,7 @@
   inset: 0;
   z-index: 6;
   overflow: hidden;
-  background: radial-gradient(circle at 36% 30%, #fff 0 14%, var(--bezel) 42%, rgba(0, 0, 0, 0.85) 66%, rgba(0, 0, 0, 0) 72%) calc(var(--cap) * 0.2) calc(100% - var(--cap) * 0.2) / calc(var(--cap) * 0.34) calc(var(--cap) * 0.34) no-repeat, radial-gradient(circle at 36% 30%, #fff 0 14%, var(--bezel) 42%, rgba(0, 0, 0, 0.85) 66%, rgba(0, 0, 0, 0) 72%) calc(100% - var(--cap) * 0.2) calc(100% - var(--cap) * 0.2) / calc(var(--cap) * 0.34) calc(var(--cap) * 0.34) no-repeat, linear-gradient(45deg, var(--bezel) calc(var(--cap) - 4.5px), rgba(0, 0, 0, 0.6) calc(var(--cap) - 4.5px), rgba(0, 0, 0, 0.6) calc(var(--cap) - 3.5px), var(--bezel) calc(var(--cap) - 3.5px), var(--bezel) calc(var(--cap) - 1px), var(--lip) calc(var(--cap) - 1px), var(--lip) var(--cap), rgba(0, 0, 0, 0.8) var(--cap), rgba(0, 0, 0, 0) calc(var(--cap) + 2.5px)) 0 100% / calc(var(--cap) * 2.4) calc(var(--cap) * 2.4) no-repeat, linear-gradient(315deg, var(--bezel) calc(var(--cap) - 4.5px), rgba(0, 0, 0, 0.6) calc(var(--cap) - 4.5px), rgba(0, 0, 0, 0.6) calc(var(--cap) - 3.5px), var(--bezel) calc(var(--cap) - 3.5px), var(--bezel) calc(var(--cap) - 1px), #fff calc(var(--cap) - 1px), #fff var(--cap), rgba(0, 0, 0, 0.8) var(--cap), rgba(0, 0, 0, 0) calc(var(--cap) + 2.5px)) 100% 100% / calc(var(--cap) * 2.4) calc(var(--cap) * 2.4) no-repeat, var(--sparkle) calc(var(--stud-x) - 1.2cqi) 33.4% / 6.4cqi 6.4cqi no-repeat, var(--sparkle) calc(100% - var(--stud-x) + 1.2cqi) 33.4% / 6.4cqi 6.4cqi no-repeat, var(--stud-face) var(--stud-x) 34% / var(--stud) var(--stud) no-repeat, var(--stud-face) calc(100% - var(--stud-x)) 34% / var(--stud) var(--stud) no-repeat, var(--stud-seat) var(--stud-x) 34% / var(--stud) var(--stud) no-repeat, var(--stud-seat) calc(100% - var(--stud-x)) 34% / var(--stud) var(--stud) no-repeat, linear-gradient(135deg, rgba(0, 0, 0, 0) var(--nick), #fff calc(var(--nick) + 0.7px), var(--bezel) calc(var(--nick) + 2px), var(--bezel) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0.65) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0) calc(var(--nick) + var(--rim-w) + 1.8px)), linear-gradient(225deg, rgba(0, 0, 0, 0) var(--nick), var(--lip) calc(var(--nick) + 0.7px), var(--bezel) calc(var(--nick) + 1.8px), var(--bezel) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0.65) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0) calc(var(--nick) + var(--rim-w) + 1.8px));
+  background: var(--card-light, linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0))), linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.35) 45%, rgba(255, 255, 255, 0) 85%) 0 0 / 100% 1.5px no-repeat, linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.3) 40%, rgba(255, 255, 255, 0) 80%) 0 0 / 1.5px 100% no-repeat, linear-gradient(180deg, rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0.75)) 100% 0 / 2px 100% no-repeat, linear-gradient(90deg, rgba(0, 0, 0, 0) 15%, rgba(0, 0, 0, 0.8)) 0 100% / 100% 2px no-repeat, radial-gradient(circle at 36% 30%, #fff 0 14%, var(--bezel) 42%, rgba(0, 0, 0, 0.85) 66%, rgba(0, 0, 0, 0) 72%) calc(var(--cap) * 0.2) calc(100% - var(--cap) * 0.2) / calc(var(--cap) * 0.34) calc(var(--cap) * 0.34) no-repeat, radial-gradient(circle at 36% 30%, #fff 0 14%, var(--bezel) 42%, rgba(0, 0, 0, 0.85) 66%, rgba(0, 0, 0, 0) 72%) calc(100% - var(--cap) * 0.2) calc(100% - var(--cap) * 0.2) / calc(var(--cap) * 0.34) calc(var(--cap) * 0.34) no-repeat, linear-gradient(45deg, var(--bezel) calc(var(--cap) - 4.5px), rgba(0, 0, 0, 0.6) calc(var(--cap) - 4.5px), rgba(0, 0, 0, 0.6) calc(var(--cap) - 3.5px), var(--bezel) calc(var(--cap) - 3.5px), var(--bezel) calc(var(--cap) - 1px), var(--lip) calc(var(--cap) - 1px), var(--lip) var(--cap), rgba(0, 0, 0, 0.8) var(--cap), rgba(0, 0, 0, 0) calc(var(--cap) + 2.5px)) 0 100% / calc(var(--cap) * 2.4) calc(var(--cap) * 2.4) no-repeat, linear-gradient(315deg, var(--bezel) calc(var(--cap) - 4.5px), rgba(0, 0, 0, 0.6) calc(var(--cap) - 4.5px), rgba(0, 0, 0, 0.6) calc(var(--cap) - 3.5px), var(--bezel) calc(var(--cap) - 3.5px), var(--bezel) calc(var(--cap) - 1px), #fff calc(var(--cap) - 1px), #fff var(--cap), rgba(0, 0, 0, 0.8) var(--cap), rgba(0, 0, 0, 0) calc(var(--cap) + 2.5px)) 100% 100% / calc(var(--cap) * 2.4) calc(var(--cap) * 2.4) no-repeat, var(--sparkle) calc(var(--stud-x) - 1.2cqi) 33.4% / 6.4cqi 6.4cqi no-repeat, var(--sparkle) calc(100% - var(--stud-x) + 1.2cqi) 33.4% / 6.4cqi 6.4cqi no-repeat, var(--stud-face) var(--stud-x) 34% / var(--stud) var(--stud) no-repeat, var(--stud-face) calc(100% - var(--stud-x)) 34% / var(--stud) var(--stud) no-repeat, var(--stud-seat) var(--stud-x) 34% / var(--stud) var(--stud) no-repeat, var(--stud-seat) calc(100% - var(--stud-x)) 34% / var(--stud) var(--stud) no-repeat, linear-gradient(135deg, rgba(0, 0, 0, 0) var(--nick), #fff calc(var(--nick) + 0.7px), var(--bezel) calc(var(--nick) + 2px), var(--bezel) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0.65) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0) calc(var(--nick) + var(--rim-w) + 1.8px)), linear-gradient(225deg, rgba(0, 0, 0, 0) var(--nick), var(--lip) calc(var(--nick) + 0.7px), var(--bezel) calc(var(--nick) + 1.8px), var(--bezel) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0.65) calc(var(--nick) + var(--rim-w) + 0.6px), rgba(0, 0, 0, 0) calc(var(--nick) + var(--rim-w) + 1.8px));
   pointer-events: none;
 }
 
@@ -1168,20 +1244,87 @@
 }
 
 /* ---------- User preferences ---------- */
+/* ---------- Page switches ---------- */
+/* A page hides the team line (`--card-team: none`), the sockets (`--card-sockets: none`, the foot closes up) or the
+   tier divider (`--card-divider: none`) visually only: their words stay for assistive technology. With
+   `--card-backdrop: on` each card's window takes a light wash of its team's own hue (one of six, the same for a team
+   on every card), so a grid of one tier is not one wallpaper. */
+@container style(--card-team: none) {
+  .card-meta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@container style(--card-sockets: none) {
+  .card-slots {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .card-chin {
+    height: var(--frame);
+  }
+}
+
+@container style(--card-divider: none) {
+  .card-tier {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@container style(--card-cost: none) {
+  .card-role {
+    top: clamp(8px, 7.5cqi, 18px);
+  }
+}
+
+@container style(--card-backdrop: on) {
+  .card-body {
+    --wash: radial-gradient(ellipse 72% 64% at 50% 36%, hsl(var(--wash-h) 85% 62% / 0.42), hsl(var(--wash-h) 85% 50% / 0.12) 55%, hsl(var(--wash-h) 85% 50% / 0) 78%);
+  }
+}
+
+.card[data-wash="0"] { --wash-h: 205; }
+.card[data-wash="1"] { --wash-h: 345; }
+.card[data-wash="2"] { --wash-h: 150; }
+.card[data-wash="3"] { --wash-h: 35; }
+.card[data-wash="4"] { --wash-h: 275; }
+.card[data-wash="5"] { --wash-h: 185; }
+
 /* A small card (a fan, a thumbnail, about 150 px wide): the name keeps a crisp edge, the tier stone, the crest and
    the team line are a size larger. */
 @container card (max-width: 180px) {
+  /* Open counters at thumbnail size: a lighter cut, open tracking and no outline keep S from 8, O from 0, I from 1. */
   .card-name {
-    -webkit-text-stroke-width: 0.6px;
-    filter: drop-shadow(0 -1px 0 var(--ink-a)) drop-shadow(0 1px 0 #000) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    -webkit-text-stroke-width: 0;
+    filter: drop-shadow(0 1px 0 #000) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
   }
 
   .card-tier {
-    font-size: 18cqi;
+    font-size: 21cqi;
   }
 
   .card-orn::before {
-    width: calc(var(--crest-w) * 1.3);
+    width: calc(var(--crest-w) * 1.45);
   }
 
   .card-meta {
@@ -1195,6 +1338,16 @@
 
   .card-sub {
     letter-spacing: 0;
+  }
+
+  @container style(--card-divider: none) {
+    .card-name:not(.card-name-long, .card-name-xlong) {
+      font-size: 19cqi;
+    }
+
+    .card-name {
+      margin-block: 0.08em 0.14em;
+    }
   }
 }
 

@@ -202,7 +202,34 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     assert.match(card, /\n\.card-cost \{[^}]*display: var\(--card-cost, grid\);/);
     assert.match(card, /\.card-orn::after \{[^}]*display: var\(--card-crown, block\);/);
     assert.match(card, /\.card-body > \.card-club \{\s*display: var\(--card-club, grid\);/);
-    assert.match(card, /\n\.card-meta \{[^}]*display: var\(--card-team, flex\);/);
+  });
+
+  test('a page hides the team line, the sockets or the divider visually only: their words stay for assistive technology', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    assert.doesNotMatch(card, /display: var\(--card-(?:team|sockets|divider)/, 'never display: none');
+    const hidden = (name: string, selector: string) => {
+      const block = new RegExp(`@container style\\(--card-${name}: none\\) \\{([\\s\\S]*?)\\n\\}`).exec(card)?.[1] ?? assert.fail(`no rule for --card-${name}: none`);
+      const rule = new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(block)?.[1] ?? assert.fail(`${selector} under --card-${name}: none`);
+      for (const part of [/position: absolute/, /width: 1px/, /height: 1px/, /overflow: hidden/, /clip-path: inset\(50%\)/]) assert.match(rule, part, `${selector}: ${part}`);
+      assert.doesNotMatch(rule, /display: none|visibility: hidden/);
+      return block;
+    };
+    hidden('team', '.card-meta');
+    const sockets = hidden('sockets', '.card-slots');
+    assert.match(sockets, /\.card-chin \{[^}]*height: /, 'the foot closes up, no gap left');
+    hidden('divider', '.card-tier');
+    const html = createEta().render('card', {
+      t: (key: MessageKey) => en[key],
+      card: { tier: 3, role: 'Mid', coach: false, name: 'Caps', team: 'G2 Esports', subtitle: '', art: null, note: '', noteId: '', flagged: false, slots: { total: 2, filled: 1, text: '1/2 items' } },
+    });
+    for (const words of ['G2 Esports', en['tier.3'], '1/2 items', en['slot.Mid']]) assert.ok(textOf(html).includes(words), words);
+  });
+
+  test('pages tune the card through its own custom properties, not its internals', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    assert.match(card, /\n\.card-meta \{[^}]*font-size: var\(--card-team-size, /);
+    assert.match(card, /\n\.card-shine \{[^}]*background: var\(--card-light, /);
+    assert.match(card, /@container style\(--card-backdrop: on\) \{/, 'a page can light the window of each card');
   });
 
   test('a small card (about 150 px wide) keeps a readable name, tier stone and crest', async () => {
@@ -237,6 +264,60 @@ describe('card face: cost gem, sockets, tier ornament', () => {
     assert.match(card, /@container card \([^)]*\) \{[^@]*\.card-body > \.card-club \{\s*display: var\(--card-club, grid\);/, 'drawn inside the card container; a board frees the corner with --card-club: none');
     const shown = [...card.matchAll(/\n\.card-body > \.card-(?:club|logo) \{([^}]*)\}/g)].map((m) => m[1] ?? '');
     for (const body of shown) assert.doesNotMatch(body, /\bdisplay:(?!\s*none)/, 'no later rule shows them again outside the container');
+  });
+
+  test('the role is a badge of its own on the frame, out of the team line', () => {
+    const html = render({ cost: '8' });
+    const meta = /<span class="card-meta">([\s\S]*?)<\/span>\n/.exec(html)?.[1] ?? assert.fail(html);
+    assert.doesNotMatch(meta, /card-role/);
+    assert.match(html, /<span class="card-role"><svg[^>]*><use href="#r-mid"><\/use><\/svg><span>Mid<\/span><\/span><span class="card-body">/, 'on the frame, under the cost gem, outside the art box');
+  });
+
+  test('every team lights its cards its own way when a page asks for it', async () => {
+    const wash = (team: string) => /<span class="card [^"]*" data-wash="(\d)">/.exec(render({ team }))?.[1];
+    const washes = ['G2 Esports', 'Fnatic', 'Karmine Corp', 'Team Heretics', 'Movistar KOI', 'GIANTX', 'SK Gaming', 'Team Vitality'].map(wash);
+    assert.ok(washes.every((value) => value !== undefined), 'every card names its wash');
+    assert.equal(wash('G2 Esports'), washes[0], 'the same team, the same wash');
+    assert.ok(new Set(washes).size >= 4, 'teams differ');
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    for (const value of new Set(washes)) assert.match(card, new RegExp(`\\.card\\[data-wash="${value}"\\] \\{\\s*--wash-h: \\d+;`));
+  });
+
+  test('a portrait measured at build is framed to one eye line and one head size, by a bounded set of attributes', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const framed = (width: number, height: number, frame: Record<string, number> | undefined) =>
+      /<img class="card-art card-art-portrait"[^>]*>/.exec(render({ art: { src: '/players/0123456789abcdef.webp', alt: 'Caps', splash: null, portrait: { width, height, frame } } }))?.[0] ?? assert.fail('no portrait');
+    const unmeasured = framed(400, 400, undefined);
+    assert.match(unmeasured, /data-frame="full"/, 'no measure: the framing by proportions');
+    assert.doesNotMatch(unmeasured, /data-zoom|data-lift/);
+    const values = { zoom: new Set<string>(), lift: new Set<string>() };
+    for (const [width, height] of [[400, 400], [400, 316], [400, 284], [301, 300], [400, 520]] as const) {
+      for (const eye of [0.12, 0.25, 0.32, 0.45, 0.6]) {
+        for (const head of [0.18, 0.3, 0.42, 0.56, 0.75]) {
+          for (const top of [0, 0.08]) {
+            const img = framed(width, height, { eye, head, top });
+            assert.doesNotMatch(img, /data-frame/);
+            values.zoom.add(/data-zoom="(\d+)"/.exec(img)?.[1] ?? assert.fail(img));
+            values.lift.add(/data-lift="(-?\d+)"/.exec(img)?.[1] ?? assert.fail(img));
+          }
+        }
+      }
+    }
+    for (const zoom of values.zoom) assert.match(card, new RegExp(`\\[data-zoom="${zoom}"\\] \\{\\s*width: ${zoom}%;`), `zoom ${zoom}`);
+    for (const lift of values.lift) assert.match(card, new RegExp(`\\[data-lift="${lift}"\\] \\{\\s*margin-top: ${lift}%;`), `lift ${lift}`);
+    const smaller = /data-zoom="(\d+)"/.exec(framed(400, 400, { eye: 0.3, head: 0.56, top: 0.05 }))?.[1];
+    const larger = /data-zoom="(\d+)"/.exec(framed(400, 400, { eye: 0.3, head: 0.3, top: 0.05 }))?.[1];
+    assert.ok(Number(larger) > Number(smaller), 'a small head is enlarged more than a large one');
+  });
+
+  test('the sockets are settings forged in the frame: no plate behind them, a bevelled well each, a cut stone when filled', async () => {
+    const card = await readFile(new URL('../../public/css/card.css', import.meta.url), 'utf8');
+    const slots = /\n\.card-slots \{([^}]*)\}/.exec(card)?.[1] ?? assert.fail('no socket row');
+    assert.doesNotMatch(slots, /background|box-shadow|border/, 'no pill');
+    const socket = /\n\.card-slots i \{([^}]*)\}/.exec(card)?.[1] ?? assert.fail('no socket');
+    assert.match(socket, /border: [^;]*solid transparent/, 'a bezel ring');
+    assert.match(socket, /box-shadow: inset /, 'an inner shadow');
+    assert.match(/\n\.card-slots \.is-filled \{([^}]*)\}/.exec(card)?.[1] ?? '', /conic-gradient/, 'a cut stone');
   });
 
   test('the gem and the five tier metals the stylesheet names are defined once in the page sprite', async () => {
