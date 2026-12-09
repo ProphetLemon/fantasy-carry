@@ -10,6 +10,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
+import { replaceTournamentRoster, upsertPlayers, upsertTeams, upsertTournament } from '../../src/esports/repository.ts';
 import { buildApp } from '../../src/web/app.ts';
 import { en } from '../../src/web/i18n/en.ts';
 import { es } from '../../src/web/i18n/es.ts';
@@ -82,6 +83,35 @@ describe('the hero cards', () => {
     }
     assert.ok(html.indexOf('<ul class="hero-fan"') > html.indexOf('<section class="panel sign-in"'), 'the cards come after the call to action');
     assert.doesNotMatch(html, /class="strip"/, 'the placeholder strip is gone');
+  });
+
+  test('only players confirmed for the current season: a player of a past season may not play any more', async () => {
+    // 2026-12-09: the fan showed Crownie of Los Ratones, a team of the LEC 2026 that is not in the LEC 2027.
+    const db = await createTestDb({ migrate: true });
+    try {
+      const past = await upsertTournament(db.sql, {
+        competitionSlug: 'lec', overviewPage: 'LEC/2026 Season/Summer Season', name: 'LEC 2026 Summer', season: 2026,
+        startDate: '2026-06-13', endDate: '2026-08-02',
+      });
+      // Written first, so these players have the lowest ids and win every tie of the fan's choice.
+      const team = (await upsertTeams(db.sql, [{ leaguepediaName: 'Ratones', shortName: null, region: 'EMEA' }])).get('Ratones')!;
+      const ids = await upsertPlayers(
+        db.sql,
+        ROLES.map((role) => ({ leaguepediaPage: `Ratones ${role}`, displayName: `Ratones ${role}`, realName: null, country: null })),
+      );
+      await replaceTournamentRoster(db.sql, past, ROLES.map((role) => ({ teamId: team, playerId: ids.get(`Ratones ${role}`)!, role })));
+      await seedLec(db.sql);
+      const server = await startApp(db.sql, clock);
+      extra.push(server);
+      const fan = fanOf((await server.inject({ method: 'GET', url: '/?lang=en' })).body);
+      assert.deepEqual(tiersOf(fan.cards), FAN, 'real cards still fill the fan');
+      const names = fan.cards.map((card) => /<span class="card-name[^"]*">([^<]+)</.exec(card)?.[1] ?? '');
+      const roster = new Set(TEAMS.flatMap((name) => ROLES.map((role) => `${name} ${role}`)));
+      for (const name of names) assert.ok(roster.has(name), `${name} is a player of the LEC 2027 roster`);
+    } finally {
+      await extra.pop()?.close();
+      await db.cleanup();
+    }
   });
 
   test('without a database or a roster the fan shows the role cards, in the same tiers', async () => {

@@ -43,7 +43,7 @@ import {
 } from './pages/art.ts';
 import { cardViewOf } from './pages/card-views.ts';
 import type { CardView, TierNumber } from './pages/card-views.ts';
-import { latestSeason, listCompetitions, loadCardCatalog } from './pages/queries.ts';
+import { latestSeason, listCompetitions, loadCardCatalog, seasonPlayerIds } from './pages/queries.ts';
 
 /** Riot's "Legal Jibber Jabber", verbatim (docs/game-design.md §1). Never translated. */
 export const RIOT_NOTICE =
@@ -94,18 +94,23 @@ interface HeroAssets {
 }
 
 /**
- * Real cards for the hero: players of the first competition with a full roster, one per place of {@link HERO_FAN},
- * each of the place's role, preferring players with a portrait and teams not shown yet. Deterministic for a given
- * roster. Null when no competition has enough players.
+ * Real cards for the hero: players confirmed for the current season (on a roster of its tournaments) of the first
+ * competition with enough of them, one per place of {@link HERO_FAN}, each of the place's role, preferring players
+ * with a portrait and teams not shown yet. A player of a past season only may not play any more (the fan showed one
+ * whose team had left the league). Deterministic for a given roster. Null when no competition has enough players.
  */
 async function rosterCards(db: Sql, t: Translate, assets: HeroAssets): Promise<CardView[] | null> {
   for (const competition of await listCompetitions(db)) {
+    const season = await latestSeason(db, competition.slug);
+    if (season === null) continue;
+    const confirmed = await seasonPlayerIds(db, competition.slug, season);
+    if (confirmed.size < HERO_FAN.length) continue;
     const catalog = await loadCardCatalog(db, competition.slug);
-    if (catalog.players.size < HERO_FAN.length) continue;
-    const playerIds = [...catalog.players.keys()].sort((a, b) => a - b);
+    const playerIds = [...catalog.players.keys()].filter((id) => confirmed.has(id)).sort((a, b) => a - b);
+    if (playerIds.length < HERO_FAN.length) continue;
     const art = await loadCardArt(db, assets.manifest, t, {
       competitionSlug: competition.slug,
-      season: await latestSeason(db, competition.slug),
+      season,
       portraits: assets.portraits,
       playerIds,
     });

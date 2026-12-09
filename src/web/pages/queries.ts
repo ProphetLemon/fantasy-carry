@@ -90,6 +90,17 @@ export async function latestSeason(db: Db, competitionSlug: string): Promise<num
   return row?.season ?? null;
 }
 
+/** The players on a roster of the competition in that season (coaches aside): the ones confirmed to play it. */
+export async function seasonPlayerIds(db: Db, competitionSlug: string, season: number): Promise<Set<number>> {
+  const rows = await db<{ playerId: number }[]>`
+    select distinct r.player_id as "playerId"
+    from tournament_roster r
+    join tournaments t on t.id = r.tournament_id
+    join competitions c on c.id = t.competition_id
+    where c.slug = ${competitionSlug} and t.season = ${season} and r.role <> 'Coach'`;
+  return new Set(rows.map((row) => row.playerId));
+}
+
 export async function tournamentSeason(db: Db, tournamentId: number): Promise<number | null> {
   const [row] = await db<{ season: number }[]>`select season from tournaments where id = ${tournamentId}`;
   return row?.season ?? null;
