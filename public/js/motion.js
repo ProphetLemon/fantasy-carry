@@ -1,5 +1,6 @@
 /* Fantasy Carry: the physics of the card (progressive enhancement). A card under the pointer leans toward it, lifts
-   and catches the light; pressed, it sinks; released or left, it swings back and settles. Every value is a damped
+   and catches the light; pressed, it sinks; released or left, it swings back and settles. A finger moves a card only
+   once its touch is a press (held still a moment, or lifted: a tap), never under a scroll. Every value is a damped
    spring integrated on animation frames, so the motion has weight and a little overshoot and can be interrupted at
    any point. While a card moves the script marks it `is-live` and, on every frame, writes the tilt as a transform on
    each of its faces (its children) and the light (--mx, --my, --live) on its `.card-shine`, whose glare follows the
@@ -30,6 +31,11 @@
   const LEAVE_GRACE_MS = 80;
   /** The light written on the shine. */
   const LIGHT = ['--mx', '--my', '--live'];
+  /** A finger may be starting a scroll: its press waits this long, and gives up if it drifts this far (CSS px). */
+  const TOUCH_HOLD_MS = 100;
+  const TOUCH_SLOP = 8;
+  /** The least time a press holds its card down, so that a finger lifted early still shows it. */
+  const TAP_MS = 90;
   /** Channels of a card: [value key, target key, velocity key, spring]. */
   const CHANNELS = [
     ['x', 'tx', 'vx', TILT],
@@ -45,6 +51,13 @@
   let leaving = 0;
   let frame = 0;
   let last = 0;
+  /** A finger whose touch is a press (it held still, or it lifted: a tap); only such a finger moves a card. */
+  let pressing = false;
+  /** The touch waiting to become a press: the event it went down with, and its timer. */
+  let waiting = null;
+  /** When the last press began, and how many touches went down (a stale lift must not end a newer touch). */
+  let pressedAt = 0;
+  let touches = 0;
 
   function stateOf(card) {
     let state = moving.get(card);
@@ -150,8 +163,10 @@
 
   function follow(event) {
     if (reduced.matches) return;
-    // A finger tilts the card only while it drags on it; a mouse or a pen while it is over it.
-    if (event.pointerType === 'touch' && event.type === 'pointermove' && event.buttons === 0) return;
+    // A mouse or a pen moves the card it is over. A finger moves one only once its touch is a press, and then tilts it
+    // while it drags on it: the browser reports `pointerover` and `pointerdown` before it knows a touch is a scroll,
+    // and a card pressed under a scroll that begins on it made the whole scroll stutter.
+    if (event.pointerType === 'touch' && !pressing) return;
     const card = cardAt(event);
     if (card !== hovered) {
       if (hovered) letGo(hovered);
@@ -166,20 +181,69 @@
     hovered = null;
   }
 
-  document.addEventListener('pointermove', follow, { passive: true });
-
-  document.addEventListener('pointerdown', (event) => {
+  function press(event) {
     follow(event);
     if (hovered) stateOf(hovered).tpress = 1;
+  }
+
+  /** The waiting touch is a press: the card under it sinks. */
+  function confirm() {
+    const down = waiting.event;
+    clearTimeout(waiting.timer);
+    waiting = null;
+    pressing = true;
+    pressedAt = performance.now();
+    press(down);
+  }
+
+  /** The waiting touch is not a press (it drifted into a scroll, or the browser took it). */
+  function drop() {
+    if (!waiting) return;
+    clearTimeout(waiting.timer);
+    waiting = null;
+  }
+
+  /** A finger is gone: its card swings back. */
+  function lift() {
+    drop();
+    pressing = false;
+    leave();
+  }
+
+  document.addEventListener('pointermove', (event) => {
+    if (waiting && event.pointerType === 'touch'
+      && Math.hypot(event.clientX - waiting.event.clientX, event.clientY - waiting.event.clientY) > TOUCH_SLOP) drop();
+    follow(event);
+  }, { passive: true });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') {
+      press(event);
+      return;
+    }
+    // A new touch: the card of the last one is let go at once.
+    if (pressing) lift();
+    drop();
+    touches += 1;
+    waiting = { event, timer: setTimeout(confirm, TOUCH_HOLD_MS) };
   }, { passive: true });
 
   document.addEventListener('pointerup', (event) => {
+    if (event.pointerType === 'touch') {
+      // A tap (the finger lifted before its press was confirmed) presses the card now. Either way the card stays down
+      // at least a moment, then swings back.
+      if (waiting) confirm();
+      const touch = touches;
+      setTimeout(() => {
+        if (touch === touches) lift();
+      }, Math.max(0, pressedAt + TAP_MS - performance.now()));
+      return;
+    }
     const state = hovered && moving.get(hovered);
     if (state) state.tpress = 0;
-    if (event.pointerType === 'touch') leave();
   }, { passive: true });
 
-  document.addEventListener('pointercancel', leave, { passive: true });
+  document.addEventListener('pointercancel', lift, { passive: true });
 
   // The pointer left the page. Browsers also report "out" and, a frame later, "over" when they look again at what is
   // under a resting pointer; that is not leaving, so the card is let go only if nothing comes back within the grace
@@ -193,11 +257,13 @@
     follow(event);
   }, { passive: true });
 
-  window.addEventListener('blur', leave);
+  window.addEventListener('blur', lift);
 
   // Reduced motion switched on while a card moves: put everything back at once.
   const stop = () => {
     if (!reduced.matches) return;
+    drop();
+    pressing = false;
     hovered = null;
     for (const card of [...moving.keys()]) release(card);
   };

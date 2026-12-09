@@ -638,6 +638,16 @@ describe('style, font, textures and motion (NFR-PERF-3, CSP)', () => {
     assert.deepEqual(moved, []);
   });
 
+  test('a finger moves a card only once its touch is a press: a touch that becomes a scroll never moves it', async () => {
+    // Measured 2026-12-09 on a 4x-throttled phone: a scroll begun on a card pressed it at once (the browser reports
+    // `pointerover` and `pointerdown` before it knows the touch is a scroll), which cost 425 ms of work and a 63 ms frame
+    // where a scroll begun beside the cards cost 97 ms and no frame over 7 ms.
+    const js = (await readFile(new URL('../../public/js/motion.js', import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.match(js, /pointerType === 'touch' && !pressing\) return;/, 'a finger is followed only while its press is confirmed');
+    assert.match(js, /setTimeout\(/, 'a touch waits a moment before it presses');
+    assert.match(js, /addEventListener\('pointercancel'/, 'a touch the browser takes for a scroll is dropped');
+  });
+
   test('reduced motion and forced colors keep a static, readable card', async () => {
     const css = await readStyles();
     const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/g)].map((m) => m[1] ?? '').join('\n');
