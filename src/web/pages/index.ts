@@ -88,7 +88,7 @@ import { registerLeaguePages, standings } from './leagues.ts';
 import type { MemberContext, NavTab, PageKit } from './kit.ts';
 import { coachSubtitleText, violationMessage } from './messages.ts';
 import { registerPackPages } from './packs.ts';
-import { latestSeason, listCompetitions, loadCompetitionSummaries, loadNames, loadRoster, tournamentSeason } from './queries.ts';
+import { latestSeason, listCompetitions, loadCompetitionSummaries, loadNames, loadRoster, loadRosterProgress, tournamentSeason } from './queries.ts';
 import type { RosterEntry } from './queries.ts';
 import { createRewards } from './rewards.ts';
 import type { Rewards } from './rewards.ts';
@@ -711,7 +711,17 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     const owned = await getCardTiers(db, scope, [...refs.values()]);
     const tiers = new Map([...refs.keys()].map((key, index) => [key, owned[index] ?? 'gray']));
     const inventory = isLocked(screen.week, now()) ? [] : await listInventory(db, scope);
-    const data = lineupData(screen, art, subtitles, offRoster, { tiers, inventory });
+    // Before a split its roster is published team by team: a short list of players says why.
+    const progress = await loadRosterProgress(db, screen.week.tournamentId);
+    const rosterNotice =
+      progress && progress.teams > 0 && progress.confirmed < progress.teams
+        ? fill(request.t('lineup.rosterProgress'), {
+            split: progress.name,
+            confirmed: String(progress.confirmed),
+            teams: String(progress.teams),
+          })
+        : '';
+    const data = { ...lineupData(screen, art, subtitles, offRoster, { tiers, inventory }), rosterNotice };
     reply.code(status).header('cache-control', GET_ONLY_NO_STORE).header('vary', 'HX-Request');
     if (request.headers['hx-request'] === 'true') {
       return reply.type('text/html; charset=utf-8').send(eta.render('lineup-fragment', data));

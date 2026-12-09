@@ -5,6 +5,7 @@
 import type { Provider } from '../../accounts/index.ts';
 import type { Db } from '../../esports/repository.ts';
 import type { Role } from '../../esports/types.ts';
+import { ROLES } from '../../lineups/index.ts';
 import { teamEmblem } from './card-views.ts';
 
 export interface CompetitionRow {
@@ -92,6 +93,35 @@ export async function latestSeason(db: Db, competitionSlug: string): Promise<num
 export async function tournamentSeason(db: Db, tournamentId: number): Promise<number | null> {
   const [row] = await db<{ season: number }[]>`select season from tournaments where id = ${tournamentId}`;
   return row?.season ?? null;
+}
+
+export interface RosterProgress {
+  /** Tournament name as published ("LEC 2027 Winter"). */
+  name: string;
+  /** Teams of the tournament, from its roster and its schedule together (rosters are published team by team). */
+  teams: number;
+  /** Teams with a player in every role of a lineup. */
+  confirmed: number;
+}
+
+/** How far the tournament's roster is published: before a split, Leaguepedia completes it team by team. */
+export async function loadRosterProgress(db: Db, tournamentId: number): Promise<RosterProgress | null> {
+  const [row] = await db<RosterProgress[]>`
+    with team as (
+      select r.team_id as id from tournament_roster r where r.tournament_id = ${tournamentId}
+      union
+      select m.team1_id from matches m where m.tournament_id = ${tournamentId} and m.team1_id is not null
+      union
+      select m.team2_id from matches m where m.tournament_id = ${tournamentId} and m.team2_id is not null
+    )
+    select t.name,
+           (select count(*)::int from team) as teams,
+           (select count(*)::int from team
+            where (select count(distinct r.role) from tournament_roster r
+                   where r.tournament_id = ${tournamentId} and r.team_id = team.id and r.role = any(${[...ROLES]}::text[])
+                  ) = ${ROLES.length}) as confirmed
+    from tournaments t where t.id = ${tournamentId}`;
+  return row ?? null;
 }
 
 export interface RosterEntry {

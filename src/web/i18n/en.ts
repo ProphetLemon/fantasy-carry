@@ -108,6 +108,8 @@ export const en = {
   'lineup.lockedTag': 'Locked',
   'lineup.lastHour': 'What is saved at the lock is what scores.',
   'lineup.noWeek': 'There is no upcoming week to build a lineup for.',
+  'lineup.rosterProgress':
+    'Rosters for {split} are still being announced: {confirmed} of {teams} teams confirmed. More players will appear here as teams announce them.',
   'lineup.headingNoWeek': '{name} lineup',
   'lineup.empty': 'Empty',
   'art.alt': 'Signature champion: {champion}',

@@ -112,6 +112,8 @@ export const es: Record<MessageKey, string> = {
   'lineup.lockedTag': 'Cerrada',
   'lineup.lastHour': 'Lo que esté guardado al cierre es lo que puntúa.',
   'lineup.noWeek': 'No hay ninguna semana próxima para la que armar una alineación.',
+  'lineup.rosterProgress':
+    'Las plantillas de {split} aún se están anunciando: {confirmed} de {teams} equipos confirmados. Irán apareciendo más jugadores a medida que los equipos los anuncien.',
   'lineup.headingNoWeek': 'Alineación de {name}',
   'lineup.empty': 'Vacío',
   'art.alt': 'Campeón insignia: {champion}',

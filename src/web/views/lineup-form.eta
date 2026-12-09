@@ -47,8 +47,11 @@
           <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
           <input type="hidden" name="tournamentId" value="<%= it.tournamentId %>">
           <input type="hidden" name="weekLabel" value="<%= it.weekLabel %>">
-<% if (it.staleTier || it.copied || it.flags.length > 0) { %>
+<% if (it.rosterNotice || it.staleTier || it.copied || it.flags.length > 0) { %>
           <div class="stage-notes">
+<% if (it.rosterNotice) { %>
+<%~ include('notice', { icon: 'n-i', text: it.rosterNotice }) %>
+<% } %>
 <% if (it.staleTier) { %>
 <%~ include('notice', { icon: 'n-i', text: it.t('equip.staleTier') }) %>
 <% } %>
