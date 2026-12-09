@@ -116,7 +116,7 @@ test("deleteUser removes the account, its identities, memberships and lineups (N
   const tables = await db<{ table_name: string }[]>`
     select table_name from information_schema.columns
     where table_schema = current_schema() and column_name = 'user_id'`;
-  assert.deepEqual(tables.map((t) => t.table_name).sort(), ["collection_cards", "competition_members", "inventory_items", "league_members", "lineups", "packs", "sessions", "user_identities"]);
+  assert.deepEqual(tables.map((t) => t.table_name).sort(), ["account_link_confirmations", "collection_cards", "competition_members", "inventory_items", "league_members", "lineups", "packs", "sessions", "user_identities"]);
   for (const { table_name } of tables) {
     const [{ count }] = await db<{ count: number }[]>`
       select count(*)::int as count from ${db(table_name)} where user_id = ${user.id}`;

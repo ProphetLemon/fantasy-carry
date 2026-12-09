@@ -62,6 +62,26 @@ export const es: Record<MessageKey, string> = {
   'account.confirmError': 'El texto de confirmación no coincide. No se ha eliminado nada.',
   'account.deletedTitle': 'Cuenta eliminada',
   'account.deleted': 'Tu cuenta se ha eliminado y se ha cerrado tu sesión.',
+  'account.linkedHeading': 'Métodos de inicio de sesión',
+  'account.linkedText': 'Cada uno de ellos abre esta cuenta. Si vinculas otro, también abrirá esta cuenta.',
+  'link.button': 'Vincular {provider}',
+  'link.linked': '{provider} se ha vinculado: al iniciar sesión con él se abre esta cuenta.',
+  'link.alreadyLinked': 'Ese inicio de sesión de {provider} ya estaba vinculado a esta cuenta. No se ha cambiado nada.',
+  'link.providerTaken': 'Esta cuenta ya tiene un inicio de sesión de {provider}. No se ha cambiado nada.',
+  'link.failedTitle': 'No se pudo vincular',
+  'link.invalid':
+    'Esta solicitud de vinculación ya no es válida: caducó, ya se usó o pertenece a otra sesión. No se ha cambiado nada.',
+  'link.confirmTitle': '¿Vincular {provider} y eliminar la otra cuenta?',
+  'link.confirmIntro':
+    'Este inicio de sesión de {provider} ya abre otra cuenta de Fantasy Carry. Si lo vinculas aquí, esa otra cuenta y todo su contenido se eliminarán para siempre; no se puede deshacer. La cuenta con la que has iniciado sesión conserva todo su progreso.',
+  'link.otherName': 'Otra cuenta',
+  'link.countCompetitions': 'Competiciones en las que participa',
+  'link.countCards': 'Cartas',
+  'link.countLeagues': 'Ligas',
+  'link.countLineups': 'Alineaciones guardadas',
+  'link.countPacks': 'Sobres sin abrir',
+  'link.confirmButton': 'Eliminar la otra cuenta y vincular',
+  'link.cancel': 'Cancelar y volver a mi cuenta',
   'nav.main': 'Principal',
   'nav.competitions': 'Competiciones',
   'nav.signIn': 'Iniciar sesión',
@@ -390,7 +410,7 @@ export const es: Record<MessageKey, string> = {
   'privacy.dataHeading': 'Qué guardamos',
   'privacy.data.intro': 'Cuando inicias sesión y juegas, guardamos:',
   'privacy.data.identity':
-    'Tu identidad de inicio de sesión: el proveedor (Discord o Google), tu identificador en ese proveedor, tu nombre visible y la dirección de tu avatar. Los leemos del proveedor cada vez que inicias sesión. Nunca pedimos tu correo electrónico y no guardamos ningún token de acceso del proveedor.',
+    'Tus identidades de inicio de sesión: para cada proveedor que uses (Discord, Google, o los dos si los vinculas a una misma cuenta), tu identificador en ese proveedor; y tu nombre visible y la dirección de tu avatar. Los leemos del proveedor cada vez que inicias sesión. Nunca pedimos tu correo electrónico y no guardamos ningún token de acceso del proveedor.',
   'privacy.data.sessions':
     'Tus sesiones: un registro por cada navegador en el que has iniciado sesión (proveedor, fecha de creación y de caducidad). Tu cookie contiene un valor aleatorio y la base de datos solo guarda su huella (hash).',
   'privacy.data.game':
@@ -400,9 +420,9 @@ export const es: Record<MessageKey, string> = {
   'privacy.data.hash':
     'Una marca del sobre de bienvenida: por cada competición, una huella (hash) unidireccional con clave (HMAC-SHA-256) de tu proveedor y tu identificador en él, que se guarda cuando recibes tu sobre de bienvenida. No está vinculada a tu cuenta y no se elimina cuando borras tu cuenta, para que una cuenta borrada y creada de nuevo no pueda conseguir un segundo sobre de bienvenida. Sin una clave secreta que solo tiene el servidor, no se puede convertir de nuevo en tu identidad.',
   'privacy.data.logs':
-    'Registros del servidor: la hora, la dirección IP, el método, la ruta (sin la cadena de consulta) y el estado de cada petición. Tu identificador interno de usuario solo aparece en algunos eventos (iniciar sesión, borrar tu cuenta y errores al entregar recompensas). Los registros nunca contienen tu nombre, tokens, códigos de inicio de sesión ni códigos de invitación. Los límites de uso también cuentan las peticiones por dirección IP, solo en memoria.',
+    'Registros del servidor: la hora, la dirección IP, el método, la ruta (sin la cadena de consulta) y el estado de cada petición. Tu identificador interno de usuario solo aparece en algunos eventos (iniciar sesión, vincular un inicio de sesión, borrar tu cuenta y errores al entregar recompensas); cuando vincular un inicio de sesión encuentra otra cuenta (al pedir la vinculación) o la elimina (al confirmarla), también aparece el identificador interno de esa otra cuenta. Los registros nunca contienen tu nombre, tokens, códigos de inicio de sesión ni códigos de invitación. Los límites de uso también cuentan las peticiones por dirección IP, solo en memoria.',
   'privacy.data.attempts':
-    'Intentos de inicio de sesión: valores aleatorios de un solo uso para completar el inicio de sesión. No identifican a nadie y caducan a los 10 minutos.',
+    'Intentos de inicio de sesión: valores aleatorios de un solo uso para completar el inicio de sesión. Caducan a los 10 minutos. Un intento normal no identifica a nadie; cuando vinculas otro inicio de sesión a tu cuenta, el intento también registra tu cuenta, y una vinculación que necesita tu confirmación registra la otra cuenta y el identificador de ese inicio de sesión en el proveedor. Un intento o una confirmación usados se eliminan al momento; uno caducado ya no se puede usar y se elimina la próxima vez que alguien empieza un inicio de sesión o una vinculación, o envía una confirmación de vinculación. Un intento de inicio de sesión cancelado se conserva hasta que caduca.',
   'privacy.purposeHeading': 'Para qué los usamos y su base legal',
   'privacy.purpose.contract':
     'Para gestionar tu cuenta y el juego (iniciar tu sesión, guardar tus alineaciones, cartas, objetos y sobres, puntuar y clasificar): ejecución del contrato contigo, artículo 6(1)(b) del RGPD.',

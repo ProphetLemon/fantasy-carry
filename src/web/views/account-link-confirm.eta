@@ -1,0 +1,32 @@
+    <section class="panel panel-danger" aria-labelledby="link-confirm-intro">
+      <p id="link-confirm-intro"><%= it.intro %></p>
+      <dl class="profile">
+        <dt><%= it.t('link.otherName') %></dt>
+        <dd id="other-name"><%= it.summary.displayName %></dd>
+        <dt><%= it.t('link.countCompetitions') %></dt>
+        <dd id="other-competitions"><%= it.summary.competitions %></dd>
+        <dt><%= it.t('link.countCards') %></dt>
+        <dd id="other-cards"><%= it.summary.cards %></dd>
+        <dt><%= it.t('link.countLeagues') %></dt>
+        <dd id="other-leagues"><%= it.summary.leagues %></dd>
+        <dt><%= it.t('link.countLineups') %></dt>
+        <dd id="other-lineups"><%= it.summary.lineups %></dd>
+        <dt><%= it.t('link.countPacks') %></dt>
+        <dd id="other-packs"><%= it.summary.unopenedPacks %></dd>
+      </dl>
+<% if (it.error) { %>
+      <p class="notice notice-error" role="alert" id="link-confirm-error"><%~ include('icon', { id: 'n-e' }) %><span><%= it.error %></span></p>
+<% } %>
+      <form method="post" action="/account/link/confirm">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <input type="hidden" name="token" value="<%= it.token %>">
+        <div class="stack">
+          <div class="field">
+            <label for="confirmation"><%= it.t('account.confirmLabel') %></label>
+            <input class="input" id="confirmation" name="confirmation" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false"<% if (it.error) { %> aria-invalid="true" aria-describedby="link-confirm-error"<% } %>>
+          </div>
+          <button class="button button-danger" type="submit"><%= it.t('link.confirmButton') %></button>
+        </div>
+      </form>
+      <p><a class="button" href="/account"><%= it.t('link.cancel') %></a></p>
+    </section>

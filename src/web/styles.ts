@@ -15,6 +15,7 @@ const BY_TEMPLATE: Readonly<Record<string, readonly Stylesheet[]>> = {
   'about.eta': ['pages'],
   'competitions.eta': ['pages'],
   'account.eta': ['pages'],
+  'account-link-confirm.eta': ['pages'],
   // The 404 draws an empty card slot (`.empty-slot`, card.css).
   'not-found.eta': ['card', 'pages'],
   'lineup.eta': ['card', 'board', 'items'],

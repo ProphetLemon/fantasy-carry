@@ -87,15 +87,17 @@ export async function deleteStaleSessions(db: Db, now: Date): Promise<number> {
 
 /**
  * Records a sign-in attempt; only the hash of `state` is stored. `invited` is whether the browser presented a valid
- * invite code (migration 005); the code itself is never stored. Default false.
+ * invite code (migration 005); the code itself is never stored. Default false. `linkUserId` makes it a link attempt
+ * (migration 010): the account that started it, which the callback requires to still be signed in. Default null.
  */
 export async function saveOAuthState(
   db: Db,
-  input: { state: string; provider: Provider; codeVerifier: string; expiresAt: Date; invited?: boolean },
+  input: { state: string; provider: Provider; codeVerifier: string; expiresAt: Date; invited?: boolean; linkUserId?: number | null },
 ): Promise<void> {
   await db`
-    insert into oauth_states (state_hash, provider, code_verifier, expires_at, invited)
-    values (${tokenHash(input.state)}, ${input.provider}, ${input.codeVerifier}, ${input.expiresAt}, ${input.invited ?? false})`;
+    insert into oauth_states (state_hash, provider, code_verifier, expires_at, invited, link_user_id)
+    values (${tokenHash(input.state)}, ${input.provider}, ${input.codeVerifier}, ${input.expiresAt}, ${input.invited ?? false},
+            ${input.linkUserId ?? null})`;
 }
 
 /**
@@ -107,12 +109,58 @@ export async function consumeOAuthState(
   db: Db,
   state: string,
   now: Date,
-): Promise<{ provider: Provider; codeVerifier: string; invited: boolean } | null> {
-  const [row] = await db<{ provider: Provider; codeVerifier: string; expiresAt: Date; invited: boolean }[]>`
+): Promise<{ provider: Provider; codeVerifier: string; invited: boolean; linkUserId: number | null } | null> {
+  const [row] = await db<{ provider: Provider; codeVerifier: string; expiresAt: Date; invited: boolean; linkUserId: number | null }[]>`
     delete from oauth_states where state_hash = ${tokenHash(state)}
-    returning provider, code_verifier as "codeVerifier", expires_at as "expiresAt", invited`;
+    returning provider, code_verifier as "codeVerifier", expires_at as "expiresAt", invited, link_user_id as "linkUserId"`;
   if (!row || row.expiresAt.getTime() <= now.getTime()) return null;
-  return { provider: row.provider, codeVerifier: row.codeVerifier, invited: row.invited };
+  return { provider: row.provider, codeVerifier: row.codeVerifier, invited: row.invited, linkUserId: row.linkUserId };
+}
+
+/**
+ * A pending confirmation to link an identity that belongs to another account (migration 010, spec S8). Confirming
+ * deletes `otherUserId` and moves the identity to `userId`.
+ */
+export interface PendingLink {
+  userId: number;
+  otherUserId: number;
+  provider: Provider;
+  subject: string;
+  expiresAt: Date;
+}
+
+/** Records a pending link confirmation; only the hash of `token` is stored. */
+export async function savePendingLink(db: Db, input: PendingLink & { token: string }): Promise<void> {
+  await db`
+    insert into account_link_confirmations (token_hash, user_id, other_user_id, provider, subject, expires_at)
+    values (${tokenHash(input.token)}, ${input.userId}, ${input.otherUserId}, ${input.provider}, ${input.subject}, ${input.expiresAt})`;
+}
+
+/** Reads (never consumes) the unexpired pending confirmation of `token` that belongs to `userId`, or null. */
+export async function findPendingLink(db: Db, token: string, userId: number, now: Date): Promise<PendingLink | null> {
+  const [row] = await db<PendingLink[]>`
+    select user_id as "userId", other_user_id as "otherUserId", provider, subject, expires_at as "expiresAt" from account_link_confirmations
+    where token_hash = ${tokenHash(token)} and user_id = ${userId} and expires_at > ${now}`;
+  return row ?? null;
+}
+
+/**
+ * Consumes the pending confirmation of `token` when it belongs to `userId` (another user's request leaves it in
+ * place): the row is deleted whatever happens next, so it is accepted at most once. Null when it is unknown, someone
+ * else's, already used or expired.
+ */
+export async function consumePendingLink(db: Db, token: string, userId: number, now: Date): Promise<PendingLink | null> {
+  const [row] = await db<PendingLink[]>`
+    delete from account_link_confirmations where token_hash = ${tokenHash(token)} and user_id = ${userId}
+    returning user_id as "userId", other_user_id as "otherUserId", provider, subject, expires_at as "expiresAt"`;
+  if (!row || row.expiresAt.getTime() <= now.getTime()) return null;
+  return row;
+}
+
+/** Deletes abandoned link confirmations (called opportunistically). */
+export async function deleteExpiredPendingLinks(db: Db, now: Date): Promise<number> {
+  const rows = await db`delete from account_link_confirmations where expires_at <= ${now} returning 1`;
+  return rows.length;
 }
 
 /** Deletes abandoned sign-in attempts (called opportunistically). */

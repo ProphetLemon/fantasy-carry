@@ -69,6 +69,8 @@ describe('verifier probes: web alpha', () => {
     const posts = postRoutes(app);
     assert.deepEqual(posts, [
       '/account/delete',
+      '/account/link/confirm',
+      '/auth/:provider/link',
       '/auth/sign-out',
       '/c/:slug/cards/tier-up/:kind/:id',
       '/c/:slug/leagues',
@@ -100,7 +102,7 @@ describe('verifier probes: web alpha', () => {
     assert.ok(owned.ok);
     const code = owned.league.inviteCode ?? '';
     assert.ok((await joinLeagueByCode(db.sql, { userId: malloryId, code, now: clock.now })).ok);
-    const tables = ['users', 'sessions', 'competition_members', 'lineups', 'packs', 'collection_cards', 'inventory_items', 'lineup_items', 'leagues', 'league_members'];
+    const tables = ['users', 'sessions', 'competition_members', 'lineups', 'packs', 'collection_cards', 'inventory_items', 'lineup_items', 'leagues', 'league_members', 'user_identities', 'oauth_states', 'account_link_confirmations'];
     const before = await Promise.all(tables.map((t) => digest(db, t)));
     for (const csrf of [false, foreign, 'garbage'] as const) {
       const cases: [string, Record<string, string>, Browser?][] = [
@@ -108,6 +110,8 @@ describe('verifier probes: web alpha', () => {
         ['/c/lec/lineup', week1(fullLineup(seed))],
         ['/account/delete', { confirmation: 'DELETE' }],
         ['/auth/sign-out', {}],
+        ['/auth/google/link', {}],
+        ['/account/link/confirm', { token: 'A'.repeat(43), confirmation: 'DELETE' }],
         ['/c/lec/packs/daily', {}],
         ['/c/lec/packs/1/open', { reveal: '1' }],
         [`/c/lec/cards/tier-up/player/${seed.player('Alpha', 'Top')}`, {}],

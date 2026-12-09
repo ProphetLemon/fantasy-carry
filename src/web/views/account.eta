@@ -1,3 +1,6 @@
+<% if (it.notice) { %>
+    <%~ include('notice', it.notice) %>
+<% } %>
     <div class="panel">
       <dl class="profile">
         <dt><%= it.t('account.displayName') %></dt>
@@ -17,6 +20,21 @@
         <button class="button button-block" type="submit"><%= it.t('auth.signOut') %></button>
       </form>
     </div>
+    <section class="panel" aria-labelledby="linked-heading">
+      <h2 id="linked-heading"><%= it.t('account.linkedHeading') %></h2>
+      <p class="small"><%= it.t('account.linkedText') %></p>
+      <ul id="linked-providers">
+<% it.linkedProviders.forEach(function (name) { %>
+        <li><%= name %></li>
+<% }) %>
+      </ul>
+<% it.linkable.forEach(function (option) { %>
+      <form method="post" action="/auth/<%= option.provider %>/link">
+        <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
+        <button class="button" type="submit"><%= option.label %></button>
+      </form>
+<% }) %>
+    </section>
     <section class="panel" aria-labelledby="export-heading">
       <h2 id="export-heading"><%= it.t('account.exportHeading') %></h2>
       <p class="small"><%= it.t('account.exportText') %></p>

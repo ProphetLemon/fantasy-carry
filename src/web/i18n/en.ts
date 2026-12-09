@@ -58,6 +58,26 @@ export const en = {
   'account.confirmError': 'The confirmation text does not match. Nothing was deleted.',
   'account.deletedTitle': 'Account deleted',
   'account.deleted': 'Your account has been deleted and you have been signed out.',
+  'account.linkedHeading': 'Sign-in methods',
+  'account.linkedText': 'Each of these opens this account. Linking another one makes it open this account too.',
+  'link.button': 'Link {provider}',
+  'link.linked': '{provider} is now linked: signing in with it opens this account.',
+  'link.alreadyLinked': 'That {provider} sign-in was already linked to this account. Nothing was changed.',
+  'link.providerTaken': 'This account already has a {provider} sign-in. Nothing was changed.',
+  'link.failedTitle': 'Linking failed',
+  'link.invalid':
+    'This link request is no longer valid: it expired, was already used or belongs to another session. Nothing was changed.',
+  'link.confirmTitle': 'Link {provider} and delete the other account?',
+  'link.confirmIntro':
+    'This {provider} sign-in already opens another Fantasy Carry account. Linking it here permanently deletes that other account and everything in it; this cannot be undone. The account you are signed in to keeps all its progress.',
+  'link.otherName': 'Other account',
+  'link.countCompetitions': 'Competitions joined',
+  'link.countCards': 'Cards',
+  'link.countLeagues': 'Leagues',
+  'link.countLineups': 'Saved lineups',
+  'link.countPacks': 'Unopened packs',
+  'link.confirmButton': 'Delete the other account and link',
+  'link.cancel': 'Cancel and go back to my account',
   'nav.main': 'Main',
   'nav.competitions': 'Competitions',
   'nav.signIn': 'Sign in',
@@ -384,7 +404,7 @@ export const en = {
   'privacy.dataHeading': 'What we store',
   'privacy.data.intro': 'When you sign in and play, we store:',
   'privacy.data.identity':
-    'Your sign-in identity: the provider (Discord or Google), your id at that provider, your display name and the address of your avatar. We read them from the provider each time you sign in. We never ask for your email address and we keep no access token from the provider.',
+    'Your sign-in identities: for each provider you use (Discord, Google, or both when you link them to one account), your id at that provider; and your display name and the address of your avatar. We read them from the provider each time you sign in. We never ask for your email address and we keep no access token from the provider.',
   'privacy.data.sessions':
     'Your sessions: one record for each browser where you are signed in (provider, creation and expiry time). Your cookie holds a random value and the database keeps only its hash.',
   'privacy.data.game':
@@ -394,9 +414,9 @@ export const en = {
   'privacy.data.hash':
     'A welcome-pack marker: for each competition, a one-way keyed hash (HMAC-SHA-256) of your provider and your id there, stored when you receive your welcome pack. It is not linked to your account and it is not removed when you delete your account, so that a deleted and recreated account cannot get a second welcome pack. Without a secret key that only the server has, it cannot be turned back into your identity.',
   'privacy.data.logs':
-    'Server logs: the time, IP address, method, path (without the query string) and status of each request. Your internal user id appears only on a few events (signing in, deleting your account, and errors while granting rewards). Logs never contain your name, tokens, sign-in codes or invite codes. Rate limits also count requests by IP address, in memory only.',
+    'Server logs: the time, IP address, method, path (without the query string) and status of each request. Your internal user id appears only on a few events (signing in, linking a sign-in, deleting your account, and errors while granting rewards); when linking a sign-in finds another account (when the link is requested) or deletes it (when it is confirmed), the internal user id of that other account appears too. Logs never contain your name, tokens, sign-in codes or invite codes. Rate limits also count requests by IP address, in memory only.',
   'privacy.data.attempts':
-    'Sign-in attempts: random one-time values used to complete a sign-in. They identify nobody and expire after 10 minutes.',
+    'Sign-in attempts: random one-time values used to complete a sign-in. They expire after 10 minutes. A plain sign-in attempt identifies nobody; when you link another sign-in to your account, the attempt also records your account, and a link that needs your confirmation records the other account and that sign-in\'s id at the provider. A used attempt or confirmation is deleted at once; an expired one can no longer be used and is deleted the next time anyone starts a sign-in or a link, or posts a link confirmation. A cancelled sign-in attempt is kept until it expires.',
   'privacy.purposeHeading': 'Why we use it, and the legal basis',
   'privacy.purpose.contract':
     'To run your account and the game (signing you in, keeping your lineups, cards, items and packs, scoring and ranking): performance of the contract with you, GDPR article 6(1)(b).',
