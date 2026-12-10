@@ -335,13 +335,13 @@ describe('competition cards', () => {
     const html = (await browser.get('/competitions?lang=en')).body;
     const cards = html.split('<li class="panel competition ').slice(1);
     assert.equal(cards.length, 2);
-    const [lec = '', les = ''] = cards;
+    const [lec = '', lgc = ''] = cards;
     assert.match(lec, new RegExp(`<span class="competition-plate"><img src="/competitions/${LEC}" alt="" width="384" height="165"`));
     assert.match(lec, /<h2>LEC<\/h2>/);
     assert.doesNotMatch(lec, /class="emblem"/);
-    assert.match(les, /<span class="emblem" aria-hidden="true"><span>LES<\/span><\/span>/);
-    assert.doesNotMatch(les, /<img/);
-    assert.match(les, /<h2>LES<\/h2>/);
+    assert.match(lgc, /<span class="emblem" aria-hidden="true"><span>LGC<\/span><\/span>/);
+    assert.doesNotMatch(lgc, /<img/);
+    assert.match(lgc, /<h2>LGC Rising<\/h2>/);
   });
 
   test('with the logos switched off every competition keeps the emblem, and joining stays a form with its token', async () => {

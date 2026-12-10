@@ -1,5 +1,5 @@
 /**
- * CLI: `npm run ingest -- --competition les --season 2026`
+ * CLI: `npm run ingest -- --competition lec --season 2027`
  * Ingests every tournament of a competition season from Leaguepedia.
  */
 import { parseArgs } from "node:util";
@@ -15,7 +15,7 @@ export interface CliArgs {
 const REQUEST_INTERVAL_MS = 3000;
 const MAX_RETRIES = 8;
 
-const USAGE = "Usage: npm run ingest -- --competition <slug> --season <year>   (e.g. --competition les --season 2026)";
+const USAGE = "Usage: npm run ingest -- --competition <slug> --season <year>   (e.g. --competition lec --season 2027)";
 
 /** Parses and validates argv (without node/script). Throws an Error with a user-facing message. */
 export function parseCliArgs(argv: string[]): CliArgs {

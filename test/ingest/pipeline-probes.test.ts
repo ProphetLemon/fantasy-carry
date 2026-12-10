@@ -54,7 +54,7 @@ function game(id: string, matchId: string, page: string, n: number, t1: string, 
 function base(): Data {
   return {
     Tournaments: [
-      { OverviewPage: PAGE, Name: "Spring Split", DateStart: "2026-01-10", Date: "2026-03-30", Year: "2026", League: "Liga Española de League of Legends" },
+      { OverviewPage: PAGE, Name: "Spring Split", DateStart: "2026-01-10", Date: "2026-03-30", Year: "2026", League: "League of Legends Game Changers" },
       { OverviewPage: SHOW, Name: "Showmatch", DateStart: "2026-02-01", Date: "", Year: "2026", League: "LoL Classic Showmatch" },
     ],
     MatchSchedule: [
@@ -104,7 +104,7 @@ beforeEach(async () => {
 afterEach(async () => db.cleanup());
 
 const run = (client = fakeClient(() => data)) =>
-  ingestCompetitionSeason({ db: db.sql, client, competitionSlug: "les", season: 2026 });
+  ingestCompetitionSeason({ db: db.sql, client, competitionSlug: "lgc", season: 2026 });
 
 async function snapshot() {
   const out: Record<string, unknown> = {};
@@ -226,7 +226,7 @@ describe("S5 run records and transactional writes", () => {
   });
 
   it("a failure in a later tournament keeps earlier tournaments and records failed", async () => {
-    data.Tournaments.push({ OverviewPage: PAGE2, Name: "Playoffs", DateStart: "2026-04-01", Date: "", Year: "2026", League: "Liga Española de League of Legends" });
+    data.Tournaments.push({ OverviewPage: PAGE2, Name: "Playoffs", DateStart: "2026-04-01", Date: "", Year: "2026", League: "League of Legends Game Changers" });
     data.MatchSchedule.push({ MatchId: "P1", Team1: "Alpha", Team2: "Bravo", Team1Score: "", Team2Score: "", Winner: "", BestOf: "5", DateTime_UTC: "", Tab: "Final", OverviewPage: PAGE2 });
     data.ScoreboardGames.push(game("PG1", "P1", PAGE2, 1, "Alpha", "Alpha"));
     await assert.rejects(run());

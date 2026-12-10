@@ -533,7 +533,10 @@ describe("S6(b) probe: ingestion marks the run failed when the refresh fails", (
 
   test("a failing refresh rejects the ingestion and records the run as failed", async () => {
     const data = buildSampleData();
-    const run = () => ingestCompetitionSeason({ db: db.sql, client: createFakeClient(() => data), competitionSlug: "les", season: 2026, now: new Date("2026-04-10T12:00:00Z") });
+    data.Tournaments = data.Tournaments.map((row) =>
+      row.League === "Liga Española de League of Legends" ? { ...row, League: "League of Legends Game Changers" } : row,
+    );
+    const run = () => ingestCompetitionSeason({ db: db.sql, client: createFakeClient(() => data), competitionSlug: "lgc", season: 2026, now: new Date("2026-04-10T12:00:00Z") });
     const ok = await run();
     assert.equal(ok.itemExpiriesExtended, 0);
     assert.equal("itemExpiriesExtended" in ok.counts, false);

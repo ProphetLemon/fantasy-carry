@@ -115,10 +115,10 @@ describe('L8 / item 2: no existence oracle', () => {
     }
     assert.equal(await snapshot(), before);
     // The league under another competition's slug is the same 404 for its own member.
-    assert.equal((await owner.browser.post('/competitions/les/join', {})).statusCode, 303);
+    assert.equal((await owner.browser.post('/competitions/lgc/join', {})).statusCode, 303);
     const afterJoin = await snapshot();
-    const wrong = await owner.browser.get(`/c/les/leagues/${target.id}?lang=en`);
-    const none = await owner.browser.get(`/c/les/leagues/${missing}?lang=en`);
+    const wrong = await owner.browser.get(`/c/lgc/leagues/${target.id}?lang=en`);
+    const none = await owner.browser.get(`/c/lgc/leagues/${missing}?lang=en`);
     assert.equal(wrong.statusCode, 404);
     assert.equal(norm(wrong.body, target.id), norm(none.body, missing));
     assert.equal(await snapshot(), afterJoin);
@@ -237,9 +237,9 @@ describe('item 2: owner-only actions, IDOR on member ids, CSRF', () => {
 
 describe('L1, L3, L5 through the pages', () => {
   test('a non-member of the competition cannot create a league there', async () => {
-    const lone = await person('No Les');
+    const lone = await person('No Lgc');
     const before = await snapshot();
-    const res = await lone.browser.post('/c/les/leagues', { name: 'Les league' });
+    const res = await lone.browser.post('/c/lgc/leagues', { name: 'LGC league' });
     assert.equal(res.statusCode, 303);
     assert.equal(res.headers.location, '/competitions');
     assert.equal(await snapshot(), before);

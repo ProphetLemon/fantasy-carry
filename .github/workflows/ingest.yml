@@ -1,4 +1,4 @@
-# Scheduled ingestion (ADR 0006): runs `npm run ingest` for the LEC and LES
+# Scheduled ingestion (ADR 0006): runs `npm run ingest` for the LEC and LGC Rising
 # competitions against the production database.
 #
 # Operator notes
@@ -9,7 +9,7 @@
 # - Schedule: every 3 hours at minute 17 (UTC), off the hour to avoid peak load.
 #   Scheduled runs ingest all competitions for season 2027. GitHub may start
 #   scheduled runs late; timing is best-effort.
-# - Manual run: Actions > Ingest > Run workflow. Choose competition (lec, les or
+# - Manual run: Actions > Ingest > Run workflow. Choose competition (lec, lgc or
 #   all; default all) and season (default 2027).
 # - 60-day rule: in a public repository GitHub disables scheduled workflows after
 #   60 days without repository activity. Re-enable this workflow from the Actions
@@ -32,7 +32,7 @@ on:
         type: choice
         options:
           - lec
-          - les
+          - lgc
           - all
         default: all
         required: true
@@ -85,8 +85,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npm run ingest -- --competition lec --season "$SEASON"
-      - name: Ingest LES
-        if: env.COMPETITION == 'les' || env.COMPETITION == 'all'
+      - name: Ingest LGC Rising
+        if: env.COMPETITION == 'lgc' || env.COMPETITION == 'all'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run ingest -- --competition les --season "$SEASON"
+        run: npm run ingest -- --competition lgc --season "$SEASON"

@@ -92,7 +92,7 @@ describe('competition cards (S6)', () => {
     const res = await browser.get('/competitions');
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.match(/<h1[ >]/g)?.length, 1);
-    for (const [slug, acronym, name] of [['lec', 'LEC', 'LEC'], ['les', 'LES', 'LES'], ['nova', 'NOVA', 'Nova Cup']] as const) {
+    for (const [slug, acronym, name] of [['lec', 'LEC', 'LEC'], ['lgc', 'LGC', 'LGC Rising'], ['nova', 'NOVA', 'Nova Cup']] as const) {
       const { html } = card(res.body, slug);
       assert.match(html, new RegExp(`<span class="emblem" aria-hidden="true"><span>${acronym}</span></span>`), `${slug}: emblem`);
       assert.match(html, new RegExp(`<h2>${name}</h2>`), `${slug}: the name stays real text`);
@@ -111,7 +111,7 @@ describe('competition cards (S6)', () => {
     const { browser } = await user();
     const html = (await browser.get('/competitions')).body;
     assert.equal(card(html, 'lec').accent, 'lec');
-    assert.equal(card(html, 'les').accent, 'les');
+    assert.equal(card(html, 'lgc').accent, 'other', 'lgc has no stylesheet accent yet: the neutral fallback');
     assert.equal(card(html, 'nova').accent, 'other', 'an unknown slug never becomes a class name');
 
     const css = await readStyles();
@@ -164,7 +164,7 @@ describe('competition cards (S6)', () => {
   test('a competition without a tournament keeps its card: emblem, participants, status and the no-week text', async () => {
     clock.now = DURING_SPLIT;
     const { browser } = await user(['lec']);
-    for (const slug of ['les', 'nova']) {
+    for (const slug of ['lgc', 'nova']) {
       const { html, text } = card((await browser.get('/competitions?lang=en')).body, slug);
       assert.doesNotMatch(html, /competition-split|<time\b/, `${slug}: no split and no dates`);
       assert.equal(figure(html, say('competitions.teams')), null, `${slug}: no team count without a tournament`);
@@ -201,26 +201,26 @@ describe('competition cards (S6)', () => {
   test('two competitions with data: each card shows its own split, teams from the schedule and participants', async () => {
     clock.now = DURING_SPLIT;
     const tournamentId = await upsertTournament(testDb.sql, {
-      competitionSlug: 'les', overviewPage: 'LES/2027 Season/Spring Split', name: 'LES 2027 Spring', season: 2027,
+      competitionSlug: 'lgc', overviewPage: 'LoL Game Changers/2027 Season/Spring Split', name: 'LGC 2027 Spring', season: 2027,
       startDate: '2027-02-01', endDate: '2027-03-20',
     });
     // No roster published yet: the teams come from the schedule.
     const teams = await upsertTeams(testDb.sql, ['Uno', 'Dos', 'Tres'].map((leaguepediaName) => ({ leaguepediaName, shortName: null, region: 'Spain' })));
     const lock = new Date('2027-02-01T17:00:00Z');
     await upsertMatches(testDb.sql, [
-      { leaguepediaMatchId: 'les-1', tournamentId, team1Id: teams.get('Uno')!, team2Id: teams.get('Dos')!, team1Score: null, team2Score: null, winner: null, bestOf: 1, scheduledAt: lock, weekLabel: 'Week 1' },
-      { leaguepediaMatchId: 'les-2', tournamentId, team1Id: teams.get('Tres')!, team2Id: null, team1Score: null, team2Score: null, winner: null, bestOf: 1, scheduledAt: new Date(lock.getTime() + 3_600_000), weekLabel: 'Week 1' },
+      { leaguepediaMatchId: 'lgc-1', tournamentId, team1Id: teams.get('Uno')!, team2Id: teams.get('Dos')!, team1Score: null, team2Score: null, winner: null, bestOf: 1, scheduledAt: lock, weekLabel: 'Week 1' },
+      { leaguepediaMatchId: 'lgc-2', tournamentId, team1Id: teams.get('Tres')!, team2Id: null, team1Score: null, team2Score: null, winner: null, bestOf: 1, scheduledAt: new Date(lock.getTime() + 3_600_000), weekLabel: 'Week 1' },
     ]);
-    const { browser } = await user(['les']);
+    const { browser } = await user(['lgc']);
     const html = (await browser.get('/competitions?lang=en')).body;
 
-    const les = card(html, 'les');
-    assert.match(les.html, /<p class="competition-split">2027 Spring<\/p>/);
-    assert.ok(les.text.includes('1 Feb – 20 Mar 2027'), les.text);
-    assert.equal(figure(les.html, say('competitions.teams')), '3');
-    assert.equal(figure(les.html, say('competitions.participants')), '1');
-    assert.ok(les.text.includes(say('competitions.joined')));
-    assert.ok(les.text.includes('Next lineup lock: Mon 1 Feb, 17:00 UTC'), les.text);
+    const lgc = card(html, 'lgc');
+    assert.match(lgc.html, /<p class="competition-split">LGC 2027 Spring<\/p>/);
+    assert.ok(lgc.text.includes('1 Feb – 20 Mar 2027'), lgc.text);
+    assert.equal(figure(lgc.html, say('competitions.teams')), '3');
+    assert.equal(figure(lgc.html, say('competitions.participants')), '1');
+    assert.ok(lgc.text.includes(say('competitions.joined')));
+    assert.ok(lgc.text.includes('Next lineup lock: Mon 1 Feb, 17:00 UTC'), lgc.text);
 
     const lec = card(html, 'lec');
     assert.match(lec.html, /<p class="competition-split">2027 Winter<\/p>/);
@@ -232,7 +232,7 @@ describe('competition cards (S6)', () => {
 describe('competition summaries query (S6)', () => {
   test('one row per competition: participants, and the current or next dated tournament with its teams', async () => {
     const summaries = await loadCompetitionSummaries(testDb.sql, DURING_SPLIT);
-    assert.deepEqual([...summaries.keys()].sort(), ['lec', 'les', 'nova']);
+    assert.deepEqual([...summaries.keys()].sort(), ['lec', 'lgc', 'nova']);
     const lec = summaries.get('lec');
     assert.deepEqual(lec?.split, { tournamentId: seed.tournamentId, name: 'LEC 2027 Winter', startDate: '2027-01-15', endDate: '2027-02-21', teams: 4 });
     assert.equal(typeof lec?.participants, 'number');

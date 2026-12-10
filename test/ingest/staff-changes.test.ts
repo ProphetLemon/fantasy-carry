@@ -12,6 +12,11 @@ let data: FakeData;
 beforeEach(async () => {
   testDb = await createTestDb({ migrate: true });
   data = buildSampleData();
+  // Ingestion refuses the blocked les, so these runs ingest lgc: point the sample's
+  // tournament rows at the LGC Leaguepedia league (other-league rows stay untouched).
+  data.Tournaments = data.Tournaments.map((row) =>
+    row.League === "Liga Española de League of Legends" ? { ...row, League: "League of Legends Game Changers" } : row,
+  );
 });
 
 afterEach(async () => {
@@ -44,7 +49,7 @@ function run() {
   const promise = ingestCompetitionSeason({
     db: testDb.sql,
     client,
-    competitionSlug: "les",
+    competitionSlug: "lgc",
     season: 2026,
     log: (line) => lines.push(line),
   });

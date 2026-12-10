@@ -44,6 +44,14 @@ export async function getCompetitionBySlug(db: Db, slug: string): Promise<Compet
   return row ?? null;
 }
 
+/** Whether a competition is blocked (hidden from users and skipped by ingestion); unknown slugs are not blocked. */
+export async function isCompetitionBlocked(db: Db, slug: string): Promise<boolean> {
+  const [row] = await db<{ blocked: boolean }[]>`
+    select exists (select 1 from competitions where slug = ${slug} and blocked_at is not null) as blocked
+  `;
+  return row.blocked;
+}
+
 async function competitionId(db: Db, slug: string): Promise<number> {
   const competition = await getCompetitionBySlug(db, slug);
   if (!competition) throw new Error(`Unknown competition "${slug}"`);

@@ -127,14 +127,14 @@ describe('item 2: authorization through the HTTP layer', () => {
     const open = await other.browser.post(`/c/lec/packs/${pack.id}/open`, { reveal: '1' });
     assert.equal(open.statusCode, 404);
     assert.doesNotMatch(open.body, /stack|Error:|at \//);
-    // The owner's own pack through the wrong competition's URL (owner joins the LES too).
-    assert.equal((await owner.browser.post('/competitions/les/join', {})).statusCode, 303);
-    const [lesPack] = await listPacks(testDb.sql, scope(owner.userId, 'les'));
-    assert.ok(lesPack, 'the LES join granted a welcome pack');
+    // The owner's own pack through the wrong competition's URL (owner joins LGC Rising too).
+    assert.equal((await owner.browser.post('/competitions/lgc/join', {})).statusCode, 303);
+    const [lgcPack] = await listPacks(testDb.sql, scope(owner.userId, 'lgc'));
+    assert.ok(lgcPack, 'the LGC Rising join granted a welcome pack');
     const after1 = await snapshot();
-    assert.equal((await owner.browser.get(`/c/lec/packs/${lesPack.id}`)).statusCode, 404);
+    assert.equal((await owner.browser.get(`/c/lec/packs/${lgcPack.id}`)).statusCode, 404);
     const token = /name="_csrf" value="([^"]+)"/.exec((await owner.browser.get('/c/lec/packs')).body)?.[1] ?? assert.fail('no token');
-    assert.equal((await owner.browser.post(`/c/lec/packs/${lesPack.id}/open`, {}, { csrf: token })).statusCode, 404);
+    assert.equal((await owner.browser.post(`/c/lec/packs/${lgcPack.id}/open`, {}, { csrf: token })).statusCode, 404);
     assert.equal(await snapshot(), after1);
     // Nothing of the owner's changed by the other member's attempts.
     assert.equal((await listPacks(testDb.sql, scope(owner.userId)))[0]?.openedAt, null);

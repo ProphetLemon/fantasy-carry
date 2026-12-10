@@ -90,7 +90,7 @@ describe('signed-out access', () => {
 });
 
 describe('competitions and joining', () => {
-  test('lists LEC and LES with Join buttons for a user who has joined nothing', async () => {
+  test('lists LEC and LGC Rising with Join buttons for a user who has joined nothing', async () => {
     clock.now = BEFORE_WEEK1;
     const browser = await signIn(app, 'newbie');
     const res = await browser.get('/competitions');
@@ -98,12 +98,14 @@ describe('competitions and joining', () => {
     assert.equal(res.body.match(/<h1[ >]/g)?.length, 1);
     const text = textOf(res.body);
     assert.ok(text.includes(say('competitions.joinButton', { name: 'LEC' })), text);
-    assert.ok(text.includes(say('competitions.joinButton', { name: 'LES' })), text);
+    assert.ok(text.includes(say('competitions.joinButton', { name: 'LGC Rising' })), text);
     assert.match(res.body, /action="\/competitions\/lec\/join"/);
+    assert.match(res.body, /action="\/competitions\/lgc\/join"/);
+    assert.doesNotMatch(res.body, /action="\/competitions\/les\/join"/, 'the blocked LES is not listed');
     assert.match(res.body, /name="_csrf"/);
     // The LEC's next lock is shown with its time zone (default UTC).
     assert.ok(text.includes('Sun 17 Jan, 16:00 UTC'), text);
-    // LES has no ingested weeks yet.
+    // LGC Rising has no ingested weeks yet.
     assert.ok(text.includes(say('competitions.noWeek')), text);
   });
 
@@ -119,7 +121,7 @@ describe('competitions and joining', () => {
     assert.equal(row?.n, 1);
     const page = textOf((await browser.get('/competitions')).body);
     assert.ok(page.includes(say('competitions.openButton', { name: 'LEC' })), page);
-    assert.ok(page.includes(say('competitions.joinButton', { name: 'LES' })), page);
+    assert.ok(page.includes(say('competitions.joinButton', { name: 'LGC Rising' })), page);
   });
 
   test('joining without a CSRF token is refused and stores nothing', async () => {

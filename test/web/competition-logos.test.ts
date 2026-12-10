@@ -79,7 +79,7 @@ before(async () => {
     JSON.stringify({
       competitions: {
         lec: { file: LEC, width: 384, height: 165, source: 'LEC 2023.png' },
-        les: { file: '8888888888888888.png', width: 384, height: 99, source: 'missing on disk' },
+        lgc: { file: '8888888888888888.png', width: 384, height: 99, source: 'missing on disk' },
       },
     }),
   );
@@ -94,9 +94,9 @@ after(async () => {
 describe('competition logos in the view models', () => {
   test('competitions page: a competition with a logo carries it, one whose file is missing carries null and its emblem', async () => {
     const target = await app({ competitionLogosDir, competitionLogos: enabled });
-    assert.deepEqual(await listed(target), { lec: lecLogo, les: null });
+    assert.deepEqual(await listed(target), { lec: lecLogo, lgc: null });
     const data = target.rendered.at(-1)!;
-    assert.deepEqual((data['competitions'] as { acronym: string }[]).map((row) => row.acronym), ['LEC', 'LES']);
+    assert.deepEqual((data['competitions'] as { acronym: string }[]).map((row) => row.acronym), ['LEC', 'LGC']);
     assert.equal(data['competitionLogosOn'], true);
   });
 
@@ -118,7 +118,7 @@ describe('competition logos in the view models', () => {
       { competitionLogosDir: join(root, 'absent'), competitionLogos: enabled },
     ]) {
       const target = await app(options);
-      assert.deepEqual(await listed(target), { lec: null, les: null });
+      assert.deepEqual(await listed(target), { lec: null, lgc: null });
       assert.equal(target.rendered.at(-1)!['competitionLogosOn'], false);
     }
   });

@@ -11,6 +11,7 @@ import {
   deleteStaleGames,
   finishIngestionRun,
   getCompetitionBySlug,
+  isCompetitionBlocked,
   replaceGamePlayerStats,
   replaceStaffChanges,
   replaceTournamentRoster,
@@ -297,7 +298,7 @@ export async function ingestCompetitionSeason(options: IngestOptions): Promise<I
   const { db, client, competitionSlug, season } = options;
   const log = options.log ?? (() => undefined);
   const competition = await getCompetitionBySlug(db, competitionSlug);
-  if (!competition) throw new Error(`Unknown competition "${competitionSlug}"`);
+  if (!competition || (await isCompetitionBlocked(db, competitionSlug))) throw new Error(`Unknown competition "${competitionSlug}"`);
 
   const runId = await startIngestionRun(db, { competitionSlug, season });
   const run = new Run(client, log);

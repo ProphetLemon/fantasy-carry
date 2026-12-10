@@ -26,7 +26,7 @@ import type { User } from '../../accounts/index.ts';
 import { getCardTiers } from '../../collection/index.ts';
 import type { CardRef } from '../../collection/index.ts';
 import type { Sql } from '../../db/client.ts';
-import { getCompetitionBySlug } from '../../esports/repository.ts';
+import { getCompetitionBySlug, isCompetitionBlocked } from '../../esports/repository.ts';
 import type { Role } from '../../esports/types.ts';
 import { defaultConfig } from '../../game/config.ts';
 import type { Tier } from '../../game/config.ts';
@@ -279,7 +279,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   ): Promise<MemberContext | null> {
     const user = (await request.getUser()) as User;
     const competition = await getCompetitionBySlug(db, slug);
-    if (!competition) {
+    if (!competition || (await isCompetitionBlocked(db, slug))) {
       await reply.callNotFound();
       return null;
     }

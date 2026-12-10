@@ -21,6 +21,11 @@ let data: FakeData;
 beforeEach(async () => {
   testDb = await createTestDb({ migrate: true });
   data = buildSampleData();
+  // Ingestion refuses the blocked les, so these runs ingest lec: point the sample's
+  // tournament rows at the LEC Leaguepedia league (other-league rows stay untouched).
+  data.Tournaments = data.Tournaments.map((row) =>
+    row.League === "Liga Española de League of Legends" ? { ...row, League: "LoL EMEA Championship" } : row,
+  );
 });
 
 afterEach(async () => {
@@ -32,7 +37,7 @@ function run(options: { season?: number; competitionSlug?: string; log?: (line: 
   const promise = ingestCompetitionSeason({
     db: testDb.sql,
     client,
-    competitionSlug: options.competitionSlug ?? "les",
+    competitionSlug: options.competitionSlug ?? "lec",
     season: options.season ?? 2026,
     log: options.log,
   });
@@ -204,7 +209,7 @@ describe("ingestCompetitionSeason", () => {
   it("marks the run failed with the error and rethrows", async () => {
     const client = createFakeClient(() => data, { failOn: "ScoreboardPlayers", failWith: new Error("boom") });
     await assert.rejects(
-      ingestCompetitionSeason({ db: testDb.sql, client, competitionSlug: "les", season: 2026 }),
+      ingestCompetitionSeason({ db: testDb.sql, client, competitionSlug: "lec", season: 2026 }),
       /boom/,
     );
     const [row] = await testDb.sql`select * from ingestion_runs`;
@@ -217,6 +222,22 @@ describe("ingestCompetitionSeason", () => {
   it("rejects an unknown competition without recording a run", async () => {
     await assert.rejects(run({ competitionSlug: "nope" }).promise, /Unknown competition "nope"/);
     assert.equal((await testDb.sql`select 1 from ingestion_runs`).length, 0);
+  });
+
+  it("throws Unknown competition for the blocked les, before any request (S6, S8)", async () => {
+    const { client, promise } = run({ competitionSlug: "les" });
+    await assert.rejects(promise, /Unknown competition "les"/);
+    assert.equal(client.queries.length, 0, 'no Leaguepedia request for a blocked competition');
+    assert.equal((await testDb.sql`select 1 from ingestion_runs`).length, 0);
+  });
+
+  it("has blocked_at in the schema, les blocked, and the lgc row with its Leaguepedia league (S5, S8)", async () => {
+    const [les] = await testDb.sql`select blocked_at from competitions where slug = 'les'`;
+    assert.ok(les.blocked_at !== null, 'les blocked_at is set');
+    const [lgc] = await testDb.sql`select name, leaguepedia_league, blocked_at from competitions where slug = 'lgc'`;
+    assert.equal(lgc.name, "LGC Rising");
+    assert.equal(lgc.leaguepedia_league, "League of Legends Game Changers");
+    assert.equal(lgc.blocked_at, null);
   });
 
   it("succeeds with zero counts when the season has no tournaments", async () => {

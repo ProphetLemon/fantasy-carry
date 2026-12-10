@@ -90,7 +90,7 @@ function gameInput(matchId: number, blue: number, red: number): GameInput {
 }
 
 describe("esports schema", () => {
-  it("seeds the LEC and LES competitions", async () => {
+  it("seeds the LEC, LES and LGC competitions", async () => {
     await withDb(async (sql) => {
       const lec = await getCompetitionBySlug(sql, "lec");
       assert.equal(typeof lec?.id, "number");
@@ -103,8 +103,11 @@ describe("esports schema", () => {
       const les = await getCompetitionBySlug(sql, "les");
       assert.equal(les?.name, "LES");
       assert.equal(les?.leaguepediaLeague, "Liga Española de League of Legends");
+      const lgc = await getCompetitionBySlug(sql, "lgc");
+      assert.equal(lgc?.name, "LGC Rising");
+      assert.equal(lgc?.leaguepediaLeague, "League of Legends Game Changers");
       assert.equal(await getCompetitionBySlug(sql, "lcs"), null);
-      assert.equal(await count(sql, "competitions"), 2);
+      assert.equal(await count(sql, "competitions"), 3);
     });
   });
 
