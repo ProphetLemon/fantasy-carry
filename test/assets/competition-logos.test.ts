@@ -21,7 +21,7 @@ const exists = (path: string) => access(path).then(() => true, () => false);
 const readManifest = async (out: string) => JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8')) as CompetitionLogoManifest;
 
 /** The wiki: `imageinfo` answers for the files it has, and the image host. Records every request. */
-function fakeWiki(files: readonly string[] = ['LEC 2023.png', 'LES logo.png']) {
+function fakeWiki(files: readonly string[] = ['LEC 2023.png', 'LES logo.png', 'LGC 2025 Rising.png']) {
   const lookups: string[][] = [];
   const images: string[] = [];
   const fake = (async (input: string | URL | Request) => {
@@ -70,12 +70,12 @@ describe('scripts/fetch-competition-logos', () => {
     const wiki = fakeWiki();
     const line = await run(out, wiki);
 
-    assert.match(line, /^Competition logos ready: 2 of 2 competitions \(2 downloaded, 0 kept, 0 failed/);
-    assert.deepEqual(wiki.lookups, [['File:LEC 2023.png', 'File:LES logo.png']], 'one lookup, no other files');
+    assert.match(line, /^Competition logos ready: 3 of 3 competitions \(3 downloaded, 0 kept, 0 failed/);
+    assert.deepEqual(wiki.lookups, [['File:LEC 2023.png', 'File:LES logo.png', 'File:LGC 2025 Rising.png']], 'one lookup, no other files');
     const manifest = await readManifest(out);
     assert.equal(manifest.width, 384);
-    assert.deepEqual(Object.keys(manifest.competitions), ['lec', 'les']);
-    for (const [slug, source] of [['lec', 'LEC 2023.png'], ['les', 'LES logo.png']] as const) {
+    assert.deepEqual(Object.keys(manifest.competitions), ['lec', 'les', 'lgc']);
+    for (const [slug, source] of [['lec', 'LEC 2023.png'], ['les', 'LES logo.png'], ['lgc', 'LGC 2025 Rising.png']] as const) {
       const entry = manifest.competitions[slug]!;
       assert.match(entry.file, /^[0-9a-f]{16}\.png$/);
       assert.deepEqual([entry.width, entry.height, entry.source], [384, 100, source]);
@@ -83,7 +83,7 @@ describe('scripts/fetch-competition-logos', () => {
     }
 
     const again = fakeWiki();
-    assert.match(await run(out, again), /2 of 2 competitions \(0 downloaded, 2 kept/);
+    assert.match(await run(out, again), /3 of 3 competitions \(0 downloaded, 3 kept/);
     assert.deepEqual(again.images, []);
     assert.deepEqual((await readManifest(out)).competitions, manifest.competitions);
   });
@@ -91,9 +91,9 @@ describe('scripts/fetch-competition-logos', () => {
   test('a withheld competition is never requested or listed', async () => {
     const out = join(dir, 'withheld');
     const wiki = fakeWiki();
-    assert.match(await run(out, wiki, { COMPETITION_LOGO_WITHHOLD: 'LEC' }), /1 of 1 competitions/);
-    assert.deepEqual(wiki.lookups, [['File:LES logo.png']]);
-    assert.deepEqual(Object.keys((await readManifest(out)).competitions), ['les']);
+    assert.match(await run(out, wiki, { COMPETITION_LOGO_WITHHOLD: 'LEC' }), /2 of 2 competitions/);
+    assert.deepEqual(wiki.lookups, [['File:LES logo.png', 'File:LGC 2025 Rising.png']]);
+    assert.deepEqual(Object.keys((await readManifest(out)).competitions), ['les', 'lgc']);
   });
 
   test('the kill switch requests nothing and empties the manifest', async () => {
@@ -107,7 +107,7 @@ describe('scripts/fetch-competition-logos', () => {
 
   test('a file the wiki does not have is left out: that competition keeps its emblem', async () => {
     const out = join(dir, 'missing');
-    assert.match(await run(out, fakeWiki(['LES logo.png'])), /1 of 2 competitions.*1 keep their emblem/);
+    assert.match(await run(out, fakeWiki(['LES logo.png'])), /1 of 3 competitions.*2 keep their emblem/);
     assert.deepEqual(Object.keys((await readManifest(out)).competitions), ['les']);
   });
 

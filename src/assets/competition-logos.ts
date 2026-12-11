@@ -1,4 +1,4 @@
-// Competition logos (ADR 0015): which wiki file is the LEC's and the LES's logo and the names of the shared pieces
+// Competition logos (ADR 0015): which wiki file is each competition's logo and the names of the shared pieces
 // (`wiki-images.ts`: kill switch, withhold list, manifest and download). The logos are their owners' trademarks and
 // only identify their competition, never our brand. See the ADR for the safeguards.
 import type { LeaguepediaImageClient } from '../leaguepedia/client.ts';
@@ -15,6 +15,8 @@ export const COMPETITION_LOGO_WIDTH = 384;
 export const COMPETITION_LOGO_FILES: ReadonlyMap<string, string> = new Map([
   ['lec', 'LEC 2023.png'],
   ['les', 'LES logo.png'],
+  // The maintainer asked for the LGC Rising icon on 2026-12-11 (ADR 0015 amendment); its 2026 infobox image.
+  ['lgc', 'LGC 2025 Rising.png'],
 ]);
 
 export type CompetitionLogoEntry = ImageEntry;

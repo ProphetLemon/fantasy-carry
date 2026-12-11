@@ -1,4 +1,4 @@
-# 0015. Competition logos (LEC, LES) from Leaguepedia (maintainer's informed decision)
+# 0015. Competition logos (LEC, LES, LGC Rising) from Leaguepedia (maintainer's informed decision)
 
 - Status: Accepted (amends [0014](0014-team-logos-from-leaguepedia.md), which kept competition logos out)
 - Date: 2026-12-07
@@ -43,3 +43,11 @@ The maintainer chose (question tool, verbatim): **"LEC y LES"**. The other optio
 ## Amendment (2026-12-08)
 
 The logos are restored at build time from a private image bundle when Leaguepedia's image host refuses automated downloads, under the same safeguards (switches, withhold lists, never in the public repository): see the amendment of [ADR 0013](0013-player-portraits-from-leaguepedia.md).
+
+## Amendment (2026-12-11)
+
+The maintainer asked, verbatim: **"pon el icono del lgc rising"**. The LGC Rising logo (`LGC 2025 Rising.png`, the
+`image` of its 2026 tournament infoboxes) is added to the same pipeline under the same safeguards as the LEC's and the
+LES's (`COMPETITION_LOGOS`, `COMPETITION_LOGO_WITHHOLD`, credit, our typographic emblem as fallback), only to identify
+that competition and never in our brand. The legal risk is the one already accepted above, now extended to this third
+competition by the maintainer's informed request.
