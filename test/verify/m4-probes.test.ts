@@ -114,11 +114,14 @@ describe('L8 / item 2: no existence oracle', () => {
       assert.equal(norm(x.body, target.id), norm(y.body, missing), path);
     }
     assert.equal(await snapshot(), before);
-    // The league under another competition's slug is the same 404 for its own member.
-    assert.equal((await owner.browser.post('/competitions/lgc/join', {})).statusCode, 303);
+    // The league under another competition's slug is the same 404 for its own member. LGC Rising is disabled
+    // now, so the other competition is a second active one the owner joins.
+    assert.equal((await owner.browser.post('/competitions/lgc/join', {})).statusCode, 404, 'disabled LGC Rising cannot be joined');
+    await db.sql`insert into competitions (slug, name, leaguepedia_league) values ('orbit', 'Orbit Cup', 'Orbit Cup League')`;
+    assert.equal((await owner.browser.post('/competitions/orbit/join', {})).statusCode, 303);
     const afterJoin = await snapshot();
-    const wrong = await owner.browser.get(`/c/lgc/leagues/${target.id}?lang=en`);
-    const none = await owner.browser.get(`/c/lgc/leagues/${missing}?lang=en`);
+    const wrong = await owner.browser.get(`/c/orbit/leagues/${target.id}?lang=en`);
+    const none = await owner.browser.get(`/c/orbit/leagues/${missing}?lang=en`);
     assert.equal(wrong.statusCode, 404);
     assert.equal(norm(wrong.body, target.id), norm(none.body, missing));
     assert.equal(await snapshot(), afterJoin);
@@ -239,9 +242,9 @@ describe('L1, L3, L5 through the pages', () => {
   test('a non-member of the competition cannot create a league there', async () => {
     const lone = await person('No Lgc');
     const before = await snapshot();
+    // LGC Rising is disabled, so its routes answer 404 (a fortiori no league is created there).
     const res = await lone.browser.post('/c/lgc/leagues', { name: 'LGC league' });
-    assert.equal(res.statusCode, 303);
-    assert.equal(res.headers.location, '/competitions');
+    assert.equal(res.statusCode, 404);
     assert.equal(await snapshot(), before);
   });
 

@@ -1033,6 +1033,11 @@ main:has(> .hero-stage-page) {
   --emblem-tr: var(--cut);
 }
 
+/* Listed but disabled: the card stays, muted, with the reason on its tag and no action. */
+.competition-disabled {
+  opacity: 0.65;
+}
+
 .competition > :last-child {
   margin-top: auto;
 }

@@ -127,14 +127,17 @@ describe('item 2: authorization through the HTTP layer', () => {
     const open = await other.browser.post(`/c/lec/packs/${pack.id}/open`, { reveal: '1' });
     assert.equal(open.statusCode, 404);
     assert.doesNotMatch(open.body, /stack|Error:|at \//);
-    // The owner's own pack through the wrong competition's URL (owner joins LGC Rising too).
-    assert.equal((await owner.browser.post('/competitions/lgc/join', {})).statusCode, 303);
-    const [lgcPack] = await listPacks(testDb.sql, scope(owner.userId, 'lgc'));
-    assert.ok(lgcPack, 'the LGC Rising join granted a welcome pack');
+    // The owner's own pack through the wrong competition's URL. LGC Rising is disabled now, so it cannot be
+    // joined to get a pack there; the owner joins a second active competition instead.
+    assert.equal((await owner.browser.post('/competitions/lgc/join', {})).statusCode, 404, 'disabled LGC Rising cannot be joined');
+    await testDb.sql`insert into competitions (slug, name, leaguepedia_league) values ('orbit', 'Orbit Cup', 'Orbit Cup League')`;
+    assert.equal((await owner.browser.post('/competitions/orbit/join', {})).statusCode, 303);
+    const [orbitPack] = await listPacks(testDb.sql, scope(owner.userId, 'orbit'));
+    assert.ok(orbitPack, 'the Orbit join granted a welcome pack');
     const after1 = await snapshot();
-    assert.equal((await owner.browser.get(`/c/lec/packs/${lgcPack.id}`)).statusCode, 404);
+    assert.equal((await owner.browser.get(`/c/lec/packs/${orbitPack.id}`)).statusCode, 404);
     const token = /name="_csrf" value="([^"]+)"/.exec((await owner.browser.get('/c/lec/packs')).body)?.[1] ?? assert.fail('no token');
-    assert.equal((await owner.browser.post(`/c/lec/packs/${lgcPack.id}/open`, {}, { csrf: token })).statusCode, 404);
+    assert.equal((await owner.browser.post(`/c/lec/packs/${orbitPack.id}/open`, {}, { csrf: token })).statusCode, 404);
     assert.equal(await snapshot(), after1);
     // Nothing of the owner's changed by the other member's attempts.
     assert.equal((await listPacks(testDb.sql, scope(owner.userId)))[0]?.openedAt, null);

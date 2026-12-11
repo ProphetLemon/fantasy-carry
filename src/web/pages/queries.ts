@@ -14,7 +14,7 @@ export interface CompetitionRow {
 }
 
 export async function listCompetitions(db: Db): Promise<CompetitionRow[]> {
-  return db<CompetitionRow[]>`select slug, name from competitions where blocked_at is null order by id`;
+  return db<CompetitionRow[]>`select slug, name from competitions order by id`;
 }
 
 export interface CompetitionSplit {
@@ -66,7 +66,6 @@ export async function loadCompetitionSummaries(db: Db, now: Date): Promise<Map<s
       order by t.start_date nulls last, t.id
       limit 1
     ) s on true
-    where c.blocked_at is null
     order by c.id`;
   return new Map(
     rows.map((row) => [

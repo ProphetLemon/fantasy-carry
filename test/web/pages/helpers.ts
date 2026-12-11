@@ -119,12 +119,18 @@ export class Browser {
     );
   }
 
-  /** A fresh CSRF token for this browser, read from the competitions page's forms. */
+  /**
+   * A fresh CSRF token for this browser. Read from the competitions page when it renders a join form; a member of
+   * every active competition (the rest disabled) has none there, so fall back to the account page, whose forms a
+   * signed-in user always gets. Either page only renders this browser's own token.
+   */
   async csrfToken(): Promise<string> {
-    const res = await this.get('/competitions');
-    const token = /name="_csrf" value="([^"]+)"/.exec(res.body)?.[1];
-    if (!token) throw new Error(`no CSRF token on /competitions (status ${res.statusCode})`);
-    return token;
+    for (const url of ['/competitions', '/account'] as const) {
+      const res = await this.get(url);
+      const token = /name="_csrf" value="([^"]+)"/.exec(res.body)?.[1];
+      if (token) return token;
+    }
+    throw new Error('no CSRF token on /competitions or /account');
   }
 }
 

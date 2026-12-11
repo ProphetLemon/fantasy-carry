@@ -26,7 +26,7 @@ import type { User } from '../../accounts/index.ts';
 import { getCardTiers } from '../../collection/index.ts';
 import type { CardRef } from '../../collection/index.ts';
 import type { Sql } from '../../db/client.ts';
-import { getCompetitionBySlug, isCompetitionBlocked } from '../../esports/repository.ts';
+import { competitionDisabledReason, getCompetitionBySlug } from '../../esports/repository.ts';
 import type { Role } from '../../esports/types.ts';
 import { defaultConfig } from '../../game/config.ts';
 import type { Tier } from '../../game/config.ts';
@@ -279,7 +279,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   ): Promise<MemberContext | null> {
     const user = (await request.getUser()) as User;
     const competition = await getCompetitionBySlug(db, slug);
-    if (!competition || (await isCompetitionBlocked(db, slug))) {
+    if (!competition || (await competitionDisabledReason(db, slug))) {
       await reply.callNotFound();
       return null;
     }
@@ -331,6 +331,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
         // Emblem text: the competition's acronym, which is its slug ("lec" -> "LEC").
         acronym: competition.slug.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 4),
         logo: competitionLogoOf(competitionLogos, competition),
+        disabled: await competitionDisabledReason(db, competition.slug),
         member: await isMember(db, user.id, competition.slug),
         participants: summary?.participants ?? 0,
         split: split

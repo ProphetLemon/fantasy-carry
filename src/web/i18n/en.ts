@@ -113,6 +113,8 @@ export const en = {
   'competitions.openButton': 'Open {name}',
   'competitions.joined': 'Joined',
   'competitions.notJoined': 'Not joined',
+  'competitions.disabled.rosters': 'Disabled: no teams and players confirmed yet',
+  'competitions.disabled.season': 'Disabled: waiting for its new season',
   'competitions.teams': 'Teams',
   'competitions.participants': 'Participants',
   'competitions.nextLock': 'Next lineup lock: {time}',

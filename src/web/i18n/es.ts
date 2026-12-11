@@ -117,6 +117,8 @@ export const es: Record<MessageKey, string> = {
   'competitions.openButton': 'Abrir {name}',
   'competitions.joined': 'Inscrito',
   'competitions.notJoined': 'No inscrito',
+  'competitions.disabled.rosters': 'Deshabilitada: todavía no hay equipos ni jugadores confirmados',
+  'competitions.disabled.season': 'Deshabilitada: esperando su nueva temporada',
   'competitions.teams': 'Equipos',
   'competitions.participants': 'Participantes',
   'competitions.nextLock': 'Próximo cierre de alineaciones: {time}',

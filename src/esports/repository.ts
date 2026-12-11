@@ -44,12 +44,12 @@ export async function getCompetitionBySlug(db: Db, slug: string): Promise<Compet
   return row ?? null;
 }
 
-/** Whether a competition is blocked (hidden from users and skipped by ingestion); unknown slugs are not blocked. */
-export async function isCompetitionBlocked(db: Db, slug: string): Promise<boolean> {
-  const [row] = await db<{ blocked: boolean }[]>`
-    select exists (select 1 from competitions where slug = ${slug} and blocked_at is not null) as blocked
+/** Why a competition is disabled (listed but not joinable), or null when it is active; unknown slugs are active. */
+export async function competitionDisabledReason(db: Db, slug: string): Promise<'rosters' | 'season' | null> {
+  const [row] = await db<{ disabledReason: 'rosters' | 'season' | null }[]>`
+    select disabled_reason as "disabledReason" from competitions where slug = ${slug}
   `;
-  return row.blocked;
+  return row?.disabledReason ?? null;
 }
 
 async function competitionId(db: Db, slug: string): Promise<number> {

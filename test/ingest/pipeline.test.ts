@@ -21,8 +21,8 @@ let data: FakeData;
 beforeEach(async () => {
   testDb = await createTestDb({ migrate: true });
   data = buildSampleData();
-  // Ingestion refuses the blocked les, so these runs ingest lec: point the sample's
-  // tournament rows at the LEC Leaguepedia league (other-league rows stay untouched).
+  // These runs ingest lec: point the sample's tournament rows at the LEC
+  // Leaguepedia league (other-league rows stay untouched).
   data.Tournaments = data.Tournaments.map((row) =>
     row.League === "Liga Española de League of Legends" ? { ...row, League: "LoL EMEA Championship" } : row,
   );
@@ -224,20 +224,32 @@ describe("ingestCompetitionSeason", () => {
     assert.equal((await testDb.sql`select 1 from ingestion_runs`).length, 0);
   });
 
-  it("throws Unknown competition for the blocked les, before any request (S6, S8)", async () => {
-    const { client, promise } = run({ competitionSlug: "les" });
-    await assert.rejects(promise, /Unknown competition "les"/);
-    assert.equal(client.queries.length, 0, 'no Leaguepedia request for a blocked competition');
-    assert.equal((await testDb.sql`select 1 from ingestion_runs`).length, 0);
+  it("ingests a disabled competition: an lgc season is not refused (S5, S7)", async () => {
+    // Point the sample (already rewritten to the LEC league) at LGC Rising's Leaguepedia league.
+    data.Tournaments = data.Tournaments.map((row) =>
+      row.League === "LoL EMEA Championship" ? { ...row, League: "League of Legends Game Changers" } : row,
+    );
+    const { client, promise } = run({ competitionSlug: "lgc" });
+    const { counts } = await promise;
+    assert.ok(client.queries.length > 0, 'the disabled lgc was queried, not refused');
+    assert.deepEqual(counts, EXPECTED_COUNTS);
+    const [tournament] = await testDb.sql`select name from tournaments`;
+    assert.equal(tournament.name, "LES 2026 Spring");
   });
 
-  it("has blocked_at in the schema, les blocked, and the lgc row with its Leaguepedia league (S5, S8)", async () => {
-    const [les] = await testDb.sql`select blocked_at from competitions where slug = 'les'`;
-    assert.ok(les.blocked_at !== null, 'les blocked_at is set');
-    const [lgc] = await testDb.sql`select name, leaguepedia_league, blocked_at from competitions where slug = 'lgc'`;
+  it("has disabled_reason in the schema, no blocked_at, les=rosters, lgc=season, and the lgc row with its Leaguepedia league (S4, S7)", async () => {
+    const [les] = await testDb.sql`select disabled_reason from competitions where slug = 'les'`;
+    assert.equal(les.disabled_reason, "rosters", 'les disabled_reason is rosters');
+    const [lgc] = await testDb.sql`select name, leaguepedia_league, disabled_reason from competitions where slug = 'lgc'`;
     assert.equal(lgc.name, "LGC Rising");
     assert.equal(lgc.leaguepedia_league, "League of Legends Game Changers");
-    assert.equal(lgc.blocked_at, null);
+    assert.equal(lgc.disabled_reason, "season");
+    const [lec] = await testDb.sql`select disabled_reason from competitions where slug = 'lec'`;
+    assert.equal(lec.disabled_reason, null, 'lec is active');
+    const [{ n }] = await testDb.sql<{ n: number }[]>`
+      select count(*)::int as n from information_schema.columns
+      where table_schema = current_schema() and table_name = 'competitions' and column_name = 'blocked_at'`;
+    assert.equal(n, 0, 'no blocked_at column');
   });
 
   it("succeeds with zero counts when the season has no tournaments", async () => {

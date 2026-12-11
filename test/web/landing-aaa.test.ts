@@ -334,11 +334,14 @@ describe('competition cards', () => {
     const browser = await signIn(app, 'Logo Reader');
     const html = (await browser.get('/competitions?lang=en')).body;
     const cards = html.split('<li class="panel competition ').slice(1);
-    assert.equal(cards.length, 2);
-    const [lec = '', lgc = ''] = cards;
+    assert.equal(cards.length, 3);
+    const [lec = '', les = '', lgc = ''] = cards;
     assert.match(lec, new RegExp(`<span class="competition-plate"><img src="/competitions/${LEC}" alt="" width="384" height="165"`));
     assert.match(lec, /<h2>LEC<\/h2>/);
     assert.doesNotMatch(lec, /class="emblem"/);
+    assert.match(les, /<span class="emblem" aria-hidden="true"><span>LES<\/span><\/span>/);
+    assert.doesNotMatch(les, /<img/);
+    assert.match(les, /<h2>LES<\/h2>/);
     assert.match(lgc, /<span class="emblem" aria-hidden="true"><span>LGC<\/span><\/span>/);
     assert.doesNotMatch(lgc, /<img/);
     assert.match(lgc, /<h2>LGC Rising<\/h2>/);
@@ -350,7 +353,7 @@ describe('competition cards', () => {
     const browser = await signIn(server, 'Emblem Reader');
     const html = (await browser.get('/competitions?lang=en')).body;
     assert.doesNotMatch(html, /competition-plate/);
-    assert.equal(html.match(/<span class="emblem" aria-hidden="true">/g)?.length, 2);
+    assert.equal(html.match(/<span class="emblem" aria-hidden="true">/g)?.length, 3);
     assert.match(html, /<form method="post" action="\/competitions\/lec\/join">\s*<input type="hidden" name="_csrf" value="[^"]+">\s*<button class="button button-block button-primary" type="submit">Join LEC<\/button>/);
     assert.equal((await browser.post('/competitions/lec/join', {})).statusCode, 303);
     const joined = (await browser.get('/competitions?lang=en')).body;

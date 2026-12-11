@@ -2,7 +2,7 @@
     <p class="stage-intro"><%= it.t('competitions.intro') %></p>
     <ul class="competitions">
 <% for (const competition of it.competitions) { %>
-      <li class="panel competition competition-<%= competition.accent %>">
+      <li class="panel competition competition-<%= competition.accent %><% if (competition.disabled) { %> competition-disabled<% } %>">
         <div class="competition-head">
 <% /* ADR 0015: the competition's own logo, only to identify it; its name is the heading next to it. */ %>
 <% if (competition.logo) { %>
@@ -20,7 +20,9 @@
 <% } %>
           </div>
         </div>
-<% if (competition.member) { %>
+<% if (competition.disabled) { %>
+        <p class="tag muted"><%= it.t(`competitions.disabled.${competition.disabled}`) %></p>
+<% } else if (competition.member) { %>
         <p class="tag"><%~ include('icon', { id: 'n-ok' }) %><%= it.t('competitions.joined') %></p>
 <% } else { %>
         <p class="tag muted"><%= it.t('competitions.notJoined') %></p>
@@ -36,9 +38,9 @@
 <% } else { %>
         <p class="muted"><%= it.t('competitions.noWeek') %></p>
 <% } %>
-<% if (competition.member) { %>
+<% if (!competition.disabled && competition.member) { %>
         <a class="button<% if (competition.nextLock) { %> button-primary<% } %>" href="/c/<%= competition.slug %>/lineup"><%= it.t('competitions.openButton').replace('{name}', competition.name) %></a>
-<% } else { %>
+<% } else if (!competition.disabled) { %>
         <form method="post" action="/competitions/<%= competition.slug %>/join">
           <input type="hidden" name="_csrf" value="<%= it.csrfToken %>">
           <button class="button button-block<% if (competition.nextLock) { %> button-primary<% } %>" type="submit"><%= it.t('competitions.joinButton').replace('{name}', competition.name) %></button>
