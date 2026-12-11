@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { parseCompetitionLogoManifest } from '../../src/assets/competition-logos.ts';
+import { readStyles } from './helpers.ts';
 import { en } from '../../src/web/i18n/en.ts';
 import { es } from '../../src/web/i18n/es.ts';
 import { createTestDb } from '../helpers/db.ts';
@@ -142,6 +143,18 @@ describe('competition logos in the view models', () => {
         else process.env[name] = previous[index];
       });
     }
+  });
+});
+
+describe('the plate fits every logo', () => {
+  test('the plate image is capped at an absolute height: a percentage does not resolve in the grid and a tall logo overflows', async () => {
+    // LGC Rising's logo is 384x403; with `max-height: 100%` it overflowed the card by 49 px (measured 2026-12-11).
+    const css = (await readStyles(['/css/pages.css'])).replace(/\/\*[\s\S]*?\*\//g, '');
+    const plate = /\n\.competition-plate img \{([^}]*)\}/.exec(css)?.[1] ?? assert.fail('no plate image rule');
+    assert.match(plate, /max-height: 3\.8rem/);
+    assert.match(plate, /max-width: 100%/);
+    assert.match(plate, /object-fit: contain/);
+    assert.doesNotMatch(plate, /max-height: 100%/);
   });
 });
 

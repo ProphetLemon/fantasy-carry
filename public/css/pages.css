@@ -1105,12 +1105,15 @@ main:has(> .hero-stage-page) {
   box-shadow: var(--logo-plate-shadow);
 }
 
+/* The image is fitted inside the plate. A percentage height does not resolve against a grid area, so the tall LGC
+   Rising logo (384x403) overflowed the card (2026-12-11): the limit is the plate's content height (5rem - 2 x 0.6rem)
+   plus the content width, with `object-fit` keeping each logo's proportions. */
 .competition-plate img {
   display: block;
   width: auto;
   max-width: 100%;
   height: auto;
-  max-height: 100%;
+  max-height: 3.8rem;
   object-fit: contain;
 }
 
