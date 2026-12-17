@@ -48,3 +48,13 @@ The maintainer chose (question tool, 2026-12-08): **"Repo privado"**. The last g
 - When the image host challenges the first pictures in a row, the build stops trying and says so, instead of spending minutes on retries.
 
 This amendment applies equally to the team logos (ADR 0014) and the competition logos (ADR 0015).
+
+## Amendment (2026-12-17): head coach portraits
+
+On 2026-12-17 the maintainer asked (verbatim): "para el slot de equipo o entrenador no se podria poner la foto del entrenador?".
+
+- The coach card shows the **head coach's** Leaguepedia portrait as its art, framed like a player's, when the head coach is known (the card subtitle is the head-coach kind), a portrait exists for their canonical page, portraits are on and the coach is not withheld. This supersedes "coaches keep the team crest" in the Decision above for that case only.
+- Every safeguard above applies unchanged: the `PLAYER_PORTRAITS` kill switch, the `PORTRAIT_WITHHOLD` list, the credit, build-time download into the git-ignored folder served from our own origin, never committed, and the private image bundle restore.
+- Only the head coach's portrait is shown: with a staff-list subtitle, no head coach, or no portrait, the card shows exactly what it showed before (team logo, else the acronym emblem).
+- The portrait download now includes Coach roster roles (`scripts/fetch-player-portraits.ts`), so head coaches of each competition's latest two seasons are in the manifest like players; a missing or forbidden portrait falls back as before.
+- The risk accepted in 2026-12-07 now covers head coaches' likenesses on the same terms.

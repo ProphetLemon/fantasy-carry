@@ -7,7 +7,9 @@
  *
  * ADR 0013: a player with a Leaguepedia portrait (downloaded at build into `public/players/`, found by the canonical
  * page, never by name) shows it instead, on large faces and small rows alike, unless portraits are switched off
- * (`PLAYER_PORTRAITS=off`) or the player is on the withhold list (`PORTRAIT_WITHHOLD`). Coaches never have art here.
+ * (`PLAYER_PORTRAITS=off`) or the person is on the withhold list (`PORTRAIT_WITHHOLD`). A head coach's portrait is
+ * loaded the same way when the caller asks for their id and the card is a coach card (ADR 0013 amendment, 2026-12-17);
+ * other coaches have no played games and never get champion art here.
  *
  * ADR 0014: view models of coach cards and team names carry the team's Leaguepedia logo (`public/teams/`), under the
  * same safeguards (`TEAM_LOGOS`, `TEAM_LOGO_WITHHOLD`). Without one the acronym emblem stays.

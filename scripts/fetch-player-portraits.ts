@@ -9,30 +9,31 @@
 import { fileURLToPath } from 'node:url';
 
 import { downloadPortraits, portraitConfig, readAlphaWithMagick } from '../src/assets/portraits.ts';
-import { createSql } from '../src/db/client.ts';
+import { createSql, type Sql } from '../src/db/client.ts';
 import { createLeaguepediaClient } from '../src/leaguepedia/client.ts';
 
 export const PORTRAITS_DIR = fileURLToPath(new URL('../public/players', import.meta.url));
 
 /**
- * Canonical pages of the players on the rosters of each competition's latest season and the one before it (coaches have
- * no portrait). Between seasons the new rosters are published team by team, and collections still hold last season's
- * cards, so one season is not enough (the signature champion falls back the same way, ADR 0010).
+ * Canonical pages of the players and coaches on the rosters of each competition's latest season and the one before
+ * it (ADR 0013 amendment: head coaches' portraits are downloaded too; only the head coach's is ever shown).
+ * Between seasons the new rosters are published team by team, and collections still hold last season's cards, so one
+ * season is not enough (the signature champion falls back the same way, ADR 0010). A given client is the caller's
+ * and is not closed here.
  */
-async function rosterPages(): Promise<string[]> {
-  const sql = createSql();
+export async function rosterPages(given?: Sql): Promise<string[]> {
+  const sql = given ?? createSql();
   try {
     const rows = await sql<{ page: string }[]>`
       select distinct p.leaguepedia_page as page
       from tournament_roster r
       join players p on p.id = r.player_id
       join tournaments t on t.id = r.tournament_id
-      where r.role <> 'Coach'
-        and t.season >= (select max(latest.season) - 1 from tournaments latest where latest.competition_id = t.competition_id)
+      where t.season >= (select max(latest.season) - 1 from tournaments latest where latest.competition_id = t.competition_id)
       order by page`;
     return rows.map((row) => row.page);
   } finally {
-    await sql.end({ timeout: 5 });
+    if (!given) await sql.end({ timeout: 5 });
   }
 }
 

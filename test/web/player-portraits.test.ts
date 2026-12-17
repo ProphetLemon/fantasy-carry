@@ -1,6 +1,7 @@
 /**
  * ADR 0013: player cards show the player's Leaguepedia portrait when there is one, it is not withheld and portraits are
- * switched on; otherwise the champion art of ADR 0010/0012. Coaches keep the team crest. The credit and the removal
+ * switched on; otherwise the champion art of ADR 0010/0012. Coach cards keep the team crest unless the head coach has
+ * a portrait (ADR 0013 amendment; see coach-portrait.test.ts). The credit and the removal
  * sentence are on the pages. No network: the portraits folder is a temporary one.
  */
 import { after, before, describe, test } from 'node:test';
@@ -222,7 +223,7 @@ describe('portrait on cards', () => {
 describe('credit and removal requests', () => {
   test('the footer credits the photos in English and Spanish', async () => {
     const server = await app({ portraitsDir, portraits: enabled });
-    assert.equal(en['footer.portraitCredit'], 'Player photos via Leaguepedia; rights belong to their owners.');
+    assert.equal(en['footer.portraitCredit'], 'Player and head coach photos via Leaguepedia; rights belong to their owners.');
     for (const [lang, catalog] of [['en', en], ['es', es]] as const) {
       const res = await server.inject({ method: 'GET', url: `/about?lang=${lang}` });
       assert.equal(res.statusCode, 200);

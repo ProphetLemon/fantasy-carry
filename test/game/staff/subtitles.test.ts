@@ -7,12 +7,13 @@ import { addRosterCoaches, setHeadCoachEvents } from "./staff-seed.ts";
 
 let testDb: TestDb;
 let seed: Seed;
+let mithyId: number;
 
 before(async () => {
   testDb = await createTestDb({ migrate: true });
   seed = await seedLec(testDb.sql);
   // Alpha: roster lists Duffman, Mithy, Pad; Mithy is the head coach from 2027-01-10 until 2027-01-26.
-  await addRosterCoaches(testDb.sql, seed, "Alpha", ["Pad", "Mithy", "Duffman"]);
+  mithyId = (await addRosterCoaches(testDb.sql, seed, "Alpha", ["Pad", "Mithy", "Duffman"])).get("Mithy")!;
   await setHeadCoachEvents(testDb.sql, seed, "Alpha", [
     { name: "Mithy", direction: "join", date: "2027-01-10" },
     { name: "Mithy", direction: "leave", date: "2027-01-26" },
@@ -37,7 +38,7 @@ describe("loadCoachSubtitles (S3)", () => {
       teamIds: teams(),
       at: new Date("2027-01-24T16:00:00Z"),
     });
-    assert.deepEqual(result.get(seed.team.Alpha), { kind: "head", name: "Mithy" });
+    assert.deepEqual(result.get(seed.team.Alpha), { kind: "head", name: "Mithy", playerId: mithyId });
     assert.deepEqual(result.get(seed.team.Bravo), { kind: "staff", names: ["Kamikaze", "Lopon"] });
     assert.deepEqual(result.get(seed.team.Charlie), { kind: "none" });
     assert.deepEqual(result.get(seed.team.Delta), { kind: "none" });
@@ -48,7 +49,7 @@ describe("loadCoachSubtitles (S3)", () => {
     const alpha = async (date: Date) =>
       (await loadCoachSubtitles(testDb.sql, { tournamentId: seed.tournamentId, teamIds: [seed.team.Alpha], at: date })).get(seed.team.Alpha);
     assert.deepEqual(await alpha(at("2027-01-09")), { kind: "staff", names: ["Duffman", "Mithy", "Pad"] });
-    assert.deepEqual(await alpha(at("2027-01-25")), { kind: "head", name: "Mithy" });
+    assert.deepEqual(await alpha(at("2027-01-25")), { kind: "head", name: "Mithy", playerId: mithyId });
     assert.deepEqual(await alpha(at("2027-01-26")), { kind: "staff", names: ["Duffman", "Mithy", "Pad"] });
   });
 

@@ -466,6 +466,13 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
     const tierOf = (slot: SlotName, value: string): Tier =>
       locked && value !== '' && value === storedValue(slot) ? (lineup?.slotTiers[slot] ?? 'gray') : collectionTier(slot, value);
 
+    /** The head coach's portrait for a coach card (ADR 0013 amendment); null keeps the logo/emblem. */
+    const coachArt = (teamId: number): CardArt | null => {
+      const subtitle = subtitles.get(teamId);
+      const head = subtitle?.kind === 'head' ? art.get(subtitle.playerId) : undefined;
+      return head?.portrait ? head : null;
+    };
+
     /** A slot's picker: the empty choice, the roster cards and, when chosen, a card that left the roster. */
     const slotView = (
       slot: Role | 'Coach',
@@ -584,7 +591,7 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             name: teamName,
             team: '',
             subtitle: coachSubtitleText(t, subtitles.get(teamId)),
-            art: null,
+            art: coachArt(teamId),
             emblem: teamEmblem,
             teamLogo: teamLogoOf(logos, teamName),
           },
@@ -684,6 +691,13 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
   async function sendLineup(screen: LineupScreen, status: number) {
     const { request, reply } = screen;
     const offRoster = await offRosterCards(screen);
+    // The head coach is judged at the week's lock (or now when it has none); their ids load their portraits too.
+    const subtitles = await loadCoachSubtitles(db, {
+      tournamentId: screen.week.tournamentId,
+      teamIds: screen.roster.map((entry) => entry.teamId),
+      at: screen.week.lockAt ?? now(),
+    });
+    const headCoachIds = [...subtitles.values()].flatMap((subtitle) => (subtitle.kind === 'head' ? [subtitle.playerId] : []));
     // Every card of the picker shows its art and its coach line before anything is saved.
     const art = await loadCardArt(db, manifest, request.t, {
       portraits,
@@ -692,13 +706,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
       playerIds: [
         ...screen.roster.filter((entry) => entry.role !== 'Coach').map((entry) => entry.playerId),
         ...offRoster.players.keys(),
+        ...headCoachIds,
       ],
-    });
-    // The head coach is judged at the week's lock (or now when it has none).
-    const subtitles = await loadCoachSubtitles(db, {
-      tournamentId: screen.week.tournamentId,
-      teamIds: screen.roster.map((entry) => entry.teamId),
-      at: screen.week.lockAt ?? now(),
     });
     // The member's tier of every card on the screen, and the items they can equip while the week is open.
     const scope = { userId: screen.context.user.id, competitionSlug: screen.slug };
@@ -926,22 +935,27 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
           score.slots.flatMap((s) => (s.slot !== 'Coach' && s.cardId !== null ? [s.cardId] : [])),
           score.slots.flatMap((s) => (s.slot === 'Coach' && s.cardId !== null ? [s.cardId] : [])),
         );
-        const art = await loadCardArt(db, manifest, t, {
-          portraits,
-          competitionSlug: competition.slug,
-          season,
-          playerIds: score.slots.flatMap((s) => (s.slot !== 'Coach' && s.cardId !== null ? [s.cardId] : [])),
-        });
         const coachTeamId = score.slots.find((s) => s.slot === 'Coach')?.cardId ?? null;
         const subtitles =
           coachTeamId === null
             ? new Map<number, CoachSubtitle>()
             : await loadCoachSubtitles(db, { tournamentId, teamIds: [coachTeamId], at: week.lockAt ?? clock });
+        const headCoach = [...subtitles.values()].flatMap((subtitle) => (subtitle.kind === 'head' ? [subtitle.playerId] : []));
+        const art = await loadCardArt(db, manifest, t, {
+          portraits,
+          competitionSlug: competition.slug,
+          season,
+          playerIds: [...score.slots.flatMap((s) => (s.slot !== 'Coach' && s.cardId !== null ? [s.cardId] : [])), ...headCoach],
+        });
         const top = score.slots.reduce((a, b) => (b.points > a.points ? b : a));
         if (top.points > 0) best = { label: t(`slot.${top.slot}`), points: `+${formatPoints(top.points, lang)}` };
         rows = score.slots.map((s) => {
           const isPlayer = s.slot !== 'Coach';
           const player = isPlayer && s.cardId !== null ? names.players.get(s.cardId) : undefined;
+          // The coach row shows the head coach's portrait when there is one (ADR 0013 amendment), else the crest.
+          const coachSubtitle = !isPlayer && s.cardId !== null ? subtitles.get(s.cardId) : undefined;
+          const coachPortrait = coachSubtitle?.kind === 'head' ? art.get(coachSubtitle.playerId) : undefined;
+          const shownCoachArt = coachPortrait?.portrait ? coachPortrait : null;
           return {
             label: t(`slot.${s.slot}`),
             icon: ROLE_ICONS[s.slot],
@@ -950,8 +964,8 @@ async function pages(app: FastifyInstance, options: PagesOptions): Promise<void>
             subtitle: !isPlayer && s.cardId !== null ? coachSubtitleText(t, subtitles.get(s.cardId)) : '',
             empty: s.cardId === null,
             points: formatPoints(s.points, lang),
-            art: isPlayer && s.cardId !== null ? (art.get(s.cardId) ?? null) : null,
-            teamLogo: teamLogoOf(logos, isPlayer ? player?.teamName : s.cardId === null ? null : names.teams.get(s.cardId)),
+            art: isPlayer && s.cardId !== null ? (art.get(s.cardId) ?? null) : shownCoachArt,
+            teamLogo: shownCoachArt ? null : teamLogoOf(logos, isPlayer ? player?.teamName : s.cardId === null ? null : names.teams.get(s.cardId)),
             share: top.points > 0 ? Math.round((Math.max(0, s.points) / top.points) * 100) : 0,
             best: top.points > 0 && s === top,
             tier: s.cardId === null ? null : tierNumber(lineup.slotTiers[s.slot] ?? 'gray'),

@@ -51,8 +51,8 @@ describe("coachSubtitle", () => {
     { playerId: 2, name: "Mithy" },
   ];
 
-  it("names the head coach when the roster lists them as a coach", () => {
-    assert.deepEqual(coachSubtitle(2, staff), { kind: "head", name: "Mithy" });
+  it("names the head coach when the roster lists them as a coach, with their player id", () => {
+    assert.deepEqual(coachSubtitle(2, staff), { kind: "head", name: "Mithy", playerId: 2 });
   });
 
   it("falls back to the roster's coaching staff on a mismatch or a vacant post", () => {

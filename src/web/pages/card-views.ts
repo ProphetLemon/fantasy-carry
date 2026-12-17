@@ -64,7 +64,7 @@ export interface CardView {
   team: string;
   /** Coach card only: head coach or coaching staff; empty when there is nothing to show. */
   subtitle: string;
-  /** Signature champion; null shows the role glyph. */
+  /** Signature champion or portrait; null shows the role glyph (on a coach card, the logo or emblem instead). */
   art: CardArt | null;
   /** Coach card only: the team emblem text drawn in the art box; empty on a player card. */
   emblem?: string;
@@ -117,8 +117,11 @@ export function cardViewOf(source: CardSource, ref: CardRef, tier: Tier): CardVi
   if (ref.kind === 'coach') {
     const team = source.catalog.teams.get(ref.teamId);
     if (team === undefined) return null;
-    const subtitle = coachSubtitleText(source.t, source.subtitles.get(ref.teamId));
-    return { ...shared, role: 'Coach', coach: true, name: team.name, team: '', subtitle, art: null, emblem: team.emblem, teamLogo: teamLogoOf(source.logos, team.name) };
+    const coach = source.subtitles.get(ref.teamId);
+    const subtitle = coachSubtitleText(source.t, coach);
+    // Only the head coach's portrait (ADR 0013 amendment); a staff list or no head coach keeps the logo/emblem.
+    const headArt = coach?.kind === 'head' ? source.art.get(coach.playerId) : undefined;
+    return { ...shared, role: 'Coach', coach: true, name: team.name, team: '', subtitle, art: headArt?.portrait ? headArt : null, emblem: team.emblem, teamLogo: teamLogoOf(source.logos, team.name) };
   }
   const player = source.catalog.players.get(ref.playerId);
   if (!player) return null;

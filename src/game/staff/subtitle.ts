@@ -8,7 +8,7 @@ export interface RosterCoach {
 }
 
 export type CoachSubtitle =
-  | { kind: "head"; name: string }
+  | { kind: "head"; name: string; playerId: number }
   | { kind: "staff"; names: string[] }
   | { kind: "none" };
 
@@ -18,7 +18,7 @@ export type CoachSubtitle =
  */
 export function coachSubtitle(headCoachId: number | null, rosterCoaches: readonly RosterCoach[]): CoachSubtitle {
   const head = headCoachId === null ? undefined : rosterCoaches.find((coach) => coach.playerId === headCoachId);
-  if (head) return { kind: "head", name: head.name };
+  if (head) return { kind: "head", name: head.name, playerId: head.playerId };
   if (rosterCoaches.length > 0) return { kind: "staff", names: rosterCoaches.map((coach) => coach.name) };
   return { kind: "none" };
 }
