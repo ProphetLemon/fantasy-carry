@@ -23,7 +23,7 @@ const enabled = { enabled: true, withhold: new Set<string>() };
 const quiet = () => undefined;
 const thumb = (name: string): ImageThumbnail => ({ url: `https://static.wikia.nocookie.net/t/${name}`, width: 256, height: 256 });
 
-function fakeClient(images: Record<string, string>, thumbs: Record<string, ImageThumbnail>) {
+function fakeClient(images: Record<string, string>, thumbs: Record<string, ImageThumbnail>, pages: Record<string, string> = {}) {
   const queries: CargoQuery[] = [];
   const thumbRequests: { files: readonly string[]; width: number }[] = [];
   return {
@@ -33,8 +33,8 @@ function fakeClient(images: Record<string, string>, thumbs: Record<string, Image
       async cargoQuery(query: CargoQuery): Promise<CargoRow[]> {
         queries.push(query);
         return Object.entries(images)
-          .filter(([name]) => query.where?.includes(`"${name}"`))
-          .map(([name, image]) => ({ Name: name, Image: image }));
+          .filter(([name]) => query.where?.includes(`"${name}"`) || (pages[name] !== undefined && query.where?.includes(`"${pages[name]}"`)))
+          .map(([name, image]) => ({ Name: name, Image: image, OverviewPage: pages[name] ?? '' }));
       },
       async imageThumbnails(files: readonly string[], width: number) {
         thumbRequests.push({ files, width });
@@ -122,6 +122,18 @@ describe('downloadTeamLogos', () => {
     assert.equal(rerun.downloaded, 0);
     assert.equal(rerun.kept, 2);
     assert.deepEqual(again.thumbRequests.flatMap((r) => [...r.files]).sort(), ['Fnaticlogo profile.png', 'Fnaticlogo square.png']);
+  });
+
+  test('a team named by its Leaguepedia page finds the logo of the Teams row whose OverviewPage matches', async () => {
+    // Veni Vidi Vici: our roster calls it "Veni Vidi Vici (Spanish Team)" (the page) while Teams.Name is
+    // "Veni Vidi Vici"; looking up only by Name missed its logo in the 2026-12-19 bundle audit.
+    const out = join(dir, 'page');
+    const file = 'Veni Vidi Vici (Spanish Team)logo square.png';
+    const { client } = fakeClient({ 'Veni Vidi Vici': file }, { [file]: thumb('vvv.png') }, { 'Veni Vidi Vici': 'Veni Vidi Vici (Spanish Team)' });
+    const result = await downloadTeamLogos({ teams: ['Veni Vidi Vici (Spanish Team)'], client, fetch: imageFetch, outDir: out, config: enabled, log: quiet });
+    assert.equal(result.ready, 1);
+    const manifest = await readManifest(out);
+    assert.equal(manifest.teams['Veni Vidi Vici (Spanish Team)']!.source, file);
   });
 
   test('two teams that share one logo file both get it', async () => {
