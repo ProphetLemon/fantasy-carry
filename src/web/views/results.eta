@@ -17,9 +17,13 @@
   }));
   const dots = ticks.filter((tick) => tick.value !== null).map((tick) => ({ ...tick, y: Math.round((66 - (Math.max(0, tick.value) / peak) * 40) * 10) / 10 }));
   const line = dots.map((dot) => dot.x + ',' + dot.y).join(' ');
+  /* The standing tints the place numeral: first is bright platinum, the podium keeps its bronze, mid-table is silver
+     and the back of the field fades to slate, so a first and a thirtieth never look alike. */
+  const placeNumber = Number(String(it.standing?.rank ?? '').replace(/[^0-9]/g, ''));
+  const standingTint = !it.standing || !Number.isFinite(placeNumber) || placeNumber === 0 ? '' : placeNumber <= 3 ? '' : placeNumber <= 10 ? 'wr-mid' : 'wr-low';
 %><%~ include('competition-nav') %>
 <div class="wr wr-<%= it.state %>">
-  <svg class="wr-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="wr-b1"><stop offset="0" stop-color="#4b54a6"/><stop offset="1" stop-color="#c3c9ff"/></linearGradient><linearGradient id="wr-b3"><stop offset="0" stop-color="#a8700f"/><stop offset=".6" stop-color="#f6c844"/><stop offset="1" stop-color="#fff3c4"/></linearGradient></defs></svg>
+  <svg class="wr-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="wr-b1"><stop offset="0" stop-color="#4b54a6"/><stop offset="1" stop-color="#c3c9ff"/></linearGradient><linearGradient id="wr-b3"><stop offset="0" stop-color="#3f4a94"/><stop offset=".6" stop-color="#aab6ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs></svg>
   <nav class="wr-rail" aria-label="<%= it.t('results.weeks') %>">
     <ol role="list">
 <% for (const week of it.weeks) { %>
@@ -34,7 +38,7 @@
 <% for (let corner = 1; corner <= 4; corner += 1) { %>
         <svg class="wr-corner wr-c<%= corner %>" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M0 0H40L33 9H15L9 15V33L0 40Z" fill="url(#m5)"/><circle cx="8" cy="8" r="3.2"/></svg>
 <% } %>
-        <p class="wr-seal wr-seal-<%= it.final ? 'final' : 'provisional' %>"><svg viewBox="0 0 144 48" aria-hidden="true" focusable="false"><g class="wr-wings"><path d="M50 17L6 9L14 18L28 20ZM50 24L12 23L20 30L36 28ZM50 31L24 36L33 40L44 36Z"/><path d="M50 17L6 9L14 18L28 20ZM50 24L12 23L20 30L36 28ZM50 31L24 36L33 40L44 36Z" transform="matrix(-1 0 0 1 144 0)"/></g><g transform="translate(48)"><% if (it.final) { %><circle cx="24" cy="24" r="20" fill="none" stroke="url(#m5)" stroke-width="5" stroke-dasharray="4.2 3.65"/><circle cx="24" cy="24" r="18.5" fill="url(#m5)"/><circle class="wr-seal-ring" cx="24" cy="24" r="14"/><path class="wr-seal-mark" d="M16 24.6l5.4 5.4L32.2 18"/><% } else { %><circle class="wr-seal-core" cx="24" cy="24" r="18.5"/><circle cx="24" cy="24" r="20" fill="none" stroke="url(#m1)" stroke-width="4" stroke-dasharray="4.2 3.65"/><circle class="wr-seal-ring" cx="24" cy="24" r="14"/><path class="wr-seal-part" d="M24 24V12.5A11.5 11.5 0 0135.5 24z"/><% } %></g></svg><span><%= it.final ? it.t('results.final') : it.t('results.provisional') %></span></p>
+        <p class="wr-seal wr-seal-<%= it.final ? 'final' : 'provisional' %>"><svg viewBox="48 0 48 48" aria-hidden="true" focusable="false"><g transform="translate(48)"><% if (it.final) { %><circle cx="24" cy="24" r="20" fill="none" stroke="url(#m1)" stroke-width="5" stroke-dasharray="4.2 3.65"/><circle cx="24" cy="24" r="18.5" fill="url(#m1)"/><circle class="wr-seal-ring" cx="24" cy="24" r="14"/><path class="wr-seal-mark" d="M16 24.6l5.4 5.4L32.2 18"/><% } else { %><circle class="wr-seal-core" cx="24" cy="24" r="18.5"/><circle cx="24" cy="24" r="20" fill="none" stroke="url(#m1)" stroke-width="4" stroke-dasharray="4.2 3.65"/><circle class="wr-seal-ring" cx="24" cy="24" r="14"/><path class="wr-seal-part" d="M24 24V12.5A11.5 11.5 0 0135.5 24z"/><% } %></g></svg><span><%= it.final ? it.t('results.final') : it.t('results.provisional') %></span></p>
         <p class="wr-figure"><span class="visually-hidden"><%= it.score %></span><span class="wr-odo" aria-hidden="true"><% for (const char of it.score) { %><% if (/\d/.test(char)) { %><span class="wr-reel wr-d<%= char %>"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span><% } else { %><span class="wr-point"><%= char %></span><% } %><% } %></span></p>
         <footer class="wr-cap">
 <% if (it.best) { %>
@@ -54,9 +58,9 @@
 <% if (it.standing.move) { %>
         <p class="wr-move <%= it.standing.move.dir.replace('rk-', 'wr-') %>"><svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="<%= it.standing.move.path %>"/></svg><span aria-hidden="true"><%= it.standing.move.short %></span><span class="visually-hidden"><%= it.standing.move.label %></span> <span class="wr-vs" aria-hidden="true"><%= it.standing.versus %></span></p>
 <% } %>
-        <p class="wr-figure"><b class="wr-place wr-m<%= it.standing.place %><% if (it.standing.long) { %> wr-long<% } %>"><%= it.standing.rank %><span class="wr-ord"><%= it.standing.suffix %></span></b> <span class="wr-of"><%= it.standing.of %></span></p>
+        <p class="wr-figure"><b class="wr-place wr-m<%= it.standing.place %><% if (standingTint) { %> <%= standingTint %><% } %><% if (it.standing.long) { %> wr-long<% } %>"><%= it.standing.rank %><span class="wr-ord"><%= it.standing.suffix %></span></b> <span class="wr-of"><%= it.standing.of %></span></p>
 <% if (dots.length > 1) { %>
-        <p class="wr-trend"><span><%= it.t('results.form') %></span><svg class="wr-form" viewBox="0 0 240 80" aria-hidden="true" focusable="false"><path class="wr-base" d="M4,26H236M4,46H236M4,66H236"/><% for (const tick of ticks) { %><path class="wr-tick<% if (tick.on) { %> on<% } %>" d="M<%= tick.x %>,70v7"/><% } %><path class="wr-form-area" d="M<%= dots[0].x %>,66 L<%= line.replaceAll(' ', ' L') %> L<%= dots.at(-1).x %>,66z"/><polyline points="<%= line %>"/><% for (const dot of dots) { %><circle<% if (dot.on) { %> class="on"<% } %> cx="<%= dot.x %>" cy="<%= dot.y %>" r="<%= dot.on ? 7 : 4 %>"/><% } %><% for (const dot of dots.filter((dot) => dot.on)) { %><text x="<%= Math.min(214, Math.max(26, dot.x)) %>" y="<%= dot.y - 13 %>" text-anchor="middle"><%= dot.points %></text><% } %></svg></p>
+        <p class="wr-trend"><span><%= it.t('results.form') %></span><svg class="wr-form" viewBox="0 0 240 80" aria-hidden="true" focusable="false"><path class="wr-base" d="M4,26H236M4,46H236M4,66H236M4,70H236"/><% for (const tick of ticks) { %><path class="wr-tick<% if (tick.on) { %> on<% } %>" d="M<%= tick.x %>,70v7"/><% } %><path class="wr-form-area" d="M<%= dots[0].x %>,66 L<%= line.replaceAll(' ', ' L') %> L<%= dots.at(-1).x %>,66z"/><polyline points="<%= line %>"/><% for (const dot of dots) { %><circle<% if (dot.on) { %> class="on"<% } %> cx="<%= dot.x %>" cy="<%= dot.y %>" r="<%= dot.on ? 7 : 4 %>"/><% } %><% for (const dot of dots.filter((dot) => dot.on)) { %><text x="<%= Math.min(214, Math.max(26, dot.x)) %>" y="<%= dot.y - 13 %>" text-anchor="middle"><%= dot.points %></text><% } %></svg></p>
 <% } %>
         <div class="wr-stats">
           <p class="wr-stat"><b><%= it.standing.points %></b> <span><%= it.t('results.seasonPoints') %></span></p>

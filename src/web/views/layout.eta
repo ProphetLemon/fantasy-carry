@@ -53,12 +53,15 @@
 <% } %>
         </ul>
 <% if (viewer) { %>
+      </div>
+      <div class="shell-chip">
         <a class="shell-profile" href="/account"<% if (it.path === '/account') { %> aria-current="page"<% } %>><span class="shell-avatar" aria-hidden="true"><%= (Array.from(viewer.name.trim())[0] ?? '?').toUpperCase() %></span><span class="visually-hidden"><%= it.t('nav.account') %>: </span><span class="shell-name"><%= viewer.name %></span></a>
+      </div>
 <% } else { %>
 <% /* A secondary control: the page's own call to action is the only primary one. */ %>
         <a class="shell-signin" href="/?lang=<%= it.lang %>#sign-in-heading"><span><%= it.t('nav.signIn') %></span></a>
-<% } %>
       </div>
+<% } %>
     </nav>
   </header>
   <main id="main" tabindex="-1">

@@ -1,6 +1,6 @@
 <%
   /* A portrait measured at build (`portrait.frame`, ADR 0013) is framed to one eye line and one head size: its width
-     in steps of 4% of the window (`data-zoom`, 96–168) and its top in steps of 3% (`data-lift`, -90–30), so the eyes
+     in steps of 4% of the window (`data-zoom`, 84–168) and its top in steps of 3% (`data-lift`, -90–30), so the eyes
      sit at 47% of the window's width from its top, the head is 46% of it wide whatever the crop, and its middle is
      on the centre line (`data-shift`, -12–12, when measured); the head clears the header band (12%; a head cut by its
      photo is lowered under the band, which hides that edge). A short crop ends above the plate and fades into the
@@ -11,7 +11,7 @@
     const ratio = portrait.height / portrait.width;
     const { eye, head, top } = portrait.frame;
     let zoom = 0.46 / Math.max(head, 0.01);
-    zoom = Math.min(1.68, Math.max(0.96, Math.round(zoom * 25) / 25));
+    zoom = Math.min(1.68, Math.max(0.84, Math.round(zoom * 25) / 25));
     let lift = Math.max(0.47 - eye * ratio * zoom, top >= 0.05 ? 0.12 - top * ratio * zoom : -1);
     if (top < 0.05) lift = Math.min(Math.max(lift, 0.05), 0.12);
     framing = { zoom: Math.round(zoom * 100), lift: Math.min(30, Math.max(-90, Math.round((lift * 100) / 3) * 3)) };

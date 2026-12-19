@@ -53,13 +53,37 @@ main:has(> .hero-stage) {
   pointer-events: none;
 }
 
-/* The screens of the hall, hung either side with our own mark on them: they glow, and move less than the page when
-   it scrolls. */
+/* Two card backs hung either side of the hall: our card-back texture in a dimmed gold-trimmed frame, far enough back
+   to read as a wall behind the hand, not as a placeholder panel. They glow faintly and move less than the page. */
 .hero-stage > .stage-motif {
   inset: 0 0 calc(var(--floor) - 1px);
-  background: url("/textures/landing-motif.svg") 50% 100% / cover no-repeat;
-  filter: blur(1.1px);
-  opacity: 0.6;
+  background: none;
+  filter: blur(0.7px);
+  opacity: 0.46;
+}
+
+.hero-stage > .stage-motif::before,
+.hero-stage > .stage-motif::after {
+  content: "";
+  position: absolute;
+  top: 23%;
+  width: clamp(5.5rem, 8.5vw, 12.5rem);
+  aspect-ratio: 5 / 7.1;
+  border: 0.55rem solid;
+  border-color: #d6a43a #8a6214 #4a3308 #b9882a;
+  border-radius: 0.8rem;
+  background: url("/textures/guilloche.svg") 50% 50% / 128% no-repeat, linear-gradient(135deg, #3a3f7a 0%, #23264f 45%, #15173a 100%);
+  box-shadow: inset 0 0 0 1px #0009, inset 0 0.4rem 0.8rem #000b, 0 0.8rem 1.4rem #000c;
+}
+
+.hero-stage > .stage-motif::before {
+  left: 7%;
+  transform: rotate(-8deg);
+}
+
+.hero-stage > .stage-motif::after {
+  right: 7%;
+  transform: rotate(8deg);
 }
 
 /* The hall: stands curving round the deck with a lit rim on every tier and the crowd's lights in them, the arch
@@ -766,6 +790,17 @@ button.way:hover {
   -webkit-box-reflect: below 0.25rem linear-gradient(rgba(0, 0, 0, 0) 76%, rgba(0, 0, 0, 0.55));
 }
 
+/* The hand's names read at a glance: a larger floor on the condensed name and a touch more width scale on the card's
+   own label, while the card still fits every name whole. */
+.hero-fan .card-name {
+  font-size: clamp(0.85rem, 16.2cqi, 2.56rem);
+  letter-spacing: 0.015em;
+}
+
+.hero-fan .card-name-xlong {
+  font-size: clamp(0.76rem, 13.4cqi, 2.1rem);
+}
+
 /* The stage under the hand: a round polished deck seen from the front, whole inside the frame, with a gloss across
    its top, an inlaid ring, a bright bevel, the thickness of its side and the shadow it stands on. */
 .hero-fan::after {
@@ -813,6 +848,16 @@ button.way:hover {
    `--mx`, which takes this page's `--fan-foil`; never over the face). Under the pointer the card answers the pointer instead. */
 .hero-fan > li:nth-child(5) {
   filter: drop-shadow(0 0 0.28rem rgba(255, 236, 160, 0.95)) drop-shadow(0 0 1.5rem rgba(255, 186, 62, 0.7));
+}
+
+/* The gold card's window: a warm inner vignette and a gold rim light on the subject, so the portrait fades into the
+   frame instead of meeting it in a hard cut. */
+.hero-fan > li:nth-child(5) .card-body {
+  box-shadow: inset 0 0 1.6rem 0.2rem rgba(255, 208, 118, 0.55), inset 0 0 0 3px rgba(255, 232, 170, 0.35);
+}
+
+.hero-fan > li:nth-child(5) .card-body > .card-art-portrait {
+  filter: contrast(1.05) drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(-1px -1.5px 1px #ffd98a) drop-shadow(1px -1px 1.5px #ffd98a) drop-shadow(0 0 0.55rem rgba(255, 204, 96, 0.9)) drop-shadow(0 0.5rem 0.5rem rgba(0, 0, 0, 0.6));
 }
 
 /* Once, as the line is dealt: an endless sweep of an inherited number restyled and repainted the whole card (and its

@@ -264,9 +264,23 @@
   max-width: none;
   margin-top: var(--space-5);
   padding: var(--space-3) var(--space-4) 0;
-  color: #959abf;
-  font-size: var(--text-meta);
+  color: #b3b8dd;
+  font-size: var(--text-note);
   text-align: center;
+}
+
+/* The competition's mark on the pack pages: an inset plaque on the bar (lit top rim, soft inner shade) instead of
+   the bare dark cell, so the logo sits in the shell rather than on a flat black box. */
+.shell-logo {
+  padding: 0.25rem 0.5rem;
+  background: radial-gradient(ellipse 90% 130% at 50% 0, rgba(126, 138, 255, 0.34), rgba(23, 27, 71, 0.92) 66%, rgba(9, 11, 32, 0.96));
+  border-radius: 0.5rem;
+  box-shadow: inset 0 0 0 1px rgba(173, 182, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -2px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(0, 0, 0, 0.7);
+}
+
+.shell-logo img {
+  height: 1.875rem;
+  filter: brightness(0) invert(0.97) drop-shadow(0 1px 0 #05060f) drop-shadow(0 0 4px rgba(170, 178, 255, 0.45));
 }
 
 /* ---------- Seats: one card or item, lit by its tier ---------- */

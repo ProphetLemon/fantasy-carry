@@ -3,7 +3,7 @@
 html:has(.vault-bar) { scroll-padding-top: 6rem; }
 
 /* The scene: a hex-tooled vault wall with grain, one key light over the grid and a deep vignette. */
-body:has(.vault-bar, .forge) { background: url("/textures/grain.svg") fixed,radial-gradient(ellipse 78% 76% at 50% 44%,transparent 30%,rgba(2,2,10,0.88)) fixed,url("/textures/collection-hex.svg") fixed,radial-gradient(ellipse 58% 52% at 34% 20%,rgba(76,70,170,0.75),transparent 74%) fixed,radial-gradient(ellipse 40% 44% at 82% 74%,rgba(124,58,150,0.34),transparent 72%) fixed,url("/textures/brushed.webp") 0 0 / 26rem 9rem fixed #0e1027; background-blend-mode: soft-light,normal,normal,normal,normal,soft-light; }
+body:has(.vault-bar, .forge) { background: linear-gradient(rgba(4,5,14,0.12),rgba(4,5,14,0.12)) fixed,url("/textures/grain.svg") fixed,radial-gradient(ellipse 78% 76% at 50% 44%,transparent 30%,rgba(2,2,10,0.88)) fixed,url("/textures/collection-hex.svg") fixed,radial-gradient(ellipse 58% 52% at 34% 20%,rgba(76,70,170,0.66),transparent 74%) fixed,radial-gradient(ellipse 40% 44% at 82% 74%,rgba(124,58,150,0.28),transparent 72%) fixed,url("/textures/brushed.webp") 0 0 / 26rem 9rem fixed #0e1027; background-blend-mode: normal,soft-light,normal,normal,normal,normal,soft-light; }
 /* The count is a fact, not an action: an outlined chip, so gold is left to the one call to action. */
 body:has(.vault-bar) main > h1 small { background: rgba(7,8,24,0.55); box-shadow: inset 0 0 0 1px rgba(199,205,255,0.55); color: var(--chalk); text-shadow: 0 1px 0 #000; }
 main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; text-transform: uppercase; }
@@ -64,7 +64,7 @@ main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; t
 .vault-tier h2 small, .vault-tier h2 em { display: flex; align-items: baseline; gap: 0.45em; color: var(--chalk); font: 600 0.75rem / 1 var(--font-meta); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; }
 .vault-tier h2 small b, .vault-tier h2 em b { color: color-mix(in srgb,var(--tc) 55%,#fff); font: 800 1.4rem / 1 var(--font-card); letter-spacing: 0.02em; }
 /* The share: a track cut into the plate, a glossed bar of the tier's metal, graduated in tenths. */
-.vault-meter { position: relative; flex: 1; min-width: 1.5rem; max-width: 22rem; height: 14px; padding: 3px; background: linear-gradient(#000,#15183a); border-radius: 99em; box-shadow: inset 0 2px 4px #000,0 1px 0 rgba(255,255,255,0.28),0 0 0 1px color-mix(in srgb,var(--tc) 55%,#000); }
+.vault-meter { position: relative; flex: 1; min-width: 1.5rem; max-width: 22rem; height: 14px; padding: 3px; background: linear-gradient(#10122c,#262b5c); border-radius: 99em; box-shadow: inset 0 2px 4px #000,0 1px 0 rgba(255,255,255,0.34),0 0 0 1px color-mix(in srgb,var(--tc) 60%,#000); }
 .vault-meter::after { content: ""; position: absolute; inset: 3px; border-radius: 99em; background: repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,0.65) calc(10% - 1px) 10%),linear-gradient(rgba(255,255,255,0.55),transparent 45%,rgba(0,0,0,0.4)); }
 .vault-progress { display: block; width: 100%; height: 100%; border-radius: 99em; fill: var(--tc); }
 .vault-tier h2 em { margin-left: auto; }
@@ -76,7 +76,7 @@ main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; t
 /* The team line stays legible at grid size. The light is masked to the metal and the plate, never the portrait:
    each layer is a side rail or a soft glint low on the plate. A gilt card's glint sits further along on each
    neighbour, so the sheen runs diagonally over the shelf. */
-.vault-card { --card-team-size: max(0.8125rem,8.2cqi); transition: --sweep 0.6s ease-out; }
+.vault-card { --card-team-size: max(0.6875rem,8.2cqi); transition: --sweep 0.6s ease-out; }
 .vault-card.is-foil { --card-light: radial-gradient(ellipse 34% 13% at 28% 82%,rgba(126,243,255,0.3),transparent),radial-gradient(ellipse 36% 14% at 56% 80%,rgba(255,154,232,0.26),transparent),radial-gradient(ellipse 34% 13% at 80% 84%,rgba(255,236,140,0.24),transparent); }
 .t5 .vault-card { --card-light: radial-gradient(ellipse 30% 16% at var(--sweep) 81%,rgba(255,251,226,0.42),rgba(255,214,90,0.16) 55%,transparent),linear-gradient(transparent 30%,rgba(255,255,255,0.85) 50%,transparent 70%) 0 var(--sweep) / 5.8cqi 250% no-repeat,linear-gradient(transparent 30%,rgba(255,255,255,0.85) 50%,transparent 70%) 100% var(--sweep) / 5.8cqi 250% no-repeat; }
 .t5 .vault-card.is-foil { --card-light: radial-gradient(ellipse 30% 17% at var(--sweep) 81%,rgba(255,251,226,0.5),transparent),radial-gradient(ellipse 34% 14% at calc(var(--sweep) - 24%) 84%,rgba(126,243,255,0.26),transparent),radial-gradient(ellipse 34% 14% at calc(var(--sweep) + 24%) 78%,rgba(255,154,232,0.24),transparent),linear-gradient(transparent 24%,#fff 50%,transparent 76%) 0 var(--sweep) / 5.8cqi 250% no-repeat,linear-gradient(transparent 24%,#fff 50%,transparent 76%) 100% var(--sweep) / 5.8cqi 250% no-repeat; }
@@ -115,12 +115,17 @@ main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; t
 .vault-bay a:hover .bay-act, .vault-bay a:focus-visible .bay-act { background: color-mix(in srgb,var(--tc) 32%,#14162f); color: #fff; }
 
 /* One stat on the face: a notch cut up into the bottom frame, its shoulders on the card's own radius. */
-.vault-copies { position: absolute; left: 50%; bottom: var(--foot); z-index: 2; display: flex; align-items: center; justify-content: center; gap: 0.25em; min-width: 3.4rem; height: 1.1rem; padding: 0 0.6rem; background: linear-gradient(#05060f,#171a3e); border-radius: 0.6rem 0.6rem 0 0; box-shadow: 0 0 0 1.5px color-mix(in srgb,var(--tc) 85%,#fff),0 0 0 3px rgba(0,0,0,0.75); font: 900 0.95rem / 1 var(--font-card); letter-spacing: 0.04em; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
-.vault-copies .icon { width: 0.75em; height: 0.75em; color: color-mix(in srgb,var(--tc) 55%,#fff); }
+.vault-copies { position: absolute; left: 50%; bottom: var(--foot); z-index: 2; display: flex; align-items: center; justify-content: center; gap: 0.35em; min-width: 3.4rem; height: 1.15rem; padding: 0 0.65rem; background: linear-gradient(#05060f,#171a3e); border-radius: 0.6rem 0.6rem 0 0; box-shadow: 0 0 0 1.5px color-mix(in srgb,var(--tc) 85%,#fff),0 0 0 3px rgba(0,0,0,0.75); font: 900 0.95rem / 1 var(--font-card); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.vault-copies .icon { width: 0.72em; height: 0.72em; color: #fff; filter: drop-shadow(0 1px 0 #000); }
+
+/* Second rarity channel, from the copies already in the view: three pips, filled as the stack grows. */
+.vault-rarity { position: absolute; bottom: 0; left: 50%; z-index: 2; display: flex; align-items: center; gap: 2px; height: var(--foot); transform: translateX(-50%); pointer-events: none; }
+.vault-rarity i { width: 0.34rem; height: 0.34rem; background: rgba(255,255,255,0.18); clip-path: polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+.vault-rarity i.is-filled { background: color-mix(in srgb,var(--tc) 60%,#fff); filter: drop-shadow(0 0 2px color-mix(in srgb,var(--tc) 55%,transparent)); }
 /* On the hero the notch is wide enough to be the card's bottom rail, and says what it counts. */
-.vault-copies.is-callout { gap: 0.55rem; width: 78%; height: 2.5rem; border-radius: 0.9rem 0.9rem 0 0; background: linear-gradient(rgba(255,255,255,0.12),transparent 50%),linear-gradient(#0a0a18,#1c1836); box-shadow: 0 0 0 2px color-mix(in srgb,var(--tc) 85%,#fff),0 0 0 4px rgba(0,0,0,0.75),0 0 0 5px color-mix(in srgb,var(--tc) 60%,#000); font: 600 0.75rem / 1 var(--font-meta); letter-spacing: 0.14em; text-transform: uppercase; }
-.vault-copies.is-callout .icon { width: 1.1rem; height: 1.1rem; }
-.vault-copies.is-callout b { color: color-mix(in srgb,var(--tc) 45%,#fff); font: 900 1.7rem / 1 var(--font-card); letter-spacing: 0.02em; }
+.vault-copies.is-callout { gap: 0.55rem; width: 78%; height: 2.5rem; border-radius: 0.9rem 0.9rem 0 0; background: linear-gradient(rgba(255,255,255,0.1),transparent 50%),linear-gradient(#0c0b18,#18152e); box-shadow: 0 0 0 2px color-mix(in srgb,var(--tc) 85%,#fff),0 0 0 4px rgba(0,0,0,0.75),0 0 0 5px color-mix(in srgb,var(--tc) 45%,#000); color: #f6efdd; font: 600 0.75rem / 1 var(--font-meta); letter-spacing: 0.14em; text-transform: uppercase; }
+.vault-copies.is-callout .icon { width: 1.1rem; height: 1.1rem; color: #f6efdd; }
+.vault-copies.is-callout b { color: #fffaf0; font: 900 1.7rem / 1 var(--font-card); letter-spacing: 0.02em; }
 .vault-detail { position: absolute; right: 4%; bottom: 3rem; left: 4%; z-index: 4; display: grid; gap: 0.15rem; padding: 0.45rem 0.5rem; background: rgba(8,9,26,0.95); border-radius: 0.5rem; box-shadow: inset 0 0 0 1px var(--tc),0 6px 14px #000; font: 700 0.9rem / 1.2 var(--font-card); letter-spacing: 0.02em; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .vault-card:hover .vault-detail, .vault-card:focus .vault-detail, .vault-card:focus-within .vault-detail { opacity: 1; }
 .vault-card.detail-closed .vault-detail { opacity: 0; }
@@ -205,10 +210,10 @@ main:has(.forge) h1 { font: 900 3rem / 1 var(--font-card); text-align: center; t
 }
 
 /* A deliberate foot: the tier peeking in sinks into shade instead of being sliced. */
-main:has(.vault-tier)::after { content: ""; position: sticky; bottom: 4rem; z-index: 6; flex: none; height: 3.5rem; margin-top: -0.75rem; background: linear-gradient(transparent,rgba(5,6,16,0.5) 55%,rgba(5,6,16,0.93)); pointer-events: none; }
+main:has(.vault-tier)::after { content: ""; position: sticky; bottom: 4rem; z-index: 6; flex: none; height: 4.25rem; margin-top: -1.25rem; background: linear-gradient(transparent,rgba(5,6,16,0.62) 50%,rgba(5,6,16,0.98)); pointer-events: none; }
 @media (min-width: 45rem) {
-  html:has(.vault-tier) { scroll-padding-bottom: 8rem; }
-  main:has(.vault-tier)::after { bottom: 0; height: 2.75rem; margin-top: -0.75rem; background: linear-gradient(transparent,rgba(5,6,16,0.45) 50%,rgba(5,6,16,0.92)); }
+  html:has(.vault-tier) { scroll-padding-bottom: 9rem; }
+  main:has(.vault-tier)::after { bottom: 0; height: 4rem; margin-top: -1.25rem; background: linear-gradient(transparent,rgba(5,6,16,0.6) 45%,rgba(5,6,16,0.98)); }
   main:has(.vault-shelves.has-below)::after { background: url("/textures/collection-more.svg") 50% calc(100% - 3px) / 2.2rem 1.4rem no-repeat,linear-gradient(transparent,rgba(5,6,16,0.45) 50%,rgba(5,6,16,0.92)); }
 }
 

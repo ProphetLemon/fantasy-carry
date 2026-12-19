@@ -63,6 +63,7 @@
 <% for (const entry of group.cards) { %>
         <li class="vault-card<% if (entry.next) { %> to-t<%= entry.next %><% } %><% if (entry.featured) { %> is-featured<% } %><% if (entry.foil) { %> is-foil<% } %><% if (entry.fresh) { %> is-new<% } %>"<% if (entry.spare) { %> tabindex="0"<% } %>>
           <%~ include('card', { t: it.t, card: entry.card }) %>
+          <span class="vault-rarity" aria-hidden="true"><% const rarity = Math.max(1, Math.min(3, entry.count)); %><% for (let star = 1; star <= 3; star += 1) { %><i<% if (star <= rarity) { %> class="is-filled"<% } %>></i><% } %></span>
           <span class="vault-detail"><span><%= entry.copies %></span><% if (entry.spare) { %><span class="visually-hidden">. </span><span><%= entry.spare %></span><% } %></span>
 <% if (entry.count > 0 && !entry.tierUpHref) { %>
           <span class="vault-copies<% if (entry.featured) { %> is-callout<% } %>" aria-hidden="true"><%~ include('icon', { id: 'cd' }) %><b><%= entry.stack %></b><% if (entry.featured) { %> <span><%= entry.callout %></span><% } %></span>

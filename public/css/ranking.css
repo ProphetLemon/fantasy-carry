@@ -168,8 +168,8 @@ body:has(.wr) main > h1 small {
 }
 
 .wr-week-state {
-  color: #b9beea;
-  font: 600 0.8125rem / 1.1 var(--font-meta);
+  color: #d5d9f8;
+  font: 600 0.875rem / 1.1 var(--font-meta);
 }
 
 .wr-week-provisional .wr-week-state {
@@ -190,9 +190,9 @@ body:has(.wr) main > h1 small {
 
 .wr-week a[aria-current] {
   z-index: 1;
-  background: url("/textures/grain.svg") 0 0 / 9rem, radial-gradient(ellipse 70% 80% at 50% 0, #ffffff4d, #ffffff00 70%), linear-gradient(#4d56b8, #2f368a 52%, #222870);
+  background: url("/textures/grain.svg") 0 0 / 9rem, radial-gradient(ellipse 70% 80% at 50% 0, #ffffff59, #ffffff00 70%), linear-gradient(#5660c4, #333b94 52%, #242a74);
   background-blend-mode: var(--wr-blend);
-  box-shadow: inset 0 0 0 2px #ffd66e, inset 0 3px 0 #fff4cc, inset 0 -5px 0 #f2bb35, 0 0 22px #f6c84466, 0 10px 14px -4px #000;
+  box-shadow: inset 0 0 0 2px #c3c9ff, inset 0 3px 0 #ffffff, inset 0 -5px 0 #7782d6, 0 0 20px #8f9cff66, 0 10px 14px -4px #000;
   color: #fff;
   text-shadow: 0 1px 2px #0a0b20;
   transform: translateY(-3px);
@@ -200,7 +200,7 @@ body:has(.wr) main > h1 small {
 
 .wr-week a[aria-current] .wr-week-name,
 .wr-week a[aria-current] .wr-week-state {
-  color: #fff3c4;
+  color: #f2f4ff;
 }
 
 /* --- The board: the total above the rank --- */
@@ -242,8 +242,8 @@ body:has(.wr) main > h1 small {
   justify-content: center;
   gap: 4px var(--space-4);
   min-height: 1.75rem;
-  color: #d5d8f6;
-  font-size: 0.8125rem;
+  color: #dfe2ff;
+  font-size: 0.875rem;
 }
 
 /* The total: a trophy plate. Dark brushed metal in a bevelled rim with a lit inner edge, a lamp and a burst of rays
@@ -260,7 +260,7 @@ body:has(.wr) main > h1 small {
   border-radius: var(--shell-radius);
   background: radial-gradient(ellipse 52% 50% at 50% 56%, var(--lamp), transparent 76%) padding-box, radial-gradient(ellipse 90% 100% at 50% 50%, transparent 30%, #000008 100%) padding-box, linear-gradient(#ffffff26, #ffffff00 24%) padding-box, url("/textures/brushed.webp") 0 0 / 18rem 6rem padding-box, linear-gradient(#2b2e52, #0d0e22) padding-box, var(--rim) border-box;
   background-blend-mode: normal, normal, normal, overlay, normal, normal;
-  box-shadow: inset 0 2px 0 #fff3c4b3, inset 0 0 0 1px #000, inset 0 0 0 2px #ffe9a340, inset 0 10px 22px -12px #ffe9a3a6, inset 0 -8px 18px #000000b3, 0 0 0 1px #1a0f00, 0 18px 30px -6px #000, 0 6px 10px #000000b3, 0 0 34px -4px #f6c84440;
+  box-shadow: inset 0 2px 0 #fff3c4b3, inset 0 0 0 1px #000, inset 0 0 0 2px #ffe9a340, inset 0 10px 22px -12px #ffe9a3a6, inset 0 -8px 18px #000000b3, 0 0 0 1px #1a0f00, 0 18px 30px -6px #000, 0 6px 10px #000000b3, 0 0 18px -6px #f6c84433;
 }
 
 .wr-total::before {
@@ -356,7 +356,7 @@ body:has(.wr) main > h1 small {
   display: flex;
   height: 1em;
   overflow: hidden;
-  filter: drop-shadow(0 -1.5px 0 #fffdf0) drop-shadow(0 3px 0 #7a4a05) drop-shadow(0 3px 0 #2b1a00) drop-shadow(0 10px 8px #000000b3) drop-shadow(0 0 30px #ffd66e8c);
+  filter: drop-shadow(0 -1.5px 0 #fffdf0) drop-shadow(0 2px 0 #fff6d6) drop-shadow(0 3px 0 #7a4a05) drop-shadow(0 3px 0 #2b1a00) drop-shadow(0 10px 8px #000000b3) drop-shadow(0 0 14px #ffd66e66);
 }
 
 .wr-reel {
@@ -425,18 +425,18 @@ body:has(.wr) main > h1 small {
   }
 }
 
-/* The crest: a winged rosette over the numeral, its word on a ribbon across the foot. Solid gold for final points,
-   hollow steel for provisional ones. */
+/* The crest: one rosette over the numeral, its word on a chamfered plate across the foot (the same cut-corner
+   language as the rest of the page). Steel for both states; gold stays on the score itself and the action. */
 .wr-seal {
   grid-row: 1;
   display: grid;
   justify-items: center;
   padding-top: 0.35rem;
-  filter: drop-shadow(0 4px 4px #000a) drop-shadow(0 0 14px #f6c84459);
+  filter: drop-shadow(0 4px 4px #000a) drop-shadow(0 0 10px #9fb0ff40);
 }
 
 .wr-seal svg {
-  width: 8.25rem;
+  width: 2.75rem;
   height: 2.75rem;
 }
 
@@ -461,9 +461,9 @@ body:has(.wr) main > h1 small {
   position: relative;
   margin-top: -0.4rem;
   padding: 0.35rem 1.1rem 0.3rem;
-  background: linear-gradient(#fff3c4, #f6c844 48%, #d99a1c 52%, #f2bb35);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.55rem) 50%, 100% 100%, 0 100%, 0.55rem 50%);
-  color: #241700;
+  background: linear-gradient(#f4f6ff, #c9cdf2 48%, #9aa1d6 52%, #b9c1f2);
+  clip-path: polygon(0 0, calc(100% - 0.5rem) 0, 100% 0.5rem, 100% 100%, 0.5rem 100%, 0 calc(100% - 0.5rem));
+  color: #14163a;
   font: 900 0.9375rem / 1 var(--font-card);
   letter-spacing: 0.16em;
   text-shadow: 0 1px 0 #ffffff80;
@@ -494,7 +494,7 @@ body:has(.wr) main > h1 small {
 }
 
 .wr-seal-provisional span {
-  background: linear-gradient(#e9ecff, #aab0e6);
+  background: linear-gradient(#d9ddff, #8f96cf);
   color: #14163a;
 }
 
@@ -505,8 +505,8 @@ body:has(.wr) main > h1 small {
   padding: 0.45rem 1.1rem 0.4rem 0.9rem;
   border-radius: 999px;
   background: #05060fcc;
-  box-shadow: inset 0 0 0 1.5px #d9a62e, 0 0 14px #f6c84440;
-  color: #ffe58a;
+  box-shadow: inset 0 0 0 1.5px #8f9cff, 0 0 14px #9fb0ff33;
+  color: #e6ebff;
   font: 800 1.125rem / 1 var(--font-card);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -517,7 +517,7 @@ body:has(.wr) main > h1 small {
 }
 
 .wr-best .wr-plus {
-  color: #ffe58a;
+  color: #fff;
 }
 
 .wr-best::before,
@@ -594,16 +594,28 @@ body:has(.wr) main > h1 small {
   filter: drop-shadow(0 -1px 0 #fff) drop-shadow(0 3px 0 #23264f) drop-shadow(0 8px 6px #000008b3);
 }
 
+/* The place is tinted by standing: first is bright platinum, the podium keeps its warm bronze, mid-table is silver
+   and the back of the field fades into the field's own slate, so a first and a thirtieth never read alike. */
 .wr-m1 {
-  --ord: #ffe58a;
-  background-image: linear-gradient(#fffbe6 14%, #ffe58a 32%, #ffcf45 51%, #e09d17 53%, #f2ba33 74%, #c98a12 92%);
-  filter: drop-shadow(0 -1px 0 #fffdf0) drop-shadow(0 3px 0 #6a4105) drop-shadow(0 8px 6px #000008b3);
+  --ord: #eef1ff;
+  background-image: linear-gradient(#ffffff 14%, #f4f6ff 32%, #dfe5ff 51%, #9aa4d4 53%, #c3cbf2 74%, #8a93c4 92%);
+  filter: drop-shadow(0 -1px 0 #fff) drop-shadow(0 3px 0 #232a63) drop-shadow(0 8px 6px #000008b3);
 }
 
 .wr-m3 {
   --ord: #ffc99a;
   background-image: linear-gradient(#fff1e0 14%, #ffc99a 32%, #eda468 51%, #b86a30 53%, #d98a4f 74%, #96501f 92%);
   filter: drop-shadow(0 -1px 0 #fff6ea) drop-shadow(0 3px 0 #4a2408) drop-shadow(0 8px 6px #000008b3);
+}
+
+.wr-mid {
+  --ord: #dfe3ff;
+}
+
+.wr-low {
+  --ord: #8f96b8;
+  background-image: linear-gradient(#cfd4ea 14%, #a2a9c8 32%, #7c84ad 51%, #4e557c 53%, #666d96 74%, #383e63 92%);
+  filter: drop-shadow(0 -1px 0 #b9c0e0) drop-shadow(0 3px 0 #14172e) drop-shadow(0 8px 6px #000008b3);
 }
 
 .wr-long {
@@ -673,7 +685,7 @@ body:has(.wr) main > h1 small {
 
 .wr-vs {
   color: #e3e7ff;
-  font: 600 0.8125rem / 1 var(--font-meta);
+  font: 600 0.875rem / 1 var(--font-meta);
   text-transform: none;
 }
 
@@ -688,8 +700,8 @@ body:has(.wr) main > h1 small {
 }
 
 .wr-trend span {
-  color: #b9beea;
-  font: 600 0.8125rem / 1.2 var(--font-meta);
+  color: #dfe2ff;
+  font: 600 0.875rem / 1.2 var(--font-meta);
   text-align: right;
 }
 
@@ -710,7 +722,7 @@ body:has(.wr) main > h1 small {
 }
 
 .wr-tick.on {
-  stroke: var(--gold);
+  stroke: #d5dcff;
   stroke-width: 4;
 }
 
@@ -732,15 +744,15 @@ body:has(.wr) main > h1 small {
   stroke-width: 3;
 }
 
-/* The week on screen, marked and lettered in gold. */
+/* The week on screen, marked and lettered in light. */
 .wr-form circle.on {
-  fill: #ffe58a;
-  stroke: #d9a62e;
+  fill: #dfe5ff;
+  stroke: #7d88d6;
   stroke-width: 4;
 }
 
 .wr-form text {
-  fill: #ffe58a;
+  fill: #eef1ff;
   font: 900 19px var(--font-card);
   font-variant-numeric: tabular-nums;
 }
@@ -776,12 +788,12 @@ body:has(.wr) main > h1 small {
 }
 
 .wr-stat:first-child b {
-  color: var(--gold-hi);
+  color: #eef1ff;
 }
 
 .wr-stat span {
-  color: #c9cdf2;
-  font: 600 0.8125rem / 1.2 var(--font-meta);
+  color: #dfe2ff;
+  font: 600 0.875rem / 1.2 var(--font-meta);
 }
 
 /* --- The slots: one framed panel that starts and ends on the board's edges: its heading with the plate rule, then
@@ -814,8 +826,8 @@ body:has(.wr) main > h1 small {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  color: #b9beea;
-  font: 600 0.8125rem / 1.2 var(--font-meta);
+  color: #dfe2ff;
+  font: 600 0.875rem / 1.2 var(--font-meta);
 }
 
 .wr-scale i {
@@ -953,15 +965,15 @@ body:has(.wr) main > h1 small {
   gap: 4px;
   padding: 3px 7px 2px;
   border-radius: 4px;
-  font: 800 0.8125rem / 1 var(--font-card);
+  font: 800 0.875rem / 1 var(--font-card);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .wr-mvp {
-  box-shadow: inset 0 0 0 1.5px #d9a62e, 0 0 10px #f6c84459;
-  color: #ffe58a;
+  box-shadow: inset 0 0 0 1.5px #dfe5ff, 0 0 10px #9fb0ff4d;
+  color: #eef1ff;
 }
 
 .wr-tag {
@@ -978,8 +990,8 @@ body:has(.wr) main > h1 small {
   margin-top: 5px;
   overflow: hidden;
   border-radius: 4px;
-  background: linear-gradient(#000, #11132f);
-  box-shadow: inset 0 2px 3px #000, 0 1px 0 #ffffff33;
+  background: linear-gradient(#04050f, #10122c);
+  box-shadow: inset 0 0 0 1px #03040d, inset 0 2px 4px #000, 0 1px 0 #ffffff40;
 }
 
 .wr-bar rect {
@@ -1005,7 +1017,7 @@ body:has(.wr) main > h1 small {
 }
 
 /* The points plates, one rule: fill, rim and figure brighten with the slot's points against the best slot's
-   (`--v`, in tenths). The best slot's plate is gold. */
+   (`--v`, in tenths). The best slot's plate is silver-white, the brightest of the list. */
 .wr-v0 { --v: 0; }
 .wr-v1 { --v: 1; }
 .wr-v2 { --v: 2; }
@@ -1028,25 +1040,25 @@ body:has(.wr) main > h1 small {
   height: 3rem;
   padding: 0 0.6rem;
   border-radius: calc(var(--shell-radius) - 2px);
-  background: linear-gradient(#ffffff1f, #ffffff00 50%), color-mix(in srgb, #6a74dc calc(var(--v) * 10%), #0b0c22);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #dfe3ff calc(var(--v) * 10%), #383d78), inset 0 3px 5px #00000059, 0 1px 0 #ffffff26;
-  color: color-mix(in srgb, #fff calc(var(--v) * 10%), #aab0e0);
+  background: linear-gradient(#ffffff1f, #ffffff00 50%), color-mix(in srgb, #8f9bff calc(var(--v) * 10%), #090b1b);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #f4f6ff calc(var(--v) * 10%), #2a2f5e), inset 0 3px 5px #00000066, 0 1px 0 #ffffff26;
+  color: color-mix(in srgb, #fff calc(var(--v) * 10%), #868dbb);
   font: 900 1.75rem / 1 var(--font-card);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 2px 0 #0006;
 }
 
-/* The best slot: the one heavy gold of the list. */
+/* The best slot: the brightest rim of the list, in silver-white (gold stays on the total and the action). */
 .wr-slot-best {
-  background: var(--wr-face), radial-gradient(ellipse 46% 140% at 6% 50%, #f6c84459, transparent 72%), linear-gradient(100deg, #34253a, #161842 55%, #251d38);
+  background: var(--wr-face), radial-gradient(ellipse 46% 140% at 6% 50%, #b9c6ff4d, transparent 72%), linear-gradient(100deg, #2a3068, #161842 55%, #20264e);
   background-blend-mode: var(--wr-blend);
-  box-shadow: inset 0 0 0 2px #e8b230, inset 0 3px 0 #ffe9a366, inset 6px 0 0 #ffd66e, 0 0 20px #f6c84459;
+  box-shadow: inset 0 0 0 2px #dfe5ff, inset 0 3px 0 #ffffff80, inset 6px 0 0 #aab4ff, 0 0 18px #9fb0ff4d;
 }
 
 .wr-slot-best .wr-pts {
-  background: linear-gradient(112deg, #ffffff00 30%, #ffffffb3 44%, #ffffff00 58%), linear-gradient(#fff3c4, #f6c844 48%, #d99a1c 52%, #f2bb35);
-  box-shadow: inset 0 2px 0 #fffdf0, inset 0 -3px 0 #9a6408, 0 0 0 1px #2b1a00, 0 0 16px #f6c84480;
-  color: #241700;
+  background: linear-gradient(112deg, #ffffff00 30%, #ffffffcc 44%, #ffffff00 58%), linear-gradient(#ffffff, #e6eaff 48%, #b9c1f2 52%, #dfe5ff);
+  box-shadow: inset 0 2px 0 #fff, inset 0 -3px 0 #6f78bd, 0 0 0 1px #14173a, 0 0 14px #b9c6ff80;
+  color: #14163a;
   text-shadow: 0 1px 0 #ffffff80;
 }
 
@@ -1167,8 +1179,8 @@ body:has(.wr) main > h1 small {
 }
 
 .wr-timer small {
-  color: #c9cdf2;
-  font: 700 0.8125rem / 1 var(--font-meta);
+  color: #d5d9f8;
+  font: 700 0.875rem / 1 var(--font-meta);
 }
 
 .wr-date {
@@ -1177,8 +1189,8 @@ body:has(.wr) main > h1 small {
 }
 
 .wr-rule {
-  color: #d5d8f6;
-  font: 400 0.8125rem / 1.35 var(--font-meta);
+  color: #dfe2ff;
+  font: 400 0.875rem / 1.35 var(--font-meta);
   text-shadow: 0 1px 2px #000;
 }
 
@@ -1191,8 +1203,9 @@ body:has(.wr) main > h1 small {
   overflow: hidden;
   border-width: 3px;
   background: linear-gradient(112deg, #ffffff00 30%, #ffffffb3 44%, #ffffff00 58%), linear-gradient(#fff6d0, #f9d058 48%, #d99a1c 52%, #f4c03c);
-  box-shadow: inset 0 3px 0 #fffdf0, inset 3px 0 0 #fff3c4b3, inset -3px 0 0 #b0750c, inset 0 -5px 0 #8a5605, 0 0 0 1px #2b1a00, 0 6px 0 #6a4105, 0 7px 0 1px #1a0f00, 0 14px 14px -4px #000, 0 0 30px #f6c84480;
-  font-size: 1.3125rem;
+  box-shadow: inset 0 4px 0 #ffffffd9, inset 0 6px 0 #fff3c480, inset 3px 0 0 #fff3c4b3, inset -3px 0 0 #b0750c, inset 0 -5px 0 #8a5605, 0 0 0 1px #2b1a00, 0 6px 0 #6a4105, 0 7px 0 1px #1a0f00, 0 14px 14px -4px #000, 0 20px 20px -8px #000, 0 0 24px #f6c84466;
+  font-size: 1.4375rem;
+  letter-spacing: 0.07em;
   text-shadow: 0 1px 0 #ffffffa6;
   transform: translateY(-3px);
 }
@@ -1233,8 +1246,8 @@ body:has(.wr) main > h1 small {
     left: calc(50% - 11px);
     width: 24px;
     height: 12px;
-    background: #ffd66e;
-    filter: drop-shadow(0 0 6px #ffc94d);
+    background: #c3c9ff;
+    filter: drop-shadow(0 0 6px #8f9cff);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
   }
 
@@ -1442,7 +1455,7 @@ body:has(.wr) main > h1 small {
 .rk-plate::before {
   background: linear-gradient(225deg,transparent var(--nick),#d6dcffb2 var(--nick) calc(var(--nick) + 1.5px),transparent 0),radial-gradient(ellipse 80% 40% at 15% 0,#ffffff14,transparent 70%),url("/textures/grain.svg"),linear-gradient(170deg,#2e336b,#1f2249 40%,#141634);
   background-blend-mode: normal,normal,soft-light,normal;
-  box-shadow: inset 0 1.5px 0 #ffffff6b,inset 1px 0 0 #ffffff29,inset 0 0 0 1px #8a90d073,inset 0 -3px 0 #00000073;
+  box-shadow: inset 0 2px 0 #ffffff8c,inset 2px 0 0 #ffffff40,inset 0 0 0 2px #6f78c4,inset 0 0 0 3px #05060f,inset 0 -3px 0 #0000008c;
 }
 
 :is(.rk, .rk-page) .input {
@@ -1481,29 +1494,63 @@ body:has(.wr) main > h1 small {
   flex: none;
   width: 2.25rem;
   overflow: visible;
-  filter: drop-shadow(0 3px 3px #00000099);
+  filter: drop-shadow(0 5px 5px #000000c7) drop-shadow(0 1px 0 #ffffff26);
 }
 
 .rk-crest-field {
   fill: var(--en,#2a2e5c);
 }
 
+.rk-crest-rimlight {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: .62;
+  stroke-width: 1.4;
+}
+
+.rk-crest-inner {
+  fill: none;
+  stroke: #000;
+  stroke-opacity: .55;
+  stroke-width: 3;
+}
+
+.rk-crest-etch {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: .2;
+  stroke-width: 1.1;
+}
+
+.rk-crest-etch-ring {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: .16;
+  stroke-width: 1.2;
+}
+
+.rk-crest-ornament {
+  filter: drop-shadow(0 2px 1px #000c) drop-shadow(0 -1px 0 #ffffff80);
+}
+
 .rk-crest-mark {
   fill: #fff;
-  opacity: .16;
+  opacity: .22;
+  filter: drop-shadow(0 1px 0 #0008) drop-shadow(0 -1px 0 #ffffff59);
 }
 
 .rk-crest-shade {
   fill: #000;
-  opacity: .28;
+  opacity: .32;
 }
 
 .rk-crest text {
   fill: #fff;
-  stroke: #00000073;
+  stroke: #00000080;
   stroke-width: 3px;
   paint-order: stroke;
   font: 900 44px var(--font-card);
+  filter: drop-shadow(0 1px 0 #000d) drop-shadow(0 -1px 0 #ffffff8c);
 }
 
 .rk-podium {
@@ -1540,7 +1587,8 @@ body:has(.wr) main > h1 small {
 }
 
 .rk-p3 {
-  --metal: linear-gradient(135deg,#ffe3ca,#d08b55 25%,#6f3d1c 52%,#f0b88a 74%,#8a4e26);
+  /* Muted copper: below silver in both luminance and chroma. */
+  --metal: linear-gradient(135deg,#e2c9ad,#a87951 25%,#5d3d23 52%,#c39c77 74%,#6f4a2e);
   --step: 3.25rem;
   order: 3;
   animation-delay: 0s;
@@ -1878,13 +1926,13 @@ body:has(.wr) main > h1 small {
 }
 
 .rk-crest-field {
-  stroke: #0007;
+  stroke: #0009;
   stroke-width: 3;
 }
 
 .rk-crest-gloss {
   fill: #fff;
-  opacity: 0.17;
+  opacity: 0.22;
 }
 
 .rk-pill {
@@ -1893,13 +1941,13 @@ body:has(.wr) main > h1 small {
   gap: 4px;
   padding: 3px 10px;
   border-radius: 99px;
-  background: linear-gradient(#fff3bd, #e5b23a);
+  background: linear-gradient(#f2e7c8, #b9a265);
   box-shadow: inset 0 1px 0 #fff, 0 2px 5px #0008;
-  color: #2a1c00;
+  color: #2a2108;
   font: 800 1rem / 1.2 var(--font-card);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  --knock: #f2cd66;
+  --knock: #c4ae73;
 }
 
 .rk-pill-you {
@@ -1909,9 +1957,9 @@ body:has(.wr) main > h1 small {
 }
 
 .rk-m0 {
-  --m: linear-gradient(135deg, #aeb6ec, #4c539c 40%, #262a5c 65%, #7c85c4);
-  --face: linear-gradient(160deg, #262a5e, #424a96);
-  --ink: #fff;
+  --m: linear-gradient(135deg, #a7adb8, #6b717c 40%, #3f444d 65%, #8b929e);
+  --face: linear-gradient(160deg, #7e8592, #b8bfca 55%, #6f7683);
+  --ink: #11141c;
 }
 
 .rk-m1 {
@@ -1921,15 +1969,16 @@ body:has(.wr) main > h1 small {
 }
 
 .rk-m2 {
-  --m: linear-gradient(135deg, #ffffff, #b9c3d4 34%, #5b657a 62%, #eef3fb);
-  --face: linear-gradient(160deg, #a9b4c8, #f6f9ff 55%, #c3ccdc);
+  --m: linear-gradient(135deg, #ffffff, #cfd8e6 34%, #7f8a9e 62%, #f6f9ff);
+  --face: linear-gradient(160deg, #b9c3d4, #ffffff 55%, #d2dae6);
   --ink: #1b2236;
 }
 
 .rk-m3 {
-  --m: linear-gradient(135deg, #ffe8d4, #d58a50 34%, #6f3c19 62%, #f3b888);
-  --face: linear-gradient(160deg, #b8723e, #ffc99a 55%, #d89260);
-  --ink: #37190a;
+  /* Desaturated, darker copper so bronze never outshines silver. */
+  --m: linear-gradient(135deg, #d0b296, #8a6242 34%, #4a2f1b 62%, #a67f5d);
+  --face: linear-gradient(160deg, #74523a, #b58c68 55%, #876246);
+  --ink: #1e0f07;
 }
 
 .rk-medal {
@@ -1940,8 +1989,9 @@ body:has(.wr) main > h1 small {
   width: 5.5rem;
   height: 5.5rem;
   border-radius: 50%;
-  background: repeating-conic-gradient(#0000003d 0 3deg, transparent 3deg 7deg), var(--m);
-  box-shadow: inset 0 2px 0 #fffc, inset 0 -3px 5px #0007, 0 0 0 1px #0009, 0 8px 14px #000a;
+  background: url("/textures/brushed.webp") 0 0 / 5rem 2rem, repeating-conic-gradient(#0000003d 0 3deg, transparent 3deg 7deg), var(--m);
+  background-blend-mode: soft-light, normal, normal;
+  box-shadow: inset 0 2px 0 #fffc, inset 0 -3px 5px #0007, 0 0 0 1px #0009, 0 10px 16px #000c;
   color: var(--ink);
   font: 900 3.25rem / 1 var(--font-card);
 }
@@ -1994,10 +2044,10 @@ body:has(.wr) main > h1 small {
 }
 
 .rk-stats small {
-  color: #dfe2ff;
-  font-size: 0.75rem;
+  color: #eef0ff;
+  font-size: 0.875rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -2081,8 +2131,8 @@ body:has(.wr) main > h1 small {
 }
 
 .rk-stats small {
-  color: #eef0ff;
-  font-size: 0.8125rem;
+  color: #f2f4ff;
+  font-size: 0.875rem;
 }
 
 .rk-medal {
@@ -2114,7 +2164,15 @@ body:has(.rk, .rk-page) {
 }
 
 .rk-medal.rk-m2 {
-  box-shadow: inset 0 2px 0 #fffc, inset 0 -3px 5px #0007, 0 0 0 2px #5b657a, 0 0 20px 2px #dfe9ff80;
+  box-shadow: inset 0 2px 0 #fffc, inset 0 -3px 5px #0007, 0 0 0 2px #e8eef8, 0 0 0 4px #7f8a9e, 0 0 20px 2px #dfe9ff80;
+}
+
+.rk-medal.rk-m3 {
+  box-shadow: inset 0 2px 0 #fffc, inset 0 -3px 5px #0007, 0 0 0 2px #4a301d;
+}
+
+.rk-p3 .rk-step {
+  color: #1b120a;
 }
 
 /* ---------- One corner language: four equal chamfers, one frame weight ---------- */
@@ -2177,7 +2235,7 @@ body:has(.rk-stage) main {
   inset: var(--frame);
   background: linear-gradient(#ffffff1f, transparent 4rem), url("/textures/grain.svg"), linear-gradient(#323877, #20245a 46%, #0e1029);
   background-blend-mode: normal, soft-light, normal;
-  box-shadow: inset 0 0 0 1.5px #000a, inset 0 4px 8px #000a, inset 0 -2px 0 #fff4;
+  box-shadow: inset 0 0 0 1.5px #000b, inset 0 2px 0 #ffffff1f, inset 0 4px 10px #000b, inset 0 -3px 0 #ffffff30, inset 0 -8px 14px #0009;
 }
 
 .rk-card h3 {
@@ -2211,12 +2269,19 @@ body:has(.rk-stage) main {
   font-size: 2.125rem;
 }
 
+/* A visible rank caption under each medallion, matching the "frame metal = your rank" key. */
 .rk-card:not(.rk-hero) .rk-stats > p small {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  color: #f2f4ff;
+  font: 800 0.875rem / 1 var(--font-card);
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-shadow: 0 1px 0 #000a;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2266,6 +2331,65 @@ body:has(.rk-join) h1 {
 body:has(.rk-page) .title-aside {
   position: relative;
   z-index: 5;
+}
+
+/* E6 gold budget: the section icon and the competition pill read as engraved steel or silver, so the points plate
+   and the CTA own the bright gold. */
+body:has(.rk-page) main > h1::after {
+  filter: grayscale(1) brightness(1.12) drop-shadow(0 4px 5px #000008cc);
+}
+
+body:has(.rk-page) main > h1 small {
+  background: linear-gradient(118deg, #ffffff00 28%, #ffffff59 40%, #ffffff00 52%), linear-gradient(#e8ecf6, #b3bcd2 46%, #7f89a6);
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #4c5470, inset 0 -2px 0 #3f465e, 0 0 0 1px #05060f, 0 2px 5px #000000b3;
+  color: #141830;
+  text-shadow: 0 1px 0 #ffffff80;
+}
+
+/* E6 header weight: quiet the secondary shell widgets a step so the active tab and the points hold the gold. */
+body:has(.rk-page) .shell-tray,
+body:has(.rk-page) .shell-chip {
+  border-color: #02030a #2a2f62 #6f78b4;
+  background: linear-gradient(#05061a, #101232 55%, #15183c);
+  box-shadow: inset 0 3px 7px #000000e6, inset 0 0 0 1px #05060f, inset 0 -2px 0 #ffffff0f, 0 1px 0 #00000080;
+}
+
+body:has(.rk-page) .shell-switch {
+  color: #d7dbf0;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  opacity: .88;
+}
+
+body:has(.rk-page) .shell-logo img {
+  max-width: 6rem;
+  height: 2rem;
+  filter: brightness(0) invert(0.82) drop-shadow(0 1px 0 #05060f);
+}
+
+body:has(.rk-page) .shell-socket,
+body:has(.rk-page) .shell-avatar {
+  background: linear-gradient(145deg, #d8dfef, #9aa4c2 30%, #4d5576 70%, #bcc5dd);
+}
+
+body:has(.rk-page) .shell-avatar {
+  color: #fff;
+  text-shadow: 0 1px 0 #000000a6;
+}
+
+body:has(.rk-page) .shell-lang a[aria-current]::before {
+  background: linear-gradient(#e4e9f6, #b3bdd6 48%, #8e98b6);
+  box-shadow: inset 0 2px 4px #2b3350bf, inset 0 -1px 0 #ffffffd6;
+}
+
+body:has(.rk-page) .shell-lang a[aria-current] {
+  color: #14172e;
+  text-shadow: 0 1px 0 #ffffffa6;
+}
+
+body:has(.rk-page) .shell-profile {
+  color: #d3d7ee;
+  font-weight: 500;
 }
 
 .rk-total {
@@ -2319,6 +2443,19 @@ body:has(.rk-page) .title-aside {
   font-size: 2rem;
 }
 
+/* One uniform rank row on every card; the best-rank tag is overlaid so it never pushes a medallion down. */
+.rk-card:not(.rk-hero) > .rk-stats {
+  align-items: center;
+  min-height: 6.25rem;
+  padding-top: 0.3rem;
+}
+
+/* The player list fills the space above the pinned seats, so no empty band opens over the avatar chips. */
+.rk-card > .rk-mini {
+  flex: 1 1 auto;
+  grid-auto-rows: minmax(2.625rem, 1fr);
+}
+
 /* ---------- Your standing (ranking) and the league's own header ---------- */
 .rk-card.rk-hero {
   flex-flow: row wrap;
@@ -2326,7 +2463,7 @@ body:has(.rk-page) .title-aside {
   justify-content: space-between;
   gap: var(--space-3) var(--space-5);
   padding: calc(var(--frame) + 14px) calc(var(--frame) + 18px);
-  filter: drop-shadow(0 0 14px #9fb0ff40) drop-shadow(0 18px 18px #000004b3);
+  filter: drop-shadow(0 0 14px #9fb0ff40) drop-shadow(0 2px 0 #000) drop-shadow(0 8px 4px #000000d9) drop-shadow(0 20px 14px #000004d9) drop-shadow(0 44px 32px #000000b3);
 }
 
 .rk-card.rk-featured::after,
@@ -2346,9 +2483,10 @@ body:has(.rk-page) .title-aside {
 }
 
 .rk-r-owner {
-  --e1: #ffe68c;
-  --e2: #d1941a;
-  --ink: #241700;
+  /* Muted brass: the role stays distinct without competing with the page's bright gold focal. */
+  --e1: #d8c48c;
+  --e2: #8f7434;
+  --ink: #1f1808;
 }
 
 .rk-r-member {
@@ -2365,18 +2503,18 @@ body:has(.rk-page) .title-aside {
 .rk-crest-bevel {
   fill: none;
   stroke: #fff;
-  stroke-opacity: 0.5;
-  stroke-width: 2.5;
+  stroke-opacity: 0.68;
+  stroke-width: 2.2;
 }
 
 .rk-crest-spec {
   fill: #fff;
-  opacity: 0.5;
+  opacity: 0.55;
 }
 
 /* ---------- Standings: struck discs, and my row cannot be missed ---------- */
 .rk-m0 {
-  --disc: conic-gradient(from 200deg, #6f77bd, #2b2f66, #565da4, #23265a, #6f77bd);
+  --disc: conic-gradient(from 200deg, #aeb4be, #626974, #98a0ad, #545b66, #aeb4be);
 }
 
 .rk-m1 {
@@ -2384,11 +2522,11 @@ body:has(.rk-page) .title-aside {
 }
 
 .rk-m2 {
-  --disc: conic-gradient(from 200deg, #ffffff, #8792a8, #eef3fb, #6f7a90, #ffffff);
+  --disc: conic-gradient(from 200deg, #ffffff, #9aa5b8, #f4f8ff, #8792a8, #ffffff);
 }
 
 .rk-m3 {
-  --disc: conic-gradient(from 200deg, #ffd6b0, #a5551f, #ffb67c, #8a4214, #ffd6b0);
+  --disc: conic-gradient(from 200deg, #d8bfa4, #7a5637, #c2a082, #66462b, #d8bfa4);
 }
 
 .rk-mini .rk-coin {
@@ -2413,16 +2551,18 @@ body:has(.rk-page) .title-aside {
 }
 
 .rk-f2 {
-  --metal: linear-gradient(135deg, #ffffff, #f4f5f7 9%, #b3b8c0 25%, #ffffff 39%, #a0a6ae 55%, #e8eaee 70%, #777c85 86%, #494d54);
+  /* Polished silver: the bright, cool step between gold and bronze. */
+  --metal: linear-gradient(135deg, #ffffff, #e4eaf3 9%, #a9b3c4 25%, #f6f9fe 39%, #98a2b4 55%, #d3dae6 70%, #7f889a 86%, #4c5363);
 }
 
 .rk-f3 {
-  --metal: linear-gradient(135deg, #ffeada, #f2ae76 9%, #b5642c 25%, #ffd4ac 39%, #985022 55%, #da884a 70%, #683313 86%, #3b1a06);
+  /* Low-chroma, dark bronze/copper: never gold and never brighter than silver. */
+  --metal: linear-gradient(135deg, #b08a6a, #80593d 9%, #503523 25%, #9a7357 39%, #462d1e 55%, #725138 70%, #342115 86%, #1c1109);
 }
 
 .rk-grid > .rk-card:not(.rk-new),
 .rk-card.rk-hero {
-  --frame: 14px;
+  --frame: 18px;
 }
 
 /* Steel is the matte one: gunmetal, clearly not silver. Its medal matches. */
@@ -2431,46 +2571,66 @@ body:has(.rk-page) .title-aside {
 }
 
 .rk-m0 {
-  --m: linear-gradient(135deg, #b8bec8, #545a64 40%, #2c3037 65%, #7c828c);
-  --face: linear-gradient(160deg, #2b2f37, #4c525d);
-  --ink: #fff;
-  --disc: conic-gradient(from 200deg, #8b919b, #31353d, #686e78, #272a31, #8b919b);
+  --m: linear-gradient(135deg, #6f7682, #3f444e 40%, #22252b 65%, #5c626d);
+  --face: linear-gradient(160deg, #4a505a, #7a828e 55%, #3d424b);
+  --ink: #f1f3fb;
+  --disc: conic-gradient(from 200deg, #8b929e, #4b515b, #737a86, #40454e, #8b929e);
+}
+
+.rk-medal.rk-m0 {
+  box-shadow: inset 0 2px 0 #ffffff8c, inset 0 -3px 5px #000a, 0 0 0 2px #23262d, 0 0 0 3px #7b8290, 0 8px 14px #000c;
+  color: #f1f3fb;
 }
 
 .rk-grid > .rk-card:not(.rk-new) {
   padding: calc(var(--frame) + 14px) calc(var(--frame) + 11px) calc(var(--frame) + 16px);
-  filter: drop-shadow(0 3px 1px #000) drop-shadow(0 12px 7px #000000d9) drop-shadow(0 30px 22px #00000099);
+  filter: drop-shadow(0 2px 0 #000) drop-shadow(0 6px 3px #000) drop-shadow(0 18px 10px #000000f2) drop-shadow(0 44px 32px #000000c7);
 }
 
-/* A rim of light on the top edge, two hard speculars, a machined groove along each side. */
+/* A rim of light on the top edge, two hard speculars, machined grooves along each side, etched trim and a light
+   falloff from the top left to the shaded bottom right. */
 .rk-card::before {
-  background: linear-gradient(#fff 0 2px, #ffffff80 2px 4px, transparent 12px), linear-gradient(#0009, #0009) 24px 6px / calc(100% - 48px) 2px no-repeat, linear-gradient(#ffffffa6, #ffffffa6) 24px 8px / calc(100% - 48px) 1px no-repeat, linear-gradient(#0009, #0009) 24px calc(100% - 7px) / calc(100% - 48px) 2px no-repeat, linear-gradient(#0009, #0009) 6px 24px / 2px calc(100% - 48px) no-repeat, linear-gradient(#ffffff80, #ffffff80) 8px 24px / 1px calc(100% - 48px) no-repeat, linear-gradient(#0009, #0009) calc(100% - 7px) 24px / 2px calc(100% - 48px) no-repeat, linear-gradient(112deg, transparent 10%, #ffffffbf 13%, transparent 17%, transparent 56%, #ffffff8c 59%, transparent 63%), url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--metal);
-  background-blend-mode: normal, normal, normal, normal, normal, normal, normal, normal, soft-light, normal;
-  box-shadow: inset 0 2px 0 #fff, inset 2px 0 0 #ffffffa6, inset 0 -2px 0 #000b, inset -2px 0 0 #0008;
+  background: linear-gradient(#fff 0 2px, #ffffff80 2px 4px, transparent 12px), linear-gradient(#0009, #0009) 24px 6px / calc(100% - 48px) 2px no-repeat, linear-gradient(#ffffffa6, #ffffffa6) 24px 8px / calc(100% - 48px) 1px no-repeat, linear-gradient(#0009, #0009) 24px calc(100% - 7px) / calc(100% - 48px) 2px no-repeat, linear-gradient(#0009, #0009) 6px 24px / 2px calc(100% - 48px) no-repeat, linear-gradient(#ffffff80, #ffffff80) 8px 24px / 1px calc(100% - 48px) no-repeat, linear-gradient(#0009, #0009) calc(100% - 7px) 24px / 2px calc(100% - 48px) no-repeat, linear-gradient(112deg, transparent 10%, #ffffffbf 13%, transparent 17%, transparent 56%, #ffffff8c 59%, transparent 63%), radial-gradient(ellipse 75% 55% at 16% 0, #ffffff40, transparent 62%), linear-gradient(145deg, transparent 44%, #00000066 100%), repeating-linear-gradient(118deg, #ffffff00 0 6px, #ffffff14 6px 7px, #0000001a 7px 8px, #ffffff00 8px 14px), url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--metal);
+  background-blend-mode: normal, normal, normal, normal, normal, normal, normal, normal, normal, normal, normal, soft-light, normal;
+  box-shadow: inset 0 2px 0 #fff, inset 2px 0 0 #ffffffa6, inset 0 -2px 0 #000b, inset -2px 0 0 #0008, inset 0 3px 0 #ffffff26, inset 0 0 0 1px #00000080, inset 0 -5px 9px #00000073;
 }
 
-/* A graphite plate: nothing on the body competes with the frame's colour. */
+/* A graphite plate with brushed grain and its own per-card light falloff. */
 .rk-card:not(.rk-new)::after {
-  background: linear-gradient(#ffffff17, transparent 4rem), url("/textures/grain.svg"), linear-gradient(#262b46, #191d33 46%, #0d0f1d);
-  background-blend-mode: normal, soft-light, normal;
+  background: radial-gradient(ellipse 85% 46% at 20% 0, #d5ddff1f, transparent 70%), linear-gradient(180deg, transparent 55%, #00000059), linear-gradient(#ffffff17, transparent 4rem), url("/textures/brushed.webp") 0 0 / 11rem 4rem, url("/textures/grain.svg"), linear-gradient(160deg, #2b3150, #1d2140 38%, #141730 68%, #0b0d1b);
+  background-blend-mode: normal, normal, normal, soft-light, soft-light, normal;
 }
 
-/* ---------- Crest panel: the league's colour lives here only, a pool of light in the dark ---------- */
+/* ---------- Crest panel: a beveled etched plate and socket; the league's colour lives here only ---------- */
 .rk-banner {
   position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
   height: 9rem;
   overflow: hidden;
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
-  background: radial-gradient(ellipse 24% 7% at 50% 91%, #000 35%, transparent), radial-gradient(ellipse 52% 80% at 50% 42%, transparent 18%, #070914 100%), url("/textures/ranking-burst.svg") 50% 50% / cover, radial-gradient(circle at 50% 40%, #ffffff59, transparent 26%), radial-gradient(ellipse 56% 84% at 50% 44%, var(--en, #4a56c0), #070914 100%);
-  box-shadow: inset 0 6px 16px #000b, inset 0 -8px 14px #0007;
+  background: radial-gradient(ellipse 24% 7% at 50% 91%, #000 35%, transparent), linear-gradient(180deg, #ffffff1c, transparent 26%, transparent 68%, #00000073), radial-gradient(ellipse 52% 80% at 50% 42%, transparent 18%, #070914 100%), url("/textures/guilloche.svg") 50% 46% / 128% auto no-repeat, url("/textures/ranking-lattice.svg") 0 0 / 56px 96px repeat, radial-gradient(circle at 50% 40%, #ffffff4d, transparent 28%), radial-gradient(ellipse 56% 84% at 50% 44%, var(--en, #4a56c0), #070914 100%);
+  background-blend-mode: normal, normal, normal, soft-light, normal, normal, normal;
+  box-shadow: inset 0 2px 0 #ffffff33, inset 0 6px 16px #000b, inset 0 -8px 14px #0007, inset 0 0 0 1px #000000a6;
+}
+
+.rk-banner::before {
+  content: "";
+  position: absolute;
+  width: 7.25rem;
+  height: 7.25rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #ffffff2e, transparent 60%), repeating-conic-gradient(from 0deg, #ffffff0f 0 4deg, transparent 4deg 9deg), radial-gradient(circle at 50% 50%, #00000059 55%, #000000b3 72%, transparent 73%);
+  box-shadow: inset 0 0 0 1px #ffffff33, inset 0 0 0 5px #0000004d, inset 0 0 0 6px #ffffff1a, inset 0 10px 18px #0008, 0 8px 16px #000a;
 }
 
 .rk-banner .rk-crest {
+  position: relative;
+  z-index: 1;
   width: 6rem;
   margin-bottom: 0.25rem;
-  filter: drop-shadow(0 -1.5px 0 #fffd) drop-shadow(0 0 14px var(--en, #8f9cff)) drop-shadow(0 8px 5px #000d);
+  filter: drop-shadow(0 -1.5px 0 #fffd) drop-shadow(0 0 14px var(--en, #8f9cff)) drop-shadow(0 9px 6px #000e);
 }
 
 .rk-invite .rk-banner {
@@ -2520,7 +2680,7 @@ body:has(.rk-page) .title-aside {
   border: 3px solid transparent;
   clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
   background: linear-gradient(#ffffff38 0 46%, transparent 46%) padding-box, linear-gradient(var(--e1), var(--e2)) padding-box, var(--metal) border-box;
-  color: #fff;
+  color: var(--ink, #fff);
   font: 900 1.3125rem / 1.875rem var(--font-card);
   letter-spacing: 0.05em;
   text-align: center;
@@ -2533,8 +2693,8 @@ body:has(.rk-page) .title-aside {
 }
 
 .rk-r-owner {
-  --e1: #7d5f19;
-  --e2: #422f04;
+  --e1: #d8c48c;
+  --e2: #8f7434;
 }
 
 .rk-r-member {
@@ -2542,30 +2702,31 @@ body:has(.rk-page) .title-aside {
   --e2: #083a43;
 }
 
-/* ---------- "Best rank": an accent of the medal ---------- */
+/* ---------- "Best rank": an accent overlaid on the medallion's top rim ---------- */
 .rk-best {
   position: absolute;
-  bottom: -0.625rem;
+  top: -0.55rem;
   left: 50%;
-  z-index: 1;
-  padding: 3px 7px 2px;
+  z-index: 2;
+  margin: 0;
+  padding: 3px 8px 2px;
   border-radius: 4px;
-  background: var(--gold-plate);
+  background: url("/textures/brushed.webp") 0 0 / 6rem 2rem, linear-gradient(#f5ecd0, #d6c186 46%, #a48c52 52%, #e3d5a6);
+  background-blend-mode: overlay, normal;
   box-shadow: inset 0 1px 0 #fffbe0, 0 0 0 1px #05060f, 0 3px 6px #000b;
   color: #241700;
-  font: 900 0.9375rem / 1 var(--font-card);
-  letter-spacing: 0.03em;
+  font: 900 0.8125rem / 1 var(--font-card);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  transform: translateX(-50%);
   white-space: nowrap;
+  transform: translateX(-50%);
 }
 
-/* ---------- This league's two numbers, in one plate ---------- */
+/* ---------- This league's two numbers, stacked in one plate ---------- */
 .rk-facts {
   display: grid;
   flex: 1;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  grid-auto-rows: minmax(0, 1fr);
   min-width: 0;
   overflow: hidden;
   border-radius: 10px;
@@ -2574,17 +2735,17 @@ body:has(.rk-page) .title-aside {
 }
 
 .rk-facts p {
-  flex-direction: column;
-  justify-content: center;
+  flex-direction: row;
+  justify-content: space-between;
   align-items: center;
-  gap: 7px;
-  min-height: 4.75rem;
-  padding: 6px 2px;
-  text-align: center;
+  gap: 8px;
+  min-height: 2.75rem;
+  padding: 6px 10px;
+  text-align: left;
 }
 
 .rk-facts p + p {
-  border-left: 1px solid #ffffff24;
+  border-top: 1px solid #ffffff24;
 }
 
 .rk-facts p:has(.rk-up) {
@@ -2596,15 +2757,15 @@ body:has(.rk-page) .title-aside {
 }
 
 .rk-facts small {
-  color: #c9cdf2;
-  font: 800 1.0625rem / 1 var(--font-card);
-  letter-spacing: 0.02em;
+  color: #f0f2ff;
+  font: 800 0.875rem / 1.15 var(--font-card);
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .rk-facts b {
-  font: 900 1.875rem / 1 var(--font-card);
+  font: 900 1.5rem / 1 var(--font-card);
   font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
 }
@@ -2612,7 +2773,7 @@ body:has(.rk-page) .title-aside {
 .rk-facts .rk-move {
   gap: 4px;
   min-width: 0;
-  font-size: 1.875rem;
+  font-size: 1.5rem;
   text-transform: uppercase;
 }
 
@@ -2647,24 +2808,43 @@ body:has(.rk-page) .title-aside {
   padding-left: 4px;
 }
 
-.rk-dots i {
+/* Each member is their own emblem token (the same crest the member list and the ranking use); the overflow is one
+   consistent chamfered token, so the stack is one language. */
+.rk-dots .rk-token {
   display: grid;
   flex: none;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   margin-left: -4px;
-  border: 3px solid transparent;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 22%, #ffffff59, transparent 55%) padding-box, linear-gradient(var(--en, #2b2f66), var(--en, #2b2f66)) padding-box, var(--metal) border-box;
-  box-shadow: inset 0 3px 6px #0007, 0 0 0 1px #000, 0 4px 8px #000a;
-  color: #fff;
-  font: 900 1.0625rem / 1 var(--font-card);
-  font-style: normal;
+  filter: drop-shadow(0 3px 4px #000a);
+}
+
+.rk-dots .rk-token .rk-crest {
+  width: 100%;
+  height: 100%;
+  filter: none;
 }
 
 .rk-dots .rk-more {
-  --en: #232744;
+  --cut: 8px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  background: url("/textures/brushed.webp") 0 0 / 6rem 2rem, linear-gradient(145deg, #e4e8f4, #9aa2bf 40%, #525a8f 72%, #b9c1f2);
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 0 0 2px #14163a;
+  color: #fff;
+  font: 900 0.875rem / 1 var(--font-card);
+  font-style: normal;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 #000a;
 }
 
 .rk-free {
@@ -2696,12 +2876,12 @@ body:has(.rk-page) .title-aside {
 .rk-seats b,
 .rk-seats small {
   color: #fff;
-  font: 700 0.9375rem / 1.3 var(--font-meta);
+  font: 700 1rem / 1.3 var(--font-meta);
   white-space: nowrap;
 }
 
 .rk-seats small {
-  color: #c6cbf6;
+  color: #dfe2ff;
   font-weight: 600;
 }
 
@@ -2760,30 +2940,41 @@ body:has(.rk-page) .title-aside {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: 0.5rem 0.875rem;
+  gap: var(--space-2) var(--space-4);
+  padding: 0.55rem 1rem;
   border-radius: var(--shell-radius);
-  background: #05060fb3;
-  box-shadow: inset 0 2px 6px #000a, 0 1px 0 #ffffff1f;
-  font: 600 0.875rem / 1.2 var(--font-meta);
+  background: linear-gradient(#10122eeb, #06071bf2);
+  box-shadow: inset 0 2px 6px #000a, inset 0 0 0 1px #8a90d04d, 0 1px 0 #ffffff2e;
+  color: #f2f4ff;
+  font: 800 1.0625rem / 1.3 var(--font-meta);
 }
 
 .rk-legend span:first-child {
   flex: 1 0 100%;
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: 0.01em;
 }
 
 .rk-legend span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .rk-legend i {
-  width: 1.25rem;
-  height: 1.25rem;
+  flex: none;
+  width: 1.625rem;
+  height: 1.5rem;
   border-radius: 4px;
-  background: var(--metal);
-  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #000;
+  background: url("/textures/brushed.webp") 0 0 / 4rem 1.5rem, var(--metal);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #0008, 0 0 0 1px #000, 0 2px 4px #000a;
+}
+
+.rk-legend .rk-f0 {
+  filter: brightness(0.7) contrast(1.1);
 }
 
 @media (min-width: 45rem) {
@@ -2833,27 +3024,28 @@ body:has(.rk-page) .title-aside {
   }
 }
 
-/* ---------- Add a league: an empty card, its frame engraved into the floor ---------- */
+/* ---------- Add a league: a card in the cards' own frame language, dimmed to read as the open seat ---------- */
 .rk-grid > .rk-new {
+  --frame: 18px;
   gap: 0;
-  padding: 26px 20px;
-  filter: none;
+  padding: calc(var(--frame) + 16px) calc(var(--frame) + 14px);
+  filter: drop-shadow(0 2px 0 #000) drop-shadow(0 6px 3px #000) drop-shadow(0 18px 10px #000000f2) drop-shadow(0 44px 32px #000000c7);
 }
 
 .rk-card.rk-new::before {
-  background: url("/textures/grain.svg"), linear-gradient(#05061a, #12163a);
-  background-blend-mode: soft-light, normal;
-  box-shadow: inset 0 22px 36px #000c, inset 0 0 0 2px #000, inset 0 -2px 0 #ffffff47;
-  filter: none;
+  background: linear-gradient(#ffffff66 0 2px, #ffffff33 2px 4px, transparent 12px), repeating-linear-gradient(118deg, #ffffff00 0 6px, #ffffff14 6px 7px, #0000001a 7px 8px, #ffffff00 8px 14px), url("/textures/brushed.webp") 0 0 / 9rem 3rem, var(--metal);
+  background-blend-mode: normal, normal, soft-light, normal;
+  box-shadow: inset 0 2px 0 #fff9, inset 2px 0 0 #ffffff59, inset 0 -2px 0 #000b, inset -2px 0 0 #0008, inset 0 0 0 1px #00000080;
+  filter: brightness(0.72);
 }
 
 .rk-card.rk-new::after {
-  inset: 8px;
-  clip-path: none;
-  background: none;
-  box-shadow: none;
-  border: 24px solid transparent;
-  border-image: url("/textures/ranking-socket.svg") 24 / 24px stretch;
+  inset: var(--frame);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  background: radial-gradient(ellipse 85% 46% at 20% 0, #d5ddff14, transparent 70%), linear-gradient(#ffffff12, transparent 4rem), url("/textures/grain.svg"), linear-gradient(#232747, #161932 46%, #0c0e20);
+  background-blend-mode: normal, normal, soft-light, normal;
+  box-shadow: inset 0 0 0 1.5px #000a, inset 0 4px 8px #000a, inset 0 -2px 0 #ffffff33;
+  border: 0;
 }
 
 .rk-new details,
@@ -2884,15 +3076,23 @@ body:has(.rk-page) .title-aside {
 }
 
 .rk-card.rk-new .rk-banner {
-  height: 5.5rem;
-  background: radial-gradient(closest-side, #8f9cff40, transparent);
-  box-shadow: none;
-  clip-path: none;
+  --en: #3a5bd6;
+  height: 6.75rem;
+  box-shadow: inset 0 2px 0 #ffffff40, inset 0 5px 12px #000b, inset 0 -6px 10px #0008, inset 0 0 0 1px #000000a6;
+}
+
+.rk-card.rk-new .rk-code .rk-banner {
+  --en: #6a45c9;
 }
 
 .rk-new .rk-banner .rk-crest {
-  width: 4.5rem;
+  width: 4.75rem;
   margin: 0;
+}
+
+.rk-card.rk-new .rk-banner::before {
+  width: 5.75rem;
+  height: 5.75rem;
 }
 
 .rk-new-title,
@@ -2904,9 +3104,15 @@ body:has(.rk-page) .title-aside {
 }
 
 .rk-line {
-  color: #ffffffd9;
-  font: 500 0.9375rem / 1.4 var(--font-meta);
+  color: #f0f2ff;
+  font: 600 1.0625rem / 1.4 var(--font-meta);
   text-align: center;
+}
+
+.rk-new .hint {
+  color: #e3e7ff;
+  font-size: 1.0625rem;
+  line-height: 1.45;
 }
 
 .rk-new summary:active .button {
@@ -2928,12 +3134,39 @@ body:has(.rk-page) .title-aside {
   border-radius: var(--shell-radius);
   background: linear-gradient(#0a0c20, #1c2044);
   box-shadow: inset 0 3px 8px #000c;
-  font: 600 1rem var(--font-meta);
+  font: 600 1.0625rem var(--font-meta);
 }
 
 .rk-new .input::placeholder {
-  color: #d5d9f8;
+  color: #e8ebff;
   opacity: 1;
+}
+
+.rk-new .input:focus,
+.rk-new .input:focus-visible {
+  outline: 2px solid #ffe9a3;
+  outline-offset: 2px;
+  border-color: #fff3c4 #ffd66e #c98a12;
+  background: linear-gradient(#0c0f2a, #22284f);
+  box-shadow: inset 0 3px 8px #000c, 0 0 0 3px #8ea0ff59, 0 0 14px #ffd66e66;
+}
+
+.rk-new .button-primary {
+  border: 3px solid transparent;
+  background: linear-gradient(112deg, #ffffff00 30%, #ffffffb3 44%, #ffffff00 58%), linear-gradient(#fff6d0, #f9d058 48%, #d99a1c 52%, #f4c03c);
+  box-shadow: inset 0 3px 0 #ffffffd9, inset 0 5px 0 #fff3c480, inset 3px 0 0 #fff3c4b3, inset -3px 0 0 #b0750c, inset 0 -4px 0 #8a5605, 0 0 0 1px #2b1a00, 0 4px 0 #6a4105, 0 5px 0 1px #1a0f00, 0 10px 12px -4px #000, 0 0 18px #f6c8444d;
+  color: #2a1c00;
+  text-shadow: 0 1px 0 #ffffffa6;
+  transform: translateY(-1px);
+}
+
+.rk-new .button-primary:hover {
+  filter: brightness(1.05);
+}
+
+.rk-new .button-primary:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 3px 6px #8a590a, 0 0 0 1px #2b1a00, 0 1px 0 #6a4105;
 }
 
 .rk-code .button {
