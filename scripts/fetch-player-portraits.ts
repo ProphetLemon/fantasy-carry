@@ -9,6 +9,7 @@
 import { fileURLToPath } from 'node:url';
 
 import { downloadPortraits, portraitConfig, readAlphaWithMagick } from '../src/assets/portraits.ts';
+import { picturedTournament } from '../src/assets/roster-scope.ts';
 import { createSql, type Sql } from '../src/db/client.ts';
 import { createLeaguepediaClient } from '../src/leaguepedia/client.ts';
 
@@ -16,7 +17,7 @@ export const PORTRAITS_DIR = fileURLToPath(new URL('../public/players', import.m
 
 /**
  * Canonical pages of the players and coaches on the rosters of each competition's latest season and the one before
- * it (ADR 0013 amendment: head coaches' portraits are downloaded too; only the head coach's is ever shown).
+ * it, promotion and showmatch pages aside (ADR 0013 amendment: head coaches' portraits are downloaded too; only the head coach's is ever shown).
  * Between seasons the new rosters are published team by team, and collections still hold last season's cards, so one
  * season is not enough (the signature champion falls back the same way, ADR 0010). A given client is the caller's
  * and is not closed here.
@@ -29,7 +30,7 @@ export async function rosterPages(given?: Sql): Promise<string[]> {
       from tournament_roster r
       join players p on p.id = r.player_id
       join tournaments t on t.id = r.tournament_id
-      where t.season >= (select max(latest.season) - 1 from tournaments latest where latest.competition_id = t.competition_id)
+      where ${picturedTournament(sql)}
       order by page`;
     return rows.map((row) => row.page);
   } finally {

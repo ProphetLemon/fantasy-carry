@@ -7,26 +7,27 @@
 // Usage: node --env-file-if-exists=.env scripts/fetch-team-logos.ts
 import { fileURLToPath } from 'node:url';
 
+import { picturedTournament } from '../src/assets/roster-scope.ts';
 import { downloadTeamLogos, teamLogoConfig } from '../src/assets/team-logos.ts';
-import { createSql } from '../src/db/client.ts';
+import { createSql, type Sql } from '../src/db/client.ts';
 import { createLeaguepediaClient } from '../src/leaguepedia/client.ts';
 
 export const TEAM_LOGOS_DIR = fileURLToPath(new URL('../public/teams', import.meta.url));
 
-/** Names of the teams on the rosters of each competition's latest season and the one before it (see the portraits). */
-async function rosterTeams(): Promise<string[]> {
-  const sql = createSql();
+/** Names of the teams on the rosters the build needs pictures for (`picturedTournament`). A given client is not closed here. */
+export async function rosterTeams(given?: Sql): Promise<string[]> {
+  const sql = given ?? createSql();
   try {
     const rows = await sql<{ name: string }[]>`
       select distinct tm.leaguepedia_name as name
       from tournament_roster r
       join teams tm on tm.id = r.team_id
       join tournaments t on t.id = r.tournament_id
-      where t.season >= (select max(latest.season) - 1 from tournaments latest where latest.competition_id = t.competition_id)
+      where ${picturedTournament(sql)}
       order by name`;
     return rows.map((row) => row.name);
   } finally {
-    await sql.end({ timeout: 5 });
+    if (!given) await sql.end({ timeout: 5 });
   }
 }
 
