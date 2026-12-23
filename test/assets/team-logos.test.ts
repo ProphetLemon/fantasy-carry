@@ -23,7 +23,8 @@ const enabled = { enabled: true, withhold: new Set<string>() };
 const quiet = () => undefined;
 const thumb = (name: string): ImageThumbnail => ({ url: `https://static.wikia.nocookie.net/t/${name}`, width: 256, height: 256 });
 
-function fakeClient(images: Record<string, string>, thumbs: Record<string, ImageThumbnail>, pages: Record<string, string> = {}) {
+/** `images`: Teams.Image by team page; `redirects`: the team page behind another name of the team (TeamRedirects). */
+function fakeClient(images: Record<string, string>, thumbs: Record<string, ImageThumbnail>, redirects: Record<string, string> = {}) {
   const queries: CargoQuery[] = [];
   const thumbRequests: { files: readonly string[]; width: number }[] = [];
   return {
@@ -32,9 +33,9 @@ function fakeClient(images: Record<string, string>, thumbs: Record<string, Image
     client: {
       async cargoQuery(query: CargoQuery): Promise<CargoRow[]> {
         queries.push(query);
-        return Object.entries(images)
-          .filter(([name]) => query.where?.includes(`"${name}"`) || (pages[name] !== undefined && query.where?.includes(`"${pages[name]}"`)))
-          .map(([name, image]) => ({ Name: name, Image: image, OverviewPage: pages[name] ?? '' }));
+        return [...Object.keys(images).map((page) => [page, page] as const), ...Object.entries(redirects)]
+          .filter(([allName]) => query.where?.includes(`"${allName}"`))
+          .map(([allName, page]) => ({ AllName: allName, Image: images[page]! }));
       },
       async imageThumbnails(files: readonly string[], width: number) {
         thumbRequests.push({ files, width });
@@ -77,7 +78,7 @@ describe('downloadTeamLogos', () => {
 
     assert.equal(result.total, 3);
     assert.equal(result.ready, 1);
-    assert.match(queries[0]!.tables, /^Teams=/);
+    assert.match(queries[0]!.tables, /\bTeams=/);
     assert.match(queries[0]!.fields, /Image/);
     assert.ok(queries[0]!.where?.includes('"G2 Esports"'));
     assert.deepEqual(thumbRequests.map((r) => r.width), [TEAM_LOGO_WIDTH]);
@@ -124,16 +125,18 @@ describe('downloadTeamLogos', () => {
     assert.deepEqual(again.thumbRequests.flatMap((r) => [...r.files]).sort(), ['Fnaticlogo profile.png', 'Fnaticlogo square.png']);
   });
 
-  test('a team named by its Leaguepedia page finds the logo of the Teams row whose OverviewPage matches', async () => {
-    // Veni Vidi Vici: our roster calls it "Veni Vidi Vici (Spanish Team)" (the page) while Teams.Name is
-    // "Veni Vidi Vici"; looking up only by Name missed its logo in the 2026-12-19 bundle audit.
-    const out = join(dir, 'page');
-    const file = 'Veni Vidi Vici (Spanish Team)logo square.png';
-    const { client } = fakeClient({ 'Veni Vidi Vici': file }, { [file]: thumb('vvv.png') }, { 'Veni Vidi Vici': 'Veni Vidi Vici (Spanish Team)' });
-    const result = await downloadTeamLogos({ teams: ['Veni Vidi Vici (Spanish Team)'], client, fetch: imageFetch, outDir: out, config: enabled, log: quiet });
-    assert.equal(result.ready, 1);
-    const manifest = await readManifest(out);
-    assert.equal(manifest.teams['Veni Vidi Vici (Spanish Team)']!.source, file);
+  test('a team renamed on Leaguepedia gets the logo of its current page, under the name our rosters use', async () => {
+    // LUA Gaming became LUA EClub: Teams only has the new name, while the 2026 rosters keep the old one. The same
+    // lookup finds the teams our rosters call by their page ("Veni Vidi Vici (Spanish Team)", Teams.Name "Veni Vidi Vici").
+    const out = join(dir, 'renamed');
+    const file = 'LUA EClublogo square.png';
+    const { client, queries } = fakeClient({ 'LUA EClub': file }, { [file]: thumb('lua.png') }, { 'LUA Gaming': 'LUA EClub' });
+    const result = await downloadTeamLogos({ teams: ['LUA Gaming', 'LUA EClub'], client, fetch: imageFetch, outDir: out, config: enabled, log: quiet });
+    assert.equal(result.ready, 2);
+    assert.match(queries[0]!.tables, /\bTeamRedirects=/);
+    assert.ok(queries[0]!.joinOn, 'the redirects are joined to the teams');
+    const { teams } = await readManifest(out);
+    assert.deepEqual([teams['LUA Gaming']!.source, teams['LUA EClub']!.source], [file, file]);
   });
 
   test('two teams that share one logo file both get it', async () => {
